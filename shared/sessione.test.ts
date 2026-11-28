@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
-import { SESSIONE_FERMA, formatoCronometro, istantiPromemoriaTimer, minutiMisurati, altreInCorso, notaInCorso, msTrattoInCorso, prossimoTask, sessioneValida, tempoLavorato, type Sessione } from './sessione.ts';
+import { SESSIONE_FERMA, formatoCronometro, istantiPromemoriaTimer, minutiMisurati, altreInCorso, notaInCorso, msTrattoInCorso, prossimoTask, sessioneValida, stimaBloccata, tempoLavorato, type Sessione } from './sessione.ts';
 
 const item = (id: string, lavoratoMs?: number): Item => ({ id, tipo: 'azione', titolo: id, stato: 'da_fare', creato: 1, aggiornato: 1, lavoratoMs });
 
@@ -90,3 +90,12 @@ test('sessione: con la base nella sessione il tempo è lo stesso anche se la cop
   assert.equal(tempoLavorato(item('b', 60_000), s, adesso), 60_000);
   assert.equal(sessioneValida({ stato: 'pausa', taskId: 'a', base: 5000, aggiornato: 2 })?.base, 5000);
 });
+
+test('sessione: la stima si blocca quando il tempo lavorato arriva a metà', () => {
+  assert.equal(stimaBloccata(60, 0), false);
+  assert.equal(stimaBloccata(60, 29 * 60_000 + 59_000), false);
+  assert.equal(stimaBloccata(60, 30 * 60_000), true);
+  assert.equal(stimaBloccata(60, 5 * 3_600_000), true);
+  assert.equal(stimaBloccata(undefined, 3_600_000), false, 'senza stima si può ancora impostare');
+});
+

@@ -28,9 +28,10 @@ import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
 import { scriviQuando, scriviTrascorso } from '../../../shared/tempo.ts';
 import { useNav } from '../ui/nav.tsx';
-import { avanzamentoTempo, clsx, mapsUrl, newId, nomeTempo } from '../lib/util.ts';
+import { avanzamentoTempo, clsx, mapsUrl, newId, nomeTempo, tempoCompatto } from '../lib/util.ts';
 import { listaGameDesign, punteggioGameDesign } from '../../../shared/gamedesign.ts';
 import { margineAtteso, stimaPer, tempoAtteso } from '../../../shared/stima.ts';
+import { stimaBloccata } from '../../../shared/sessione.ts';
 
 // Nella tendina «Tipo» film, serie, anime, gioco e libro sono un solo gruppo «Intrattenimento»
 // (la tendina «Sezione» sotto sceglie quale); gli altri tipi corrispondono a un gruppo ciascuno.
@@ -123,6 +124,11 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   const salvataLavoro = tutte.find((i) => i.id === d.id);
   const lavoratoMs = salvataLavoro ? tempoDi(salvataLavoro, adesso) : 0;
   const lavorato = lavoratoMs >= 1000 ? avanzamentoTempo(lavoratoMs, d.tipo === 'curiosita' ? undefined : d.sforzoMin) : undefined;
+  // La stima si blocca quando il tempo lavorato arriva a metà; la correzione proposta (stima + margine) si applica con un tocco,
+  // poi il pulsante sparisce finché la stima non viene cambiata a mano
+  const bloccata = stimaBloccata(d.sforzoMin, lavoratoMs);
+  const corretta = d.sforzoMin ? tempoAtteso(d.sforzoMin, margine) : undefined;
+  const proposta = d.sforzoMin && d.stimaCorretta !== d.sforzoMin && Math.round(margine * 100) !== 0 && corretta !== d.sforzoMin ? corretta : undefined;
   const classifica = useMemo(() => classificaPriorita(tutte, oggi), [tutte, oggi]); // posizione unica, uguale in tutte le schermate
   const passi = useMemo(() => (t === 'progetto' ? figli(tutte, d.id).filter((c) => c.stato !== 'parcheggiato') : []), [tutte, t, d.id]);
   const checklist = d.checklist ?? [];
@@ -320,19 +326,21 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
             )}
             {t === 'esperienza' && <Field label="Interesse"><SliderImportanza verde label="Interesse" valore={d.interesse} onChange={(v) => up({ interesse: v })} /></Field>}
             {t === 'azione' && (
-              <CampoTempo label="Tempo stimato" valore={d.sforzoMin} onChange={(m) => up({ sforzoMin: m })} margine={margine} onProgetto={t === 'azione' ? () => cambiaTipo('progetto') : undefined} />
+              <CampoTempo label="Tempo stimato" valore={d.sforzoMin} onChange={(m) => up({ sforzoMin: m, stimaCorretta: undefined })} margine={margine} bloccata={bloccata} onProgetto={t === 'azione' ? () => cambiaTipo('progetto') : undefined} />
             )}
-            {t === 'azione' && (d.sforzoMin || suggerita) && (
+            {t === 'azione' && bloccata && <div className="t2" style={{ padding: '6px 0 10px' }}>Hai già lavorato almeno metà del tempo stimato: la stima non si cambia più.</div>}
+            {t === 'azione' && !bloccata && proposta !== undefined && (
+              <div style={{ padding: '6px 0 10px' }}>
+                <button type="button" className="btn applica-stima" onClick={() => up({ sforzoMin: proposta, stimaCorretta: proposta })}>
+                  <span>{Math.round(margine * 100) > 0 ? 'Aumenta' : 'Riduci'} la stima del <Margine valore={margine} solo /></span>
+                  <b>{tempoCompatto(d.sforzoMin!)} → {tempoCompatto(proposta)}</b>
+                </button>
+              </div>
+            )}
+            {t === 'azione' && !d.sforzoMin && suggerita && (
               <div className="t2" style={{ padding: '6px 0 10px' }}>
-                {d.sforzoMin ? (
-                  <>{Math.round(margine * 100) > 0 ? 'Aumenta' : Math.round(margine * 100) < 0 ? 'Riduci' : 'Stima giusta'}{Math.round(margine * 100) !== 0 && <> la stima del <Margine valore={margine} solo /></>}
-                    {' '}(Circa <b>{nomeTempo(tempoAtteso(d.sforzoMin, margine))}</b>)</>
-                ) : suggerita && (
-                  <>
-                    Stima suggerita da {suggerita.campioni} {suggerita.campioni === 1 ? 'attività simile' : 'attività simili'}: <b>{nomeTempo(suggerita.minuti)}</b> <Margine valore={suggerita.margine} />{' '}
-                    <button type="button" className="chip" onClick={() => up({ sforzoMin: suggerita.minuti })}>Usa</button>
-                  </>
-                )}
+                Stima suggerita da {suggerita.campioni} {suggerita.campioni === 1 ? 'attività simile' : 'attività simili'}: <b>{nomeTempo(suggerita.minuti)}</b> <Margine valore={suggerita.margine} />{' '}
+                <button type="button" className="chip" onClick={() => up({ sforzoMin: suggerita.minuti })}>Usa</button>
               </div>
             )}
             {t === 'esperienza' && <Field label="Luogo"><input value={d.zona ?? ''} placeholder="es. Torino, Osteria da Gigi" onChange={(e) => up({ zona: e.target.value || undefined })} /></Field>}

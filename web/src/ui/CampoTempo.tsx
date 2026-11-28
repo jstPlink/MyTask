@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { scomponi } from '../../../shared/tempo.ts';
 import { percentuale, tempoAtteso, livelloMargine } from '../../../shared/stima.ts';
-import { clsx, nomeTempo } from '../lib/util.ts';
+import { clsx, nomeTempo, tempoCompatto } from '../lib/util.ts';
 import { useLayer } from './nav.tsx';
 
 /** Oltre questo tempo (un giorno) un task è troppo grande: compare l'avviso che consiglia di dividerlo. Un giorno esatto non basta. */
@@ -16,7 +16,7 @@ const RIGA = 40;
  * Con `margine` il foglio mostra anche il margine d'errore e l'intervallo che ne deriva. Solo **oltre** un giorno compare un avviso
  * che consiglia di dividere il lavoro in task più piccoli (con un esempio); `onProgetto` aggiunge il collegamento per passare a progetto.
  */
-export function CampoTempo({ label, valore, onChange, margine, onProgetto }: { label: string; valore: number | undefined; onChange: (min: number | undefined) => void; margine?: number; onProgetto?: () => void }) {
+export function CampoTempo({ label, valore, onChange, margine, onProgetto, bloccata }: { label: string; valore: number | undefined; onChange: (min: number | undefined) => void; margine?: number; onProgetto?: () => void; bloccata?: boolean }) {
   const [aperto, setAperto] = useState(false);
   useLayer('tempo', aperto, () => setAperto(false)); // il selettore è un pannello della pila: "indietro" lo chiude
 
@@ -24,8 +24,8 @@ export function CampoTempo({ label, valore, onChange, margine, onProgetto }: { l
     <>
       <div className="field campo-tempo">
         <span>{label}</span>
-        <button type="button" className="campo-tempo-valore" aria-label={`${label}: ${valore ? nomeTempo(valore) : 'non impostato'}. Scegli con le rotelle`} onClick={() => setAperto(true)}>
-          {valore ? nomeTempo(valore) : 'Scegli'}<em aria-hidden="true">›</em>
+        <button type="button" className="campo-tempo-valore" disabled={bloccata} aria-label={`${label}: ${valore ? nomeTempo(valore) : 'non impostato'}. ${bloccata ? 'Non modificabile' : 'Scegli con le rotelle'}`} onClick={() => setAperto(true)}>
+          {valore ? tempoCompatto(valore) : 'Scegli'}<em aria-hidden="true">{bloccata ? '🔒' : '›'}</em>
         </button>
       </div>
       {(valore ?? 0) > MINUTI_GIORNO && (
@@ -34,7 +34,7 @@ export function CampoTempo({ label, valore, onChange, margine, onProgetto }: { l
           {onProgetto && <button type="button" onClick={onProgetto}>Passa a progetto</button>}
         </div>
       )}
-      {aperto && <SelettoreTempo label={label} iniziale={valore} margine={margine} onProgetto={onProgetto} onFatto={(m) => { onChange(m); setAperto(false); }} onChiudi={() => setAperto(false)} />}
+      {aperto && !bloccata && <SelettoreTempo label={label} iniziale={valore} margine={margine} onProgetto={onProgetto} onFatto={(m) => { onChange(m); setAperto(false); }} onChiudi={() => setAperto(false)} />}
     </>
   );
 }

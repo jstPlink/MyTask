@@ -2,7 +2,7 @@
 
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica va riportata nelle sezioni giuste e annotata nel registro in fondo.
 
-- **Versione documento:** 0.131.0
+- **Versione documento:** 0.132.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi, l'app Android è installata sul telefono con notifiche locali e widget «Oggi». Aperti: verifica delle notifiche e del service worker sul telefono, Google Calendar, altre funzioni IA (sezione 9).
 - **Codice:** [README.md](../README.md) (come avviarla, metterla sul NAS, installare l'app Android)
 - **Mockup:** `docs/mockups/` (minimalisti ed estetici, chiaro/scuro). Sono locali, non pubblicati perché usano i dati reali dell'utente.
@@ -303,6 +303,8 @@ Cinque stati visibili: **Da fare** (`da_fare`), **In corso** (`in_corso`), **In 
 
 ### 6.5 Stima e tempo impiegato
 
+- **Scorrimento delle righe** (`web/src/ui/scorri.ts`, attività e curiosità aperte, in tutte le liste): verso **destra** «In corso» (parte il timer; se è già in corso diventa «Pausa»), verso **sinistra** «Fatta» (come dalla scheda, con «Annulla»). L’azione si esegue solo oltre la soglia (circa 96 px), quando lo spazio diventa colorato. Lo scorrimento verticale resta alla pagina; nelle liste riordinabili vale solo con il dito.
+- **Correzione e blocco della stima** (scheda di un’attività): sotto «Tempo stimato» un pulsante applica la correzione proposta («Aumenta/Riduci la stima del x%», da → a); applicata, sparisce (campo `stimaCorretta`) e torna solo se la stima viene cambiata a mano. La stima si può cambiare finché il tempo lavorato non arriva a metà del tempo stimato (`stimaBloccata`, `shared/sessione.ts`): poi il campo è bloccato con il lucchetto e il pulsante non c’è.
 - **Margine** (`shared/stima.ts`): è il **tempo da aggiungere alle tue stime**, con segno (tra −50% e +150%; senza note 0%). È la **media pesata** degli scostamenti (reale − stimato, in proporzione alla stima) delle attività e curiosità completate con stima e tempo reale; il peso di ogni nota è **età × lunghezza × errore**, con le curve del Bilanciatore del margine. L’ordine delle note non conta di per sé; errori opposti con lo stesso peso si compensano (prima il margine si aggiornava nota dopo nota e le ultime pesavano di più anche senza l’effetto dell’età). Il giudizio sulla singola nota (`livelloNota`) tiene conto anche dei minuti.
 - **Stima per titoli simili:** per una nuova nota l'app cerca attività simili già fatte (somiglianza tra le parole del titolo, fino a 5), usa la mediana dei loro tempi reali e mostra il margine generale; nella scheda compare un suggerimento con «Usa».
 - **Tempo misurato dall'app:** non si chiede «Quanto ci hai messo?». Il tempo reale (`durataRealeMin`) è quello del cronometro «Inizia» (`lavoratoMs` della nota, almeno 30 secondi per contare come misura). Senza cronometro non si registra nessuna durata. Il messaggio dopo il completamento dice, ad esempio, «Fatto in 1 h 30 (stimati 2 ore)».
@@ -679,6 +681,7 @@ Storico dei cambiamenti: alcune righe descrivono funzioni poi cambiate o tolte (
 | 2026-11-26 | 0.129.0 | **Desktop e orologio:** nella barra laterale del sito e dell'app per computer le voci «Bilanciatore priorità» e «Storico del margine»; mini-app dell'orologio 1.0.6 con l'anello a cerchio completo per le note senza stima o fuori tempo. |
 | 2026-11-26 | 0.130.0 | **Impostazioni e bilanciatore del margine:** la pagina «Altro» diventa «Impostazioni» (pallino con i tre puntini sul telefono, unica voce in fondo alla barra laterale su sito e computer) con note archiviate e completate, Aspetto, Notifica del timer, Account (senza «Sincronizza ora»), Bilanciatore della priorità, Bilanciatore del margine e versione (si tocca per aggiornare); tolta la riga Inbox. Nuovo **Bilanciatore del margine**: peso e curva per età, lunghezza ed errore rispetto al previsto, sincronizzati (`bilanciatoreMargine`); con i valori di base il margine è quello di prima. |
 | 2026-11-26 | 0.131.0 | **Bilanciatori con punti da trascinare:** grafici con assi nominati e numerati, curva di base tratteggiata e frase che spiega i valori; nel margine età, lunghezza (punti liberi, asse fino a 2 ore) ed errore, nella priorità le curve di scadenza ed età. **Nuovo calcolo del margine:** media pesata semplice degli scostamenti, peso = età × lunghezza × errore (l'ordine delle note non conta più; errori opposti con lo stesso peso si compensano). In fondo al bilanciatore il peso di ogni nota rispetto alla media, la sua parte del margine e su quante note è calcolato. |
+| 2026-11-28 | 0.132.0 | **Righe che scorrono e stima:** scorrendo una riga a destra la nota va in corso (o in pausa), a sinistra è fatta. Nella scheda la correzione proposta della stima è un pulsante che la applica e poi sparisce; la stima non si cambia più quando il tempo lavorato arriva a metà; il campo «Tempo stimato» usa il formato «1 h 18». |
 
 ## Selettore del tempo a rotelle (0.65.3)
 

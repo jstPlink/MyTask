@@ -82,6 +82,8 @@ export interface Item {
   importanza?: number; // 1-5, azioni e progetti
   /** Tempo stimato in minuti (con il margine d'errore atteso: shared/stima.ts). */
   sforzoMin?: number;
+  /** La stima (minuti) ottenuta applicando la correzione proposta: finché `sforzoMin` è questa, la proposta non si ripresenta. */
+  stimaCorretta?: number;
   /** Minuti che l'attività ha richiesto davvero, misurati dall'app dal passaggio a «in corso» al completamento; affina stime e margine d'errore. */
   durataRealeMin?: number;
   interesse?: number; // 1-5, collezioni, esperienze, curiosità e game design

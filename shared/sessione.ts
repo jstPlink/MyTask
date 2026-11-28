@@ -54,6 +54,11 @@ export function tempoLavorato(item: Item, s: Sessione, now: number): number {
   return (s.base ?? item.lavoratoMs ?? 0) + msTrattoInCorso(s, now);
 }
 
+/** La stima si può cambiare finché il tempo lavorato sulla nota non arriva a metà del tempo stimato; da lì resta quella. Senza stima non c'è blocco. */
+export function stimaBloccata(sforzoMin: number | undefined, lavoratoMs: number): boolean {
+  return !!sforzoMin && lavoratoMs >= (sforzoMin * 60_000) / 2;
+}
+
 /** Tempo lavorato in minuti interi (almeno 1), o undefined se è troppo poco per essere una misura. */
 export function minutiMisurati(ms: number): number | undefined {
   return ms >= MISURA_MINIMA_MS ? Math.max(1, Math.round(ms / 60_000)) : undefined;

@@ -10,7 +10,8 @@ import { formatoCronometro } from '../../../shared/sessione.ts';
 import { stimaProgetto } from '../../../shared/views.ts';
 import { livelloMargine, percentuale } from '../../../shared/stima.ts';
 import { useLayer, useNav, type Tab } from './nav.tsx';
-import { avanzaStato, statoVisto } from '../lib/actions.ts';
+import { avanzaStato, cambiaStato, statoVisto } from '../lib/actions.ts';
+import { useScorri, type AzioniScorrimento } from './scorri.ts';
 import { apriStatoMenu } from '../lib/statoMenu.ts';
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
 import { etichettaData } from '../../../shared/dataNota.ts';
@@ -161,6 +162,14 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const detGrezzo = dettagli !== undefined ? dettagli : meta;
   const det = Array.isArray(detGrezzo) ? (detGrezzo.length > 0 ? detGrezzo : null) : detGrezzo; // un elenco vuoto non crea la riga dei dettagli (il titolo resta centrato)
   const oggi = useOggi();
+  // Scorrimento della riga (attività e curiosità ancora aperte): a destra parte o va in pausa, a sinistra si completa
+  const azioni: AzioniScorrimento | undefined = voce && (voce.tipo === 'azione' || voce.tipo === 'curiosita') && (vs === 'da_fare' || vs === 'in_corso' || vs === 'in_pausa')
+    ? {
+      destra: vs === 'in_corso' ? { testo: 'Pausa', tipo: 'pausa', esegui: () => cambiaStato(voce, 'in_pausa') } : { testo: 'In corso', tipo: 'corso', esegui: () => cambiaStato(voce, 'in_corso') },
+      sinistra: { testo: 'Fatta', tipo: 'fatta', esegui: () => cambiaStato(voce, 'fatto') },
+    }
+    : undefined;
+  const scorri = useScorri(azioni, !!maniglia);
   const body = piatto && voce ? (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
@@ -248,7 +257,12 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
     </>
   );
   const cls = clsx('row', piatto && 'riga-a', level && `p${level}`, centrato && 'ctr', selected && 'sel', voce && statoVisto(voce.stato) === 'parcheggiato' && 'st-arch', conTempo && 'lav', vs === 'in_pausa' && 'pausa-lav', quota !== undefined && quota > 1 && 'oltre-lav', classe);
-  return onOpen ? <button className={cls} onClick={onOpen} {...extra}>{body}</button> : <div className={cls} {...extra}>{body}</div>;
+  // i gestori dello scorrimento si sommano a quelli del trascinamento per riordinare (`extra`)
+  const gesti = scorri
+    ? { ...extra, ...scorri, onPointerDown: (e: React.PointerEvent<HTMLElement>) => { extra?.onPointerDown?.(e); scorri.onPointerDown(e); } }
+    : extra;
+  const clsGesti = clsx(cls, scorri && 'scorribile');
+  return onOpen ? <button className={clsGesti} onClick={onOpen} {...gesti}>{body}</button> : <div className={clsGesti} {...gesti}>{body}</div>;
 }
 
 /** Fila di pulsanti-filtro: `attivo` è quello scelto; con `scroll` scorre in orizzontale invece di andare a capo. */
