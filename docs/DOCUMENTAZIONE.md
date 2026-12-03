@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.139.0
+- **Versione documento:** 0.140.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -294,7 +294,7 @@ anche in forme diverse (`cercaSimili` in `shared/views.ts`); quelle completate h
 Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo. Dall'alto:
 
 1. **Blocco della priorità** (collassabile, chiuso di base, `mytask.prio.aperta`): posizione in classifica («3° su 28», una sola
-   riga della stessa misura) col livello; aperto, le quattro barre (scadenza, importanza, tempo, età), con il contorno nel colore
+   riga della stessa misura; sul sito largo allineato alle schede sotto, 22 px dai bordi della finestra) col livello; aperto, le quattro barre (scadenza, importanza, tempo, età), con il contorno nel colore
    del livello spesso quanto il bordo del blocco, e il punteggio su 100.
    **Opera già vista** (svago o ricetta completata): al posto della priorità una barra nel colore primario con la stellina e la
    posizione tra le preferite del tipo («2ª preferita su 14 film già visti», `posizioneCompletato`); sotto solo titolo, note e

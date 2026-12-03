@@ -1059,7 +1059,7 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
 /* targhetta della priorità: in cima alla scheda, sopra il titolo */
 .prio-alto { padding: 4px 18px 0; background: var(--bg); }
 .prio-alto .prio { margin: 4px 0 6px; }
-.shell .prio-alto { padding: 4px max(22px, calc((100% - var(--colonna)) / 2)) 0; }
+.shell .prio-alto { padding: 4px max(22px, calc((100% - var(--colonna, 100%)) / 2)) 0; } /* senza --colonna (finestra della nota) i 22 px delle schede sotto: il blocco non tocca i bordi */
 
 /* blocco di titolo, tipo e stato in cima alla scheda: stesso riquadro dei gruppi sotto */
 .blocco-titolo { padding: 14px 16px 16px; margin-top: 8px; }
