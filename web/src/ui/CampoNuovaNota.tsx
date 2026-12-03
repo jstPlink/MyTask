@@ -47,7 +47,7 @@ export function CampoNuovaNota() {
             {simili.length === 0 ? 'Nessuna nota con queste parole: è nuova.' : `${simili.length} ${simili.length === 1 ? 'nota contiene' : 'note contengono'} queste parole`}
           </div>
           {simili.map((i) => (
-            <button type="button" key={i.id} onClick={() => { setTesto(''); campo.current?.blur(); nav.push({ k: 'item', id: i.id }); }}>
+            <button type="button" key={i.id} className={i.stato === 'fatto' ? 'fatta' : undefined} onClick={() => { setTesto(''); campo.current?.blur(); nav.push({ k: 'item', id: i.id }); }}>
               <b>{i.titolo}</b>
               <small>{[NOMI_TIPO[i.tipo], i.stato === 'fatto' ? 'completata' : i.stato === 'saltato' ? 'saltata' : i.stato === 'parcheggiato' ? 'archiviata' : i.inbox ? 'in Inbox' : undefined].filter(Boolean).join(' · ')}</small>
             </button>

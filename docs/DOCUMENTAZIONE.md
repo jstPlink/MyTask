@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.138.0
+- **Versione documento:** 0.139.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -286,8 +286,8 @@ della settimana; sul sito largo una griglia in cui si spunta qualsiasi giorno. U
 
 Il «+» del telefono apre «Cosa ti è venuto in mente?» (sul sito si scrive nel campo della barra laterale). Il testo **non viene
 interpretato**: «Salva in Inbox» (o Invio) crea una nota **non assegnata** (tipo `nota`, `inbox: true`); «Salva e apri» la salva e
-apre la sua scheda. Mentre si scrive compaiono le note con le stesse parole, anche in forme diverse (`cercaSimili` in
-`shared/views.ts`). Dettatura dove il browser la offre. Funziona offline. La stessa cattura c'è nel widget (8.5).
+apre la sua scheda. Mentre si scrive compaiono le note con le stesse parole **nel titolo** (non in note, genere o altri campi),
+anche in forme diverse (`cercaSimili` in `shared/views.ts`); quelle completate hanno lo sfondo verde tenue. Dettatura dove il browser la offre. Funziona offline. La stessa cattura c'è nel widget (8.5).
 
 ## 6. Scheda di una voce (`screens/ItemDetail.tsx`)
 

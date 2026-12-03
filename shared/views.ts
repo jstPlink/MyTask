@@ -414,7 +414,7 @@ export function cercaVoci(items: Item[], q: string, max = 60): Item[] {
 }
 
 /**
- * Note che contengono le parole scritte, anche in forme diverse (stessa radice): serve a non inserire due volte la stessa nota.
+ * Note con le parole scritte nel titolo, anche in forme diverse (stessa radice): serve a non inserire due volte la stessa nota.
  * Prima quelle con più parole in comune, poi le aperte, poi le più recenti.
  */
 export function cercaSimili(items: Item[], q: string, max = 30): Item[] {
@@ -422,7 +422,8 @@ export function cercaSimili(items: Item[], q: string, max = 30): Item[] {
   if (parole.length === 0) return [];
   const radici = parole.map((p) => (p.length > 5 ? p.slice(0, p.length - 2) : p));
   const minimo = parole.length <= 2 ? 1 : Math.ceil(parole.length / 2);
-  const chiave = (i: Item) => chiaveTitolo([i.titolo, i.note, i.consigliatoDa, i.conChi, i.piattaforma, i.genere, ...(i.checklist ?? []).map((c) => c.testo)].filter(Boolean).join(' '));
+  // solo il titolo: note, genere, piattaforma e descrizioni prese da internet facevano comparire note senza le parole scritte
+  const chiave = (i: Item) => chiaveTitolo(i.titolo);
   return live(items)
     .filter((i) => i.tipo !== 'persona')
     .map((i) => { const k = chiave(i); return { i, punti: radici.filter((r) => k.includes(r)).length }; })

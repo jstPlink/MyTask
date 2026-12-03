@@ -465,6 +465,10 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .sb-nota-simili .t2 { margin-bottom: 4px; }
 .sb-nota-simili button { display: block; width: 100%; padding: 7px 0; border-top: 1px solid var(--line); text-align: left; }
 .sb-nota-simili small { display: block; color: var(--mid); font-size: 12px; }
+/* note simili già completate: fondo verde tenue, per riconoscerle a colpo d'occhio (barra laterale e cattura rapida) */
+.sb-nota-simili button.fatta { background: color-mix(in srgb, var(--i3) 18%, transparent); border-top-color: transparent; border-radius: 10px; padding: 7px 10px; margin: 2px 0; }
+.sb-nota-simili button.fatta + button { border-top-color: transparent; }
+.capture-simili .row.simile-fatta { background: color-mix(in srgb, var(--i3) 18%, transparent); border-radius: 12px; padding-left: 10px; padding-right: 10px; }
 .sb-cerca kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: inherit; font-size: 11px; background: color-mix(in srgb, currentColor 14%, transparent); border-radius: 6px; padding: 1px 7px; pointer-events: none; }
 .sb-cerca { position: relative; }
 .sb-cerca input { width: 100%; background: var(--surface2); border: 1.5px solid transparent; border-radius: 12px; padding: 11px 40px 11px 14px; outline: none; font-size: 15px; }

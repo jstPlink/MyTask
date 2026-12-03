@@ -232,6 +232,9 @@ test('cattura: trova le note con le stesse parole anche in forme diverse', () =>
   assert.ok(trovate.includes(a.id) && trovate.includes(b.id));
   assert.ok(!trovate.includes(c.id));
   assert.deepEqual(cercaSimili([a, b, c], ''), []);
+  // le parole contano solo nel titolo, non nelle note o nel genere
+  const d = mk({ tipo: 'film', titolo: 'Berlin Calling', note: 'Un film tedesco', genere: 'film musicale' });
+  assert.ok(!cercaSimili([d], 'scaricare film').includes(d));
 });
 
 test('game design: pesa più l\'interesse, poi il tempo, infine la difficoltà', () => {
