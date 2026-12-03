@@ -5,11 +5,11 @@ leggero da far girare in Docker sul NAS. La documentazione completa è in [docs/
 
 ## Cosa fa
 
-- **Oggi:** la giornata a orari: l'app distribuisce da sola le attività nel tempo libero, in base a priorità calcolata, durata e scadenze; routine del giorno e frecce per cambiare giorno.
-- **Attività:** attività, progetti (con passi ordinabili) ed esperienze, queste anche ordinate «per te» (interesse, data, distanza). **Intrattenimento:** film, serie, anime, giochi, libri e ricette, con «Cosa guardo stasera». **Curiosità** e **Routine** (abitudini con quota settimanale).
+- **Priorità:** le poche attività più importanti secondo un punteggio calcolato (scadenza, importanza, tempo stimato, età), le date fisse in arrivo e qualche curiosità a caso.
+- **Attività:** attività, progetti (con passi ordinabili) ed esperienze, queste anche ordinate «per te» (interesse, data, distanza). **Intrattenimento:** film, serie, anime, giochi, libri e ricette, con «Cosa guardo stasera». **Curiosità**.
 - **Cattura rapida:** una riga di testo (o la voce) diventa una nota non assegnata in Inbox, da smistare; mostra le note già esistenti con le stesse parole. Ricerca in tutte le voci.
-- **Stati e tempo:** ogni nota è da fare, in corso, fatta o archiviata; il tempo impiegato si misura da «in corso» a «fatta» e affina le stime.
-- **Notifiche e widget:** promemoria delle scadenze, insistenza e routine, anche ad app Android chiusa; widget «Oggi» (chiaro e scuro) con nota veloce.
+- **Stati e tempo:** ogni nota è da fare, in corso, in pausa, fatta o archiviata; mentre è in corso un cronometro a tutto schermo misura il tempo, che affina le stime (margine delle stime).
+- **Notifiche, widget e orologio:** promemoria delle scadenze anche ad app Android chiusa; widget «Oggi» (chiaro e scuro) con nota veloce; mini-app per Amazfit (`orologio/`).
 - Sul computer: barra laterale, dettaglio in finestra e scorciatoie da tastiera (N nuova nota, / ricerca, Esc chiude).
 
 ## Provarla sul computer
@@ -65,18 +65,14 @@ Per prepararle copia l'esempio in `regole.locale.ts` e adattalo.
    ```
 
    Nel report trovi tutto ciò che è stato sistemato.
-2. **Nell'app** (sito o telefono): *Altro > Account e sincronizzazione > Importa le voci da un file (JSON)* e scegli `voci.json`.
-   Le voci vengono salvate sul dispositivo e inviate al server.
-
-In alternativa, dentro il container: `docker cp voci.json mytask:/data/voci.json` e poi
-`docker compose exec mytask node server/scripts/import-notion.ts --from-json /data/voci.json` (con il database vuoto, o con `--force`).
+2. **Dentro il container:** `docker cp voci.json mytask:/data/voci.json` e poi
+   `docker compose exec mytask node server/scripts/import-notion.ts --from-json /data/voci.json` (con il database vuoto, o con `--force`).
 
 ### Copie di sicurezza
 
 Il database è un solo file nel volume Docker `mytask-data` (`/data/mytask.db`): per salvarlo basta copiare quel file, o il
 volume, con lo strumento di backup che usi per il NAS. Come rete di sicurezza il server ne fa anche una copia al giorno in
-`/data/backups` (le ultime 14), dentro lo stesso volume. Dall'app puoi inoltre scaricare tutti i dati in JSON da
-*Altro > Account e sincronizzazione*.
+`/data/backups` (le ultime 14), dentro lo stesso volume.
 
 ### Aggiornare
 
@@ -96,20 +92,21 @@ Per aggiornare si installa il nuovo APK: si mette sopra il precedente e i dati r
 si riattivano da sole.
 
 Firma: l'APK è firmato con una chiave pubblica inclusa nel repository (`web/android/app/public-signing.keystore`), che serve
-solo a poter aggiornare l'app senza disinstallarla. Se vuoi una chiave tua, aggiungi nei segreti del repository
-`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`: il workflow la usa al posto di quella pubblica
-(dovrai disinstallare e reinstallare l'app una volta, e i dati si risincronizzano dal server).
+solo a poter aggiornare l'app senza disinstallarla. Per usare una chiave tua imposta, prima della build locale, `MYTASK_KEYSTORE` (percorso del file),
+`MYTASK_KEYSTORE_PASSWORD`, `MYTASK_KEY_ALIAS` e `MYTASK_KEY_PASSWORD` (vedi `web/android/app/build.gradle`); cambiando chiave bisogna
+disinstallare e reinstallare l'app una volta (i dati si risincronizzano dal server).
 
 Sviluppo: `cd web && npm run build && npx cap sync android`, poi `web/android` si apre con Android Studio.
 
 ## App per computer (Windows)
 
-Da *Altro > Account > Scarica MyTask per Windows* (o da https://github.com/jstPlink/MyTask/releases/latest, file `MyTask-Setup.exe`) si scarica l'installer: apri il file, al primo avvio scrivi l'indirizzo del server. È una finestra dedicata che mostra il sito del tuo server. L'installer non è firmato, quindi Windows può mostrare un avviso (Maggiori informazioni > Esegui comunque). Sviluppo: `cd desktop && npm ci && npm start`; installer: `npm run dist`.
+Da *Altro > Account > Scarica MyTask per Windows* (o da https://github.com/jstPlink/MyTask/releases/latest, file `MyTask-v<versione>.exe`) si scarica l'installer: apri il file, al primo avvio scrivi l'indirizzo del server. È una finestra dedicata che mostra il sito del tuo server. L'installer non è firmato, quindi Windows può mostrare un avviso (Maggiori informazioni > Esegui comunque). Sviluppo: `cd desktop && npm ci && npm start`; installer: `npm run dist`.
 
 ## Come è fatta
 
-- `shared/`: logica comune (priorità, piano della giornata, stime, ricorrenze, routine, liste), scritta in TypeScript e provata con i test.
-- `server/`: Fastify + SQLite (`node:sqlite`, nessuna dipendenza nativa), login, sincronizzazione.
+- `shared/`: logica comune (priorità, liste, stime, sessione di lavoro, date e promemoria, ricorrenze), scritta in TypeScript e provata con i test.
+- `server/`: Fastify + SQLite (`node:sqlite`, nessuna dipendenza nativa), login, sincronizzazione, orologio.
 - `web/`: React + Vite, archivio locale in IndexedDB, service worker per l'uso offline; layout a colonna singola (telefono) e con barra laterale (schermi larghi). `web/android` è l'app Android (Capacitor).
-- `.github/workflows/`: controllo dei tipi e test a ogni push, immagine Docker e APK.
-- `docs/`: documentazione, decisioni di setup, mockup e report dell'importazione.
+- `desktop/`: app per Windows (Electron). `orologio/`: mini-app Zepp OS.
+- `.github/workflows/`: controllo dei tipi e test a ogni push, immagine Docker e installer Windows (l'APK si costruisce in locale).
+- `docs/`: [documentazione](docs/DOCUMENTAZIONE.md) (con la mappa del codice), [registro degli aggiornamenti](docs/REGISTRO.md), schede di stile e mockup.

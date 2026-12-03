@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
-import { SESSIONE_FERMA, formatoCronometro, istantiPromemoriaTimer, minutiMisurati, altreInCorso, notaInCorso, msTrattoInCorso, prossimoTask, sessioneValida, stimaBloccata, tempoLavorato, type Sessione } from './sessione.ts';
+import { SESSIONE_FERMA, formatoCronometro, istantiPromemoriaTimer, minutiMisurati, altreInCorso, notaInCorso, msTrattoInCorso, sessioneValida, stimaBloccata, tempoLavorato, type Sessione } from './sessione.ts';
 
 const item = (id: string, lavoratoMs?: number): Item => ({ id, tipo: 'azione', titolo: id, stato: 'da_fare', creato: 1, aggiornato: 1, lavoratoMs });
 
@@ -24,15 +24,6 @@ test('sessione: formato del cronometro', () => {
   assert.equal(formatoCronometro(0), '00:00');
   assert.equal(formatoCronometro(42 * 60_000 + 10_000), '42:10');
   assert.equal(formatoCronometro(3_600_000 + 5 * 60_000 + 9_000), '1:05:09');
-});
-
-test('sessione: il prossimo task è il successivo in lista, o il primo se si è in fondo', () => {
-  assert.equal(prossimoTask(['a', 'b', 'c'], 'a'), 'b');
-  assert.equal(prossimoTask(['a', 'b', 'c'], 'c'), 'a');
-  assert.equal(prossimoTask(['a', 'b', 'c'], 'b', ['c']), 'a', 'gli esclusi non si scelgono');
-  assert.equal(prossimoTask(['a'], 'a'), undefined);
-  assert.equal(prossimoTask(['a', 'b'], undefined), 'a');
-  assert.equal(prossimoTask(['a', 'b'], 'x'), 'a', 'se il task attuale non è più in lista si riparte dal primo');
 });
 
 test('sessione: si accettano solo stati coerenti (da disco o dal server)', () => {

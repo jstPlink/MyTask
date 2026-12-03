@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { chiudiAvanzamento, DURATA_ANIMAZIONE_MS, getAvanzamento, subscribeAvanzamento } from '../lib/avanzamento.ts';
 import { Tacche } from './kit.tsx';
-import { useAspetto } from '../lib/hooks.ts';
 import { useLayer, useNav } from './nav.tsx';
 
 /**

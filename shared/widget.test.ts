@@ -45,7 +45,7 @@ test('widget: dopo le attività ci sono le curiosità, senza posizione né stima
   const c = r.filter((x) => x.k === 'c');
   assert.equal(c.length, 3, 'tre curiosità, come in Priorità');
   assert.ok(c.every((x) => x.r === undefined && x.p === undefined), 'niente posizione né stima: il widget mostra «?»');
-  assert.ok(c.every((x) => x.b === undefined && x.l === 1), 'le curiosità non battono e non hanno il colore del livello');
+  assert.ok(c.every((x) => x.l === 1), 'le curiosità non hanno il colore del livello');
   assert.equal(r.indexOf(c[0]), 1, 'le curiosità vengono dopo le attività');
 });
 

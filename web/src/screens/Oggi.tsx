@@ -1,33 +1,27 @@
 /**
- * Priorità (la scheda `oggi`, prima «Oggi»): la schermata iniziale. In cima solo la targhetta del margine di stima («Correzione alle tue
- * stime», che toccata apre lo storico del margine), poi l'elenco: le routine del giorno, le «Attività»
- * (`vistaOggi`: le 5 con la posizione migliore nella classifica unica, anche con scadenza futura, e basta) e le «Curiosità» (le prime 5 della
- * loro classifica). Nessuna stima del tempo totale nelle intestazioni. Non c'è più il blocco della nota in corso: quando una nota passa «in corso» la schermata
- * a tutto schermo (`ui/InCorso.tsx`) riempie lo schermo.
+ * Priorità (la scheda `oggi`, prima «Oggi»): la schermata iniziale. In cima, fissa, la targhetta del margine di stima (toccata apre
+ * lo storico del margine), poi l'elenco calcolato da `vistaOggi` (`shared/views.ts`): routine del giorno, «Attività» (le prime della
+ * classifica unica, con quelle già avviate nascoste dietro un pulsante), «In arrivo» (date fisse dei prossimi giorni, senza numero)
+ * e «Curiosità» (poche, a caso, cambiate ogni 6 ore). Quando una nota passa «in corso» la schermata a tutto schermo (`ui/InCorso.tsx`)
+ * riempie lo schermo.
  *
- * - Tocco su una riga: apre la scheda della nota; la casella apre il foglio degli stati.
+ * - Tocco su una riga: apre la scheda della nota; scorrendo la riga si cambia lo stato (vedi `Row` in `ui/kit.tsx`).
  * - Le attività dello stesso progetto sono riunite sotto la testata del progetto, il numero è la posizione in classifica.
- * - «Curiosità»: dopo le attività, al massimo tre curiosità, le prime della classifica delle curiosità (tempo stimato 55%, interesse 45%):
- *   pallino verde e fermo con la posizione (il riempimento è l'interesse); la casella le segna come approfondite.
- * - Telefono: titolo con i pulsanti tondi (Aspetto, Inbox, Altro) e «+» per la cattura. Da 900 px (`nav.wide`) la stessa
+ * - Telefono: titolo con i pulsanti tondi (Tema, Inbox, Altro) e «+» per la cattura. Da 900 px (`nav.wide`) la stessa
  *   colonna senza pulsanti né «+», che stanno nella barra laterale.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Item } from '../../../shared/types.ts';
-import { formatShortYear } from '../../../shared/dates.ts';
-import { livelloPriorita, dueDate, daysOverdue } from '../../../shared/priority.ts';
+import { useMemo, useState } from 'react';
+import { livelloPriorita } from '../../../shared/priority.ts';
 import { classificaPriorita, raggruppaPerProgetto, vistaOggi, type Entry } from '../../../shared/views.ts';
 import { fattaOggi } from '../../../shared/routine.ts';
 import { descriviRicorrenza } from '../../../shared/recurrence.ts';
-import { formatoCronometro } from '../../../shared/sessione.ts';
 import { useItems, useOggi, useTurnoCuriosita, useSyncStatus } from '../lib/hooks.ts';
-import { segnaRoutine, statoVisto } from '../lib/actions.ts';
-import { tempoDi } from '../lib/sessione.ts';
-import { DataRiga, Fab, Sezione, GruppoProgetto, Icona, Margine, Row, Top, unisciMeta } from '../ui/kit.tsx';
+import { segnaRoutine } from '../lib/actions.ts';
+import { Fab, Sezione, GruppoProgetto, Icona, Margine, Row, Top, unisciMeta } from '../ui/kit.tsx';
 import { ROUTINE_VISIBILI, useNav } from '../ui/nav.tsx';
 import { PulsanteTema } from '../ui/PulsanteAspetto.tsx';
 import { margineAtteso, percentuale, stimeMisurate } from '../../../shared/stima.ts';
-import { clsx, nomeTempo } from '../lib/util.ts';
+import { clsx } from '../lib/util.ts';
 
 /** Schermata Oggi (vedi l'intestazione del file). */
 export function Oggi() {
@@ -42,25 +36,8 @@ export function Oggi() {
   const nMisurate = useMemo(() => stimeMisurate(items), [items]);
   const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]); // la posizione è quella unica, uguale in ogni schermata
 
-  // Riga grigia sotto il titolo: prossimo passo di un progetto, tempo stimato, ricorrenza.
-  const meta = (e: Entry) => {
-    const i = e.item;
-    const pezzi: ReactNode[] = [];
-    if (e.padre) pezzi.push('prossimo passo');
-    if (i.sforzoMin) pezzi.push(nomeTempo(i.sforzoMin));
-    if (i.ricorrenza) pezzi.push(descriviRicorrenza(i.ricorrenza));
-    return unisciMeta(pezzi);
-  };
-  // Stile Flat: sotto il titolo resta solo la ricorrenza (niente «prossimo passo») (la stima sta nella colonna a destra).
+  // sotto il titolo solo la ricorrenza (scadenza e note le mostra la riga, la stima sta a destra)
   const dettagli = (e: Entry) => unisciMeta([e.item.ricorrenza ? descriviRicorrenza(e.item.ricorrenza) : undefined]);
-  // Parte destra della riga: la scadenza (o «ieri» / «N gg fa» se scaduta, in arancio) e, accanto alla casella, il tempo già lavorato.
-  const destra = (e: Entry) => {
-    const ms = tempoDi(e.item, Date.now());
-    const tempo = !['in_corso', 'in_pausa'].includes(e.item.stato) && ms >= 1000 ? <span className="tempo-riga">{formatoCronometro(ms)}</span> : null;
-    const d = dueDate(e.item);
-    const data: ReactNode = d ? <DataRiga item={e.item} oggi={oggi} /> : null;
-    return data || tempo ? <span className="dx-riga">{data}{tempo}</span> : null;
-  };
 
   // Routine del giorno come chip da spuntare.
   const routineFatte = v.routine.filter((r) => fattaOggi(r, oggi)).length;
@@ -82,9 +59,7 @@ export function Oggi() {
       rank={classifica.get(e.item.id)}
       key={e.item.id}
       titolo={e.item.titolo} tipo={e.item.tipo}
-      meta={meta(e)}
       dettagli={dettagli(e)}
-      right={destra(e)}
       level={livelloPriorita(e.item, oggi)}
       voce={e.item}
       selected={nav.openId === e.item.id}
@@ -126,9 +101,7 @@ export function Oggi() {
           key={e.item.id}
           segnaposto
           titolo={e.item.titolo} tipo={e.item.tipo}
-          meta={meta(e)}
           dettagli={dettagli(e)}
-          right={<DataRiga item={e.item} oggi={oggi} />}
           voce={e.item}
           selected={nav.openId === e.item.id}
           onOpen={() => nav.push({ k: 'item', id: e.item.id })}
@@ -145,7 +118,6 @@ export function Oggi() {
           key={c.id}
           titolo={c.titolo} tipo="curiosita"
           dettagli={null}
-          check="square"
           centrato
           voce={c}
           selected={nav.openId === c.id}

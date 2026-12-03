@@ -218,7 +218,7 @@ const NOMI_TINTE: Record<Tinta, { nome: string; colore: string; desc: string }> 
 };
 
 
-/** Tema (sistema, chiaro, scuro) e colore d'accento: si applicano subito e restano salvati sul dispositivo. */
+/** Aspetto: tema (sistema, chiaro, scuro), stile (Morbido, Vetro, Flat) e palette; si applicano subito e restano salvati sul dispositivo. */
 export function Aspetto() {
   const a = useAspetto();
   return (

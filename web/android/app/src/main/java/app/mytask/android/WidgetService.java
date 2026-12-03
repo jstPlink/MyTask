@@ -16,9 +16,9 @@ import org.json.JSONObject;
 
 /**
  * Servizio che fornisce al ListView del widget le righe della lista di oggi (lette da WidgetDati): l'intestazione
- * «Attività» con le attività, poi «Curiosità» con le curiosità, tutte, e la lista scorre. Ogni riga ha: pallino con la
- * posizione in classifica colorato per priorità (non per le curiosità), titolo con la stima sotto, tempo già lavorato e
- * checkbox quadrato. Le righe fatte (spuntate dal widget, non ancora applicate dall'app) sono sbarrate e senza battito.
+ * «Attività» con le attività, poi «Curiosità» con le curiosità, e la lista scorre. Ogni riga è quella dello stile Flat
+ * dell'app (`riga_flat.xml`, disegni in RigaFlat): targhetta di posizione, titolo, note e scadenza sotto, a destra la stima
+ * o il tempo lavorato. Il tocco apre l'app: gli stati si cambiano lì.
  */
 public class WidgetService extends RemoteViewsService {
 
@@ -31,8 +31,6 @@ public class WidgetService extends RemoteViewsService {
     static class Fabbrica implements RemoteViewsFactory {
         private final Context c;
         private final boolean s;
-        private StileVetro vt; // stile Vetro scelto nell'app (null = classico)
-        private boolean flat; // stile Flat scelto nell'app: righe a altezza fissa come nell'app (RigaFlat)
         private JSONArray righe = new JSONArray();
         /** Le voci della lista: intestazioni di sezione (con «h») e righe, nell'ordine in cui compaiono. */
         private final List<JSONObject> voci = new ArrayList<>();
@@ -45,8 +43,6 @@ public class WidgetService extends RemoteViewsService {
         @Override public void onCreate() { }
         @Override public void onDataSetChanged() {
             righe = WidgetDati.righe(c);
-            vt = StileVetro.leggi(c, s);
-            flat = "flat".equals(WidgetDati.stile(c));
             voci.clear();
             aggiungi("Attività", false);
             aggiungi("Curiosità", true);
@@ -73,7 +69,7 @@ public class WidgetService extends RemoteViewsService {
         @Override public void onDestroy() { }
         @Override public int getCount() { return voci.size(); }
         @Override public RemoteViews getLoadingView() { return null; }
-        @Override public int getViewTypeCount() { return 3; }
+        @Override public int getViewTypeCount() { return 2; }
         @Override public long getItemId(int i) { return i; }
         @Override public boolean hasStableIds() { return false; }
 
@@ -93,9 +89,9 @@ public class WidgetService extends RemoteViewsService {
             return Color.parseColor(s ? scuro : chiaro);
         }
 
-        /** Testo secondario e testo principale: della palette con lo stile Vetro, altrimenti quelli classici. */
-        private int cSec() { return vt != null ? vt.secondario : colore("#65656E", "#A5A5B0"); }
-        private int cInk() { return vt != null ? vt.testo : colore("#404040", "#F3F3F6"); }
+        /** Testo secondario e testo principale. */
+        private int cSec() { return colore("#65656E", "#A5A5B0"); }
+        private int cInk() { return colore("#404040", "#F3F3F6"); }
 
         /** Riga con lo stile Flat: targhetta, titolo, pallino delle note e scadenza, tempo/stima in testo e barra verticale; niente casella. */
         private RemoteViews rigaFlat(JSONObject o) {
@@ -180,91 +176,9 @@ public class WidgetService extends RemoteViewsService {
         @Override
         public RemoteViews getViewAt(int pos) {
             JSONObject o = pos < voci.size() ? voci.get(pos) : null;
-            if (o != null && o.has("h")) return sezione(o);
-            if (o != null && flat) return rigaFlat(o);
-            RemoteViews v = new RemoteViews(c.getPackageName(), s ? R.layout.riga_scuro : R.layout.riga_chiaro);
-            if (o == null) return v;
-            boolean fatto = o.optInt("f", 0) == 1;
-            String id = o.optString("id");
-
-            // «in corso»: lo dice lo stato della nota oppure il cronometro «Inizia» (anche se l'app non ha ancora aggiornato la nota).
-            // La riga non cambia stile: cambia solo la casella (mezza gialla, come nell'app).
-            JSONObject lavoro = WidgetDati.lavoro(c);
-            boolean inLavoro = lavoro != null && id.equals(lavoro.optString("id"));
-            boolean inCorso = !fatto && (o.optInt("c", 0) == 1 || inLavoro);
-            v.setInt(R.id.riga, "setBackgroundColor", Color.TRANSPARENT);
-
-            // stima sotto il titolo
-            long previsto = o.optLong("p", 0);
-            v.setViewVisibility(R.id.sub, previsto > 0 ? View.VISIBLE : View.GONE);
-            v.setTextViewText(R.id.sub, WidgetDati.durata(previsto));
-            v.setTextColor(R.id.sub, cSec());
-
-            // tempo già lavorato accanto alla casella
-            long lavorato = o.optLong("w", 0);
-            boolean mostraTempo = lavorato >= 1000 && !fatto;
-            v.setViewVisibility(R.id.tempo, mostraTempo ? View.VISIBLE : View.GONE);
-            v.setTextViewText(R.id.tempo, WidgetDati.cronometro(lavorato));
-            v.setTextColor(R.id.tempo, cSec());
-
-            // targhetta della posizione, come nell'app: due pezzi attaccati con una linea di 1 dp, a sinistra il simbolo («!» attività, «?» curiosità) con la tinta del livello, a destra il numero su fondo grigio neutro con il contorno nel colore del livello; ferma
-            int rank = o.optInt("r", 0);
-            boolean curiosita = "c".equals(o.optString("k"));
-            if (vt != null && (curiosita || rank > 0)) {
-                // stile Vetro: la targhetta è un'unica immagine disegnata con i colori della palette
-                int col;
-                String numero;
-                if (curiosita) {
-                    col = vt.accento;
-                    numero = "?";
-                } else {
-                    col = vt.livello(Math.max(1, Math.min(3, o.optInt("l", 1))));
-                    numero = String.valueOf(rank);
-                }
-                v.setViewVisibility(R.id.rankbox, View.VISIBLE);
-                v.setViewVisibility(R.id.rank, View.GONE);
-                v.setViewVisibility(R.id.rank_img, View.VISIBLE);
-                v.setImageViewBitmap(R.id.rank_img, vt.targhetta(c, curiosita, col, numero));
-            } else if (rank > 0 && !curiosita) {
-                // attività: freccetta 32 x 30 con fondo appena colorato; il numero ha il colore della priorità
-                int livello = Math.max(1, Math.min(3, o.optInt("l", 1)));
-                int[] tagC = {R.drawable.tag_c_1, R.drawable.tag_c_2, R.drawable.tag_c_3};
-                int[] tagS = {R.drawable.tag_s_1, R.drawable.tag_s_2, R.drawable.tag_s_3};
-                String[] tintaC = {"#8A93A0", "#D9A400", "#D32F2F"};
-                String[] tintaS = {"#7B8493", "#F4C542", "#FF6B6B"};
-                v.setViewVisibility(R.id.rankbox, View.VISIBLE);
-                v.setViewPadding(R.id.rank, Math.round(4 * c.getResources().getDisplayMetrics().density), 0, 0, 0); // il numero sta verso il corpo: la punta è a sinistra, verso il titolo
-                v.setTextViewText(R.id.rank, String.valueOf(rank));
-                v.setInt(R.id.rank, "setBackgroundResource", (s ? tagS : tagC)[livello - 1]);
-                v.setTextColor(R.id.rank, Color.parseColor((s ? tintaS : tintaC)[livello - 1]));
-            } else if (curiosita) {
-                // curiosità: pallino 30 x 30 verde con «?», uguale per tutte; fermo
-                v.setViewVisibility(R.id.rankbox, View.VISIBLE);
-                v.setViewPadding(R.id.rank, 0, 0, 0, 0);
-                v.setTextViewText(R.id.rank, "?");
-                v.setInt(R.id.rank, "setBackgroundResource", s ? R.drawable.rank_int_s_3 : R.drawable.rank_int_c_3);
-                v.setTextColor(R.id.rank, Color.parseColor(s ? "#5FAE8D" : "#4E9A78"));
-            } else {
-                v.setViewVisibility(R.id.rankbox, View.GONE);
-            }
-
-            SpannableString titolo = new SpannableString(o.optString("t", ""));
-            if (fatto) titolo.setSpan(new StrikethroughSpan(), 0, titolo.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            v.setTextViewText(R.id.titolo, titolo);
-            v.setTextColor(R.id.titolo, fatto ? cSec() : cInk());
-
-            // «in pausa»: nota avviata e messa da parte (campo «z»), a meno che il cronometro sia proprio su di lei
-            boolean inPausa = !fatto && !inCorso && o.optInt("z", 0) == 1;
-            v.setImageViewResource(R.id.cb, fatto ? (s ? R.drawable.cb_fatto_s : R.drawable.cb_fatto_c)
-                    : inCorso ? (s ? R.drawable.cb_corso_s : R.drawable.cb_corso_c)
-                    : inPausa ? (s ? R.drawable.cb_pausa_s : R.drawable.cb_pausa_c)
-                    : (s ? R.drawable.cb_vuoto_s : R.drawable.cb_vuoto_c));
-
-            // il tocco sulla casella non cambia stato: apre l'app come il resto della riga (lo stato si cambia nell'app)
-            Intent apri = new Intent().putExtra("azione", "apri");
-            v.setOnClickFillInIntent(R.id.cb, apri);
-            v.setOnClickFillInIntent(R.id.riga, apri);
-            return v;
+            if (o == null) return new RemoteViews(c.getPackageName(), R.layout.riga_flat);
+            if (o.has("h")) return sezione(o);
+            return rigaFlat(o);
         }
     }
 }

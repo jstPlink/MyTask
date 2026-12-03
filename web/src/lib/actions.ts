@@ -149,12 +149,6 @@ export function cambiaStato(item: Item, nuovo: Stato) {
   }
 }
 
-/** Un tocco sulla casella: da fare (o in pausa) → in corso → fatta; una nota fatta o archiviata torna da fare. */
-export function avanzaStato(item: Item) {
-  const s = statoVisto(item.stato);
-  cambiaStato(item, s === 'da_fare' || s === 'in_pausa' ? 'in_corso' : s === 'in_corso' ? 'fatto' : 'da_fare');
-}
-
 /** Segna (o toglie) la routine per oggi. */
 export function segnaRoutine(item: Item) {
   saveItem(toggleOggi(item, today(), Date.now()));

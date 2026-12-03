@@ -88,17 +88,6 @@ final class WidgetDati {
         return null;
     }
 
-    /** Minuti in forma breve: «42 min», «1 h 20 min». */
-    static String durata(long minuti) {
-        return minuti >= 60 ? (minuti / 60) + " h" + (minuti % 60 != 0 ? " " + (minuti % 60) + " min" : "") : minuti + " min";
-    }
-
-    /** Millisecondi come cronometro: «00:42:10». */
-    static String cronometro(long ms) {
-        long s = Math.max(0, ms) / 1000;
-        return String.format(java.util.Locale.ROOT, "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60);
-    }
-
     private static JSONObject azioneSessione(String tipo, String id, long ts) throws Exception {
         JSONObject a = new JSONObject();
         a.put("tipo", tipo);
@@ -168,16 +157,6 @@ final class WidgetDati {
             cambiaSessione(c, null, azioneSessione("fine", null, System.currentTimeMillis()));
         } catch (Exception ignored) {
         }
-    }
-
-    /** Nome della palette dello stile Vetro scelto nell'app, o null con lo stile classico (scritto dall'app, vedi WidgetPlugin.aggiorna). */
-    static String stile(Context c) {
-        String n = prefs(c).getString("stile", "");
-        return n.isEmpty() ? null : n;
-    }
-
-    static void salvaStile(Context c, String nome) {
-        prefs(c).edit().putString("stile", nome == null ? "" : nome).apply();
     }
 
     /** Colore primario della palette dell'app per il widget chiaro o scuro (l'app manda «#chiaro|#scuro»); senza, il grafite. */

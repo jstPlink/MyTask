@@ -1,4 +1,4 @@
-// Priorità delle azioni e dei progetti: scadenze e punteggio da 0 a 100 che decide ordine, colore e battito del pallino.
+// Priorità delle azioni e dei progetti: scadenze e punteggio da 0 a 100 che decide ordine e colore della targhetta di posizione.
 // Il punteggio unisce quattro componenti (scadenza, importanza, tempo stimato, età) con pesi e curve regolabili da Altro › «Bilanciatore della priorità».
 // Funzioni pure, tranne i pesi attivi, che sono uno stato del modulo.
 import type { Item } from './types.ts';
@@ -27,22 +27,6 @@ export function daysOverdue(i: Item, today: string): number {
 /** Scaduta: la data rilevante è passata e la voce non è chiusa. Non è uno stato salvato. */
 export function isOverdue(i: Item, today: string): boolean {
   return daysOverdue(i, today) > 0;
-}
-
-/** Aumento della frequenza del battito rispetto alla scala di base (10-80 bpm). */
-const BATTITO_PIU = 1.10;
-/** Calo del battito per ogni posto in classifica (2 punti percentuali), fino a un massimo del 30%. */
-const BATTITO_CALO_POSTO = 0.02;
-
-/**
- * Battiti al minuto del pallino di priorità: 0 (fermo) con intensità 0; da 11 (intensità 15) a 88 (intensità 100), cioè la scala 10-80
- * aumentata del 10%; più la nota è in basso nella lista, più il battito cala (2 punti percentuali a posto, al massimo 30%).
- */
-export function battitoBpm(intensita: number, posizione?: number): number {
-  if (intensita <= 0) return 0;
-  const x = (Math.min(100, Math.max(15, intensita)) - 15) / 85;
-  const calo = posizione === undefined ? 0 : Math.min(0.3, Math.max(0, posizione - 1) * BATTITO_CALO_POSTO);
-  return Math.round((10 + x * 70) * BATTITO_PIU * (1 - calo));
 }
 
 /** Giorni prima della scadenza da cui l'urgenza comincia a salire (più lontana di così vale 0). */
@@ -193,15 +177,6 @@ export function chiavePriorita(i: Item, today: string, now: number = Date.now())
   const imp = Math.round((i.importanza ?? 3) * 100); // 100-500
   const eta = Math.min(52, Math.floor(Math.max(0, now - i.creato) / (7 * 86400000)));
   return ((score(i, today) * 2001 + scad) * 1000 + imp) * 100 + eta;
-}
-
-/**
- * Intensità (0-100) che regola il battito del pallino, legata alla formula: il grigio (punteggio sotto 35) non batte; ambra e rosso battono
- * con il punteggio stesso, quindi più la formula sale più il pallino va veloce (circa 28 bpm a 35, 88 bpm a 100).
- */
-export function intensitaBattito(i: Item, today: string): number {
-  const punteggio = score(i, today);
-  return livelloDaPunteggio(punteggio) === 1 ? 0 : punteggio;
 }
 
 /** Un passo di progetto eredita importanza e scadenza dal progetto se non le ha (una data d'inizio sua esclude la scadenza del progetto). */

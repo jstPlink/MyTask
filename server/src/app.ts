@@ -5,7 +5,6 @@ import path from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import type { ImpostazioniSync, Item, SyncRequest, SyncResponse } from '../../shared/types.ts';
-import { today } from '../../shared/dates.ts';
 import type { Config } from './config.ts';
 import { Store } from './db.ts';
 import { comandoOrologio, statoOrologio, type ComandoOrologio } from './orologio.ts';

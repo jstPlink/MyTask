@@ -1,17 +1,16 @@
 /**
- * Attività (scheda «Fare»): quattro sotto-schede scelte dal selettore in cima (sul sito largo le sostituisce
+ * Attività (scheda «Fare»): tre sotto-schede scelte dal selettore in cima (sul sito largo le sostituisce
  * la barra laterale, che porta alla stessa sotto-scheda) e, sul telefono, una ricerca che vale per tutte (sul sito c'è la ricerca generale).
  *
  * - Tutte le attività: tutte le attività aperte in ordine di priorità, con i passi di uno stesso progetto
  *   riuniti sotto la sua testata; sotto, le esperienze.
  * - Progetti: un gruppo per progetto con tutti i suoi passi (aperti per priorità, poi i chiusi barrati).
  * - Esperienze: un'unica lista con quattro ordini (Data, Luogo, Interesse, Per te).
- * - Game design: le idee di videogiochi, per priorità (interesse, tempo stimato, difficoltà).
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatShortYear } from '../../../shared/dates.ts';
 import type { Item } from '../../../shared/types.ts';
-import { livelloPriorita, dueDate, isOverdue, chiavePriorita, withInheritance } from '../../../shared/priority.ts';
+import { livelloPriorita, dueDate, chiavePriorita, withInheritance } from '../../../shared/priority.ts';
 import { cercaVoci, classificaPriorita, figli, listaAzioni, listaEsperienze, listaProgetti, raggruppaPerProgetto } from '../../../shared/views.ts';
 import { ordinaPerTe } from '../../../shared/esperienze.ts';
 import { chiediPosizione, posizioneRecente, posizioneSalvata, type EsitoPosizione, type Posizione } from '../lib/posizione.ts';
@@ -20,7 +19,7 @@ import { useItems, useOggi } from '../lib/hooks.ts';
 import { Cerca, DataRiga, Empty, Fab, GruppoProgetto, Row, Seg, Sezione, Top, unisciMeta } from '../ui/kit.tsx';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useNav, type SubFare } from '../ui/nav.tsx';
-import { clsx, mapsUrl, nomeGiorniOre, nomeTempo } from '../lib/util.ts';
+import { mapsUrl, nomeGiorniOre, nomeTempo } from '../lib/util.ts';
 
 const SUB: { id: SubFare; nome: string }[] = [
   { id: 'azioni', nome: 'Tutte le attività' }, { id: 'progetti', nome: 'Progetti' }, { id: 'esperienze', nome: 'Esperienze' }];
@@ -76,14 +75,12 @@ function Azioni({ filtro }: { filtro: Filtro }) {
     if (minuti <= 0) return undefined; // il numero delle attività è già nell'intestazione della scheda
     return `${nomeGiorniOre(minuti)}${senza ? `, ${senza} senza stima` : ''}`;
   }, [lista]);
-  const riga = ({ item, punteggio }: (typeof lista)[number]) => {
+  const riga = ({ item }: (typeof lista)[number]) => {
     const d = dueDate(item);
-    const scaduta = isOverdue(item, oggi);
     return (
       <Row
         key={item.id}
         titolo={item.titolo} tipo={item.tipo}
-        meta={item.stato === 'parcheggiato' ? 'Parcheggiato' : unisciMeta([item.stato === 'in_corso' ? 'In corso' : item.stato === 'in_pausa' ? 'In pausa' : undefined, item.sforzoMin ? nomeTempo(item.sforzoMin) : undefined])}
         dettagli={item.stato === 'parcheggiato' ? 'Parcheggiato' : unisciMeta([item.stato === 'in_corso' ? 'In corso' : undefined])}
         right={d ? <DataRiga item={item} oggi={oggi} /> : null}
         level={item.stato === 'parcheggiato' ? 1 : livelloPriorita(item, oggi)}
@@ -115,7 +112,6 @@ function Progetti({ filtro }: { filtro: Filtro }) {
   const items = useItems();
   const oggi = useOggi();
   const completa = useMemo(() => listaProgetti(items, oggi), [items, oggi]);
-  const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]);
   // con una ricerca restano i progetti che corrispondono o che hanno un passo che corrisponde
   const lista = useMemo(
     () => (filtro ? completa.filter((p) => filtro.has(p.progetto.id) || figli(items, p.progetto.id).some((c) => filtro.has(c.id))) : completa),
@@ -151,7 +147,6 @@ function Progetti({ filtro }: { filtro: Filtro }) {
 /** Sotto-scheda Esperienze (la lista vera è `RigheEsperienze`). */
 function Esperienze({ filtro }: { filtro: Filtro }) {
   const items = useItems();
-  const oggi = useOggi();
   const v = useMemo(() => listaEsperienze(items), [items]);
   if (v.conData.length + v.perZona.length === 0) return <Empty>Nessuna esperienza in lista.</Empty>;
   return <RigheEsperienze filtro={filtro} />;

@@ -5,7 +5,6 @@ import { App as CapApp } from '@capacitor/app';
 import { useMediaQuery } from './lib/media.ts';
 import { isNative } from './lib/native.ts';
 import { chiudiToast } from './lib/toast.ts';
-import { clsx } from './lib/util.ts';
 import { NavContext, ROUTINE_VISIBILI, type Nav, type Screen, type SubFare, type SubScoprire, type Tab } from './ui/nav.tsx';
 import { TabBar } from './ui/kit.tsx';
 import { Sidebar } from './ui/Sidebar.tsx';

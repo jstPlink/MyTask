@@ -7,7 +7,7 @@ import { today } from '../../../shared/dates.ts';
 import { isOpen } from '../../../shared/priority.ts';
 import { vistaOggi } from '../../../shared/views.ts';
 import {
-  INTERVALLO_CONTROLLO_MS, SESSIONE_FERMA, altreInCorso, notaInCorso, msTrattoInCorso, prossimoTask, sessioneValida, tempoLavorato, type Sessione,
+  INTERVALLO_CONTROLLO_MS, SESSIONE_FERMA, altreInCorso, notaInCorso, msTrattoInCorso, sessioneValida, tempoLavorato, type Sessione,
 } from '../../../shared/sessione.ts';
 import type { Item, ImpostazioniSync } from '../../../shared/types.ts';
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
@@ -43,7 +43,7 @@ function imposta(s: Omit<Sessione, 'aggiornato'>, now = Date.now()) {
 }
 
 /** Le note della lista di Oggi, in ordine di priorità: da qui si sceglie il task su cui lavorare. */
-export function elencoLavoro(): Item[] {
+function elencoLavoro(): Item[] {
   return vistaOggi(getItems(), today(), Date.now()).fare.map((e) => e.item);
 }
 const idElenco = () => elencoLavoro().map((i) => i.id);
@@ -60,15 +60,6 @@ function segnaInCorso(id: string, now: number) {
   const item = getItem(id);
   if (item && (item.stato === 'da_fare' || item.stato === 'in_pausa')) saveItem({ ...item, stato: 'in_corso', inCorsoTs: now, aggiornato: now });
   lasciaInCorsoSolo(id, now);
-}
-
-/** Una nota diventa «in corso» mentre c'è una sessione: il cronometro passa a lei (restando in pausa se era in pausa). */
-export function seguiNotaInCorso(id: string, now = Date.now()) {
-  if (corrente.stato === 'ferma' || corrente.taskId === id) return;
-  chiudiTratto(corrente, now);
-  imposta(corrente.stato === 'lavoro'
-    ? { stato: 'lavoro', taskId: id, inizio: now, base: baseDi(id), controllo: now }
-    : { stato: 'pausa', taskId: id, base: baseDi(id), controllo: corrente.controllo }, now);
 }
 
 /** La nota del cronometro smette di essere «in corso» (tolta a mano): la sessione si chiude. */
@@ -126,14 +117,6 @@ export function passaA(id: string, now = Date.now()) {
   chiudiTratto(corrente, now);
   imposta({ stato: 'lavoro', taskId: id, inizio: now, base: baseDi(id), controllo: now }, now);
   segnaInCorso(id, now);
-}
-
-/** «Non ora»: passa al task successivo della lista senza completare quello attuale. */
-export function nonOra(now = Date.now()) {
-  if (corrente.stato === 'ferma') return;
-  const prossimo = prossimoTask(idElenco(), corrente.taskId);
-  if (prossimo) passaA(prossimo, now);
-  else mostraToast('Non ci sono altre attività in lista');
 }
 
 /** «Ho finito di lavorare»: chiude la sessione. Nessun task viene completato da solo. */

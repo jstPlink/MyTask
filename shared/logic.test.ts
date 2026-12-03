@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
 import { diffDays, addDays, addMonths, startOfWeek, formatShort } from './dates.ts';
-import { chiavePriorita, daysOverdue, livelloPriorita, battitoBpm, intensitaBattito, impostaPesi, normalizzaPesi, PESI_PREDEFINITI, score } from './priority.ts';
+import { chiavePriorita, daysOverdue, livelloPriorita, impostaPesi, normalizzaPesi, PESI_PREDEFINITI, score } from './priority.ts';
 import { completa, nextOccurrence } from './recurrence.ts';
 import { dueToday, toggleOggi, weekCount } from './routine.ts';
 import { curiositaDaSmaltire, turnoCuriosita, classificaPriorita, posizionePriorita, stimaProgetto, vistaOggi, avanzamento, listaProgetti, listaAzioni, raggruppaPerProgetto, cercaSimili } from './views.ts';
@@ -234,17 +234,6 @@ test('cattura: trova le note con le stesse parole anche in forme diverse', () =>
   assert.deepEqual(cercaSimili([a, b, c], ''), []);
 });
 
-test('battito del pallino: fermo senza intensità, da 11 a 88 bpm (+10%), cala di poco con la posizione', () => {
-  assert.equal(battitoBpm(0), 0);
-  assert.equal(battitoBpm(15), 11);
-  assert.equal(battitoBpm(100), 88);
-  assert.ok(battitoBpm(60) > battitoBpm(35) && battitoBpm(35) > battitoBpm(15));
-  assert.equal(battitoBpm(130), 88);
-  assert.equal(battitoBpm(100, 1), 88);
-  assert.equal(battitoBpm(100, 6), Math.round(88 * 0.9)); // 5 posti sotto: -10%
-  assert.equal(battitoBpm(100, 100), Math.round(88 * 0.7)); // il calo si ferma al 30%
-});
-
 test('game design: pesa più l\'interesse, poi il tempo, infine la difficoltà', () => {
   const base = { interesse: 3, sforzoMin: 600, difficolta: 3 };
   const p = (x: Partial<Item>) => punteggioGameDesign(mk({ tipo: 'gamedesign', ...base, ...x }));
@@ -277,15 +266,6 @@ test('ordine: segue il punteggio della formula e cambia con i pesi', () => {
   impostaPesi({ scadenza: 0, importanza: 1, tempo: 0, eta: 0 });
   assert.ok(k(importante) > k(scadeOggi));
   impostaPesi(undefined);
-});
-
-test('battito legato alla formula: il grigio è fermo, ambra e rosso battono con il punteggio', () => {
-  impostaPesi(undefined);
-  const b = (x: Item) => intensitaBattito(x, OGGI);
-  assert.equal(b(mk({ importanza: 3 })), 0); // 21: grigia, ferma
-  assert.equal(b(mk({ importanza: 4 })), 40); // ambra
-  assert.equal(b(mk({ importanza: 3, fine: OGGI })), 80); // rossa
-  assert.ok(battitoBpm(b(mk({ importanza: 3, fine: OGGI }))) > battitoBpm(b(mk({ importanza: 4 }))));
 });
 
 test('curiosità: la scelta resta uguale per 6 ore e poi cambia', () => {

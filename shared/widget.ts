@@ -1,7 +1,7 @@
 // Dati per il widget «Oggi» della schermata Home di Android: le righe della lista di oggi, la sessione «Inizia» e un
 // archivio compatto delle note. L'app li calcola e li invia al widget (plugin Widget); il widget non legge i dati dell'app né usa la rete.
 import type { Item } from './types.ts';
-import { livelloPriorita, battitoBpm, isClosed, intensitaBattito } from './priority.ts';
+import { livelloPriorita, isClosed } from './priority.ts';
 import type { Sessione } from './sessione.ts';
 import { classificaPriorita, live, vistaOggi } from './views.ts';
 import { chiaveTitolo } from './testo.ts';
@@ -18,21 +18,19 @@ export interface RigaWidget {
   r?: number;
   /** Millisecondi già lavorati sul task con il cronometro: il widget li usa come punto di partenza se lo avvia lui. */
   w?: number;
-  /** Livello di priorità 1-3, per il colore del pallino. */
+  /** Livello di priorità 1-3, per il colore della targhetta di posizione. */
   l: 1 | 2 | 3;
-  /** Battiti al minuto del pallino (come nell'app: più veloce quanto più la scadenza è vicina); assente se non batte. */
-  b?: number;
-  /** 1 se il task è «in corso»: la casella del widget ha il pallino verde come nell'app. */
+  /** 1 se il task è «in corso»: a destra il tempo lavorato al posto della stima. */
   c?: 1;
-  /** 1 se il task è «in pausa»: la casella del widget è gialla con le due lineette come nell'app. */
+  /** 1 se il task è «in pausa»: come «in corso», con il tempo fermo. */
   z?: 1;
   /** Tempo previsto in minuti (la stima della nota), se c'è. */
   p?: number;
   /** «c» se è una curiosità (in una sezione sua, con un «?» al posto della posizione e senza stima); assente per le attività. */
   k?: 'c';
-  /** 1 se la nota ha del testo (stile Flat del widget: pallino delle note sotto il titolo). */
+  /** 1 se la nota ha del testo: targhetta delle note sotto il titolo. */
   n?: 1;
-  /** Scadenza o data fissa già scritta («oggi», «scaduta ieri», «entro sab 22») e `dl` = 1 se è in ritardo (rossa); stile Flat del widget. */
+  /** Scadenza o data fissa già scritta («oggi», «scaduta ieri», «entro sab 22») e `dl` = 1 se è in ritardo (rossa). */
   d?: string;
   dl?: 1;
 }
@@ -43,14 +41,14 @@ function notaEData(i: Item, oggi: string): Pick<RigaWidget, 'n' | 'd' | 'dl'> {
 }
 
 /**
- * Le cose da fare oggi per il widget, come in Priorità: prima le attività (`vistaOggi().fare`, con posizione in classifica,
- * priorità e battito), poi le curiosità del turno (`k: 'c'`, senza posizione né stima). Nessuna è tagliata: il widget scorre.
+ * Le cose da fare oggi per il widget, come in Priorità: prima le attività (`vistaOggi().fare`, con posizione in classifica
+ * e priorità), poi le curiosità del turno (`k: 'c'`, senza posizione né stima). Nessuna è tagliata: il widget scorre.
  */
 export function righeWidget(items: Item[], oggi: string, max = 20): RigaWidget[] {
   const classifica = classificaPriorita(items, oggi); // la stessa posizione che si legge nell'app
   const v = vistaOggi(items, oggi);
   const attivita: RigaWidget[] = v.fare.slice(0, max).map((e) => ({
-    id: e.item.id, t: e.item.titolo, r: classifica.get(e.item.id), l: livelloPriorita(e.item, oggi), b: battitoBpm(intensitaBattito(e.item, oggi), classifica.get(e.item.id)) || undefined, w: e.item.lavoratoMs || undefined, c: e.item.stato === 'in_corso' ? 1 : undefined, z: e.item.stato === 'in_pausa' ? 1 : undefined, p: e.item.sforzoMin || undefined, ...notaEData(e.item, oggi),
+    id: e.item.id, t: e.item.titolo, r: classifica.get(e.item.id), l: livelloPriorita(e.item, oggi), w: e.item.lavoratoMs || undefined, c: e.item.stato === 'in_corso' ? 1 : undefined, z: e.item.stato === 'in_pausa' ? 1 : undefined, p: e.item.sforzoMin || undefined, ...notaEData(e.item, oggi),
   }));
   const curiosita: RigaWidget[] = v.curiosita.map((i) => ({
     id: i.id, t: i.titolo, l: 1, w: i.lavoratoMs || undefined, c: i.stato === 'in_corso' ? 1 : undefined, z: i.stato === 'in_pausa' ? 1 : undefined, k: 'c', ...notaEData(i, oggi),

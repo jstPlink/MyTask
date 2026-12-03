@@ -1,706 +1,607 @@
 # MyTask: documentazione
 
-Documento vivo: descrive **com'è l'app oggi**. Ogni modifica va riportata nelle sezioni giuste e annotata nel registro in fondo.
+Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
+sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.135.0
-- **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi, l'app Android è installata sul telefono con notifiche locali e widget «Oggi». Aperti: verifica delle notifiche e del service worker sul telefono, Google Calendar, altre funzioni IA (sezione 9).
-- **Codice:** [README.md](../README.md) (come avviarla, metterla sul NAS, installare l'app Android)
-- **Mockup:** `docs/mockups/` (minimalisti ed estetici, chiaro/scuro). Sono locali, non pubblicati perché usano i dati reali dell'utente.
-- **Decisioni di dettaglio:** `docs/01-setup-decisioni.md` (registro locale, non pubblicato)
+- **Versione documento:** 0.136.0
+- **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
+  l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
+  l'orologio Amazfit. Aperti: sezione 10.
+- **Come avviarla, metterla sul NAS, installare l'app Android:** [README.md](../README.md).
+- **Mockup:** `docs/mockup-*.html` (pubblici, con dati d'esempio) e `docs/mockups/` (locali, non pubblicati perché usano i dati
+  reali). Schede di stile: `docs/scheda-stile-flat.html` (il riferimento), `scheda-stile-morbido.html`, `scheda-stile-vetro.html`.
+- **Decisioni di dettaglio:** `docs/01-setup-decisioni.md` (registro locale, non pubblicato).
 
 ## Come si lavora sul progetto (regole dell'utente)
 
-Regole fisse per chi sviluppa (anche Claude), da rispettare a ogni modifica:
-
-1. **Anteprima in locale:** sito e server in localhost, con il sito collegato al server vero (`MYTASK_SERVER`, vedi `web/vite.config.ts`), così l'utente vede le modifiche prima di pubblicarle.
-2. **Commit e push solo su richiesta dell'utente:** non si fanno mai da soli, nemmeno per aggiornare il telefono. A fine modifiche si dice che l'app sul telefono resta com'è finché non vengono chiesti. Quando l'utente chiede commit e push si fanno e basta: **non si aspetta né si controlla la build su GitHub, lo verifica l'utente**. Si dice che la build è partita e si aspetta che sia l'utente a dire che l'app è pronta; quando chiede di aggiornare il telefono si costruisce l'APK in locale e lo si installa (l'APK non è più nelle Releases).
-3. **Telefono:** si aggiorna con il debug wireless e `adb install -r`, senza disinstallare per non perdere i dati locali. Se l'utente chiede di aggiornare solo il telefono (senza commit) si costruisce l'APK in locale (sezione 7.3) e lo si installa allo stesso modo. Se serve davvero disinstallare (per esempio cambia la chiave di firma) si salvano prima i dati: si apre l'app con la rete attiva per sincronizzarli e a reinstallazione fatta si controlla che le voci siano tornate (i dati stanno sul server: se non tornano si controlla la sincronizzazione in Altro › Account). Se il telefono non è raggiungibile (debug wireless spento) lo si dice e si riprova alla richiesta successiva.
-4. **Versione e documentazione:** si aumenta la versione a ogni commit (`package.json` principale) e si annota il registro in fondo a questo documento.
+1. **Anteprima in locale:** sito e server in localhost, con il sito collegato al server vero (`MYTASK_SERVER`, vedi
+   `web/vite.config.ts`), così l'utente vede le modifiche prima di pubblicarle.
+2. **Commit e push solo su richiesta dell'utente,** mai da soli, nemmeno per aggiornare il telefono. A fine modifiche si dice che
+   l'app sul telefono resta com'è finché non vengono chiesti. Quando l'utente li chiede si fanno e basta: **non si aspetta né si
+   controlla la build su GitHub, lo verifica l'utente.**
+3. **Telefono:** l'APK si costruisce **sempre in locale** (sezione 8.3) e si installa con il debug wireless e `adb install -r`, senza
+   disinstallare per non perdere i dati locali. Se serve davvero disinstallare (per esempio cambia la chiave di firma) si
+   sincronizzano prima i dati e dopo si controlla che le voci siano tornate. Se il telefono non è raggiungibile lo si dice e si
+   riprova alla richiesta successiva.
+4. **Versione e registro:** a ogni commit si aumenta la versione (`package.json` principale) e si aggiunge una riga a
+   [REGISTRO.md](REGISTRO.md); se cambia il comportamento si aggiorna anche questo documento.
 5. **Privacy:** niente screenshot del telefono (può mostrare notifiche private); per verificare si usano il browser o i test.
-6. **Test:** `npm run typecheck` e `npm test`.
+6. **Test:** `npm run typecheck` e `npm test`. Per il codice Android basta compilare (`./gradlew :app:compileReleaseJavaWithJavac` in
+   `web/android`, con `JAVA_HOME` e `ANDROID_HOME` come nella sezione 8.3).
+7. **Stile:** ogni modifica di stile va anche nella scheda Flat (`docs/scheda-stile-flat.html`), che è il riferimento.
 
-## 1. Scopo e principi
+## 1. Mappa del codice
 
-Un'app personale, mirata e veloce, per raccogliere idee, cose da fare, cose da vedere, leggere, giocare, mangiare e visitare, con priorità calcolate. Sostituisce l'uso di Notion per questo scopo. Funziona sul web (PWA) e sul telefono Android (APK), anche offline, e gira in Docker sul NAS dell'utente.
+Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 
-1. **Mirata**: poche azioni chiare, niente interfaccia da strumento generico.
-2. **Veloce**: si apre su «Oggi»; un'idea si salva in pochi secondi.
-3. **Local-first**: funziona senza rete, sincronizza appena possibile.
-4. **I dati sono dell'utente**: database sul NAS, nessun upload di documenti (solo collegamenti a Seafile).
-5. **Niente IA per ora**: tutte le funzioni si fanno a mano o con calcoli locali; i collegamenti a Gemini e Groq sono stati tolti dal codice (0.77.0) e potranno tornare in futuro.
+| Cartella / file | Cosa c'è |
+|---|---|
+| `shared/` | Logica pura in TypeScript, con test (`*.test.ts`), usata da server, sito e widget (sezione 8.7) |
+| `shared/types.ts` | Il modello `Item` e i nomi di tipi e stati |
+| `shared/priority.ts` | Punteggio 0-100, livelli di colore, pesi e curve del bilanciatore |
+| `shared/views.ts` | Le liste: `vistaOggi` (Priorità), classifica unica, Attività, Progetti, Esperienze, ricerche, curiosità del turno |
+| `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
+| `shared/sessione.ts` | Cronometro «in corso» (sessione di lavoro), blocco della stima, notifiche periodiche del timer |
+| `shared/dataNota.ts` | Data a scadenza o fissa, etichette delle date, «In arrivo», testi dei promemoria |
+| `shared/widget.ts` | Dati compatti che l'app manda al widget Android |
+| `server/src/` | Fastify + SQLite: `app.ts` (rotte), `db.ts`, `auth.ts`, `config.ts`, `orologio.ts`, `index.ts` |
+| `web/src/App.tsx` | Guscio: pila di navigazione, layout stretto (TabBar) o largo (Sidebar) |
+| `web/src/ui/kit.tsx` | Componenti di base: `Row` (la riga di ogni lista), `Sezione`, `GruppoProgetto`, `Seg`, `Scelta`, `Field`… |
+| `web/src/ui/nav.tsx` | Pila «indietro», livelli (`useLayer`), `ROUTINE_VISIBILI` |
+| `web/src/screens/` | Una schermata per file: `Oggi` (Priorità), `Fare` (Attività), `Scoprire` (Intrattenimento), `Curiosita`, `ItemDetail` (scheda), `Secondarie` (Altro, Aspetto, Account, Inbox, Archiviate, Completato…) |
+| `web/src/lib/` | Archivio locale (`store`), `sync`, `actions` (cambiare stato, completare), `sessione` (cronometro), `theme`, `widget`, notifiche (`native`, `reminders`, `promemoriaTimer`, `notificaTimerSito`), hook (`hooks`) |
+| `web/src/styles.css` | Tutto lo stile; i blocchi in fondo sono per stile (`data-stile`) e per le righe piatte (`data-righe=piatte`) |
+| `web/src/stile-vetro.css` | Solo lo stile Vetro (`html[data-stile=vetro]`) |
+| `web/android/app/src/main/java/app/mytask/android/` | Codice nativo: plugin (`Haptica`, `Widget`, `Schermo`), widget (`WidgetBase`, `WidgetService`, `RigaFlat`, `WidgetDati`), `NotaRapidaActivity`, `AzioneActivity` |
+| `desktop/` | App Electron per Windows (finestra sul sito del server) |
+| `orologio/` | Mini-app Zepp OS per Amazfit GTR 3 Pro (vedi `orologio/README.md`) |
+| `server/scripts/` | Importazione una tantum da Notion |
 
-## 2. Aree dell'app e navigazione
+## 2. Scopo e principi
+
+Un'app personale, mirata e veloce, per raccogliere idee, cose da fare, cose da vedere, leggere, giocare, mangiare e visitare,
+con priorità calcolate. Sostituisce Notion per questo scopo. Funziona sul web (PWA), sul telefono Android (APK) e su Windows,
+anche offline, e gira in Docker sul NAS dell'utente.
+
+1. **Mirata:** poche azioni chiare, niente interfaccia da strumento generico.
+2. **Veloce:** si apre su «Priorità»; un'idea si salva in pochi secondi.
+3. **Local-first:** funziona senza rete, sincronizza appena possibile.
+4. **I dati sono dell'utente:** database sul NAS, nessun upload di documenti (solo collegamenti a Seafile).
+5. **Niente IA:** tutto si fa a mano o con calcoli locali (i collegamenti a Gemini e Groq sono stati tolti nella 0.77.0).
+
+## 3. Aree dell'app e navigazione
 
 | Area | Contenuto |
 |---|---|
-| **Priorità** (prima «Oggi») | In cima la targhetta del margine di stima («Correzione alle tue stime»), poi l'elenco: routine del giorno, attività in ordine di priorità e cinque curiosità a caso, diverse ogni 6 ore. Una nota «in corso» riempie lo schermo (3.1.1) |
-| **Attività** | Tre sotto-schede: Tutte le attività (con i passi dei progetti e le esperienze), Progetti, Esperienze (le idee «Game design» non si creano più: le vecchie note restano in Tutte le attività) |
-| **Intrattenimento** | Film, Serie, Anime, Giochi, Libri, Ricette, con «Cosa guardo stasera» |
+| **Priorità** (codice `oggi`) | Targhetta del margine di stima, poi le attività più prioritarie, «In arrivo» e poche curiosità a caso (7.7) |
+| **Attività** (codice `fare`) | Tre sotto-schede: Tutte le attività (con i passi dei progetti, e sotto le esperienze), Progetti, Esperienze |
+| **Intrattenimento** (codice `scoprire`) | Film, Serie, Anime, Giochi, Libri, Ricette, con «Cosa guardo stasera» |
 | **Curiosità** | Cose da approfondire |
-| **Routine** | Abitudini quotidiane o settimanali |
+| **Routine** | Abitudini (7.6). **Nascoste** in tutta l'app dalla 0.135.0: `ROUTINE_VISIBILI = false` in `web/src/ui/nav.tsx` toglie scheda, voce della barra laterale, tipo, sezione in Priorità e promemoria; i dati restano |
 | **Inbox** | Note catturate al volo, ancora da smistare |
-| **Impostazioni** (pallino con i tre puntini sul telefono, voce in fondo alla barra laterale su sito e computer) | Note archiviate, Note completate, Aspetto, Notifica del timer, Account (senza «Sincronizza ora»), Bilanciatore della priorità, Bilanciatore del margine, Versione (si tocca per aggiornare se il server ne ha una più nuova) |
+| **Impostazioni** (codice `altro`) | Archiviate, Completato, Aspetto, Notifica del timer, Account, Bilanciatore della priorità, Bilanciatore del margine, Storico del margine, Versione |
 
-### 2.1 Telefono (colonna singola)
+### 3.1 Telefono (colonna singola)
 
-- **Cinque schede in basso** con icona e nome (Priorità, Attività, Intratten.[mento], Curiosità, Routine: «Intrattenimento» è abbreviato nella barra perché non entra), con una pillola dietro l'icona della scheda attiva; le icone ci sono solo sul telefono, la barra laterale del sito resta senza; e il pulsante tondo **«+»** (62 px) per la cattura rapida.
-- In cima a ogni scheda principale tre pulsanti tondi: **Tema** (interruttore chiaro/scuro: luna in chiaro, sole in scuro; il colore d'accento e il tema «Sistema» si scelgono in Altro › Aspetto, `PulsanteTema`), **Inbox** (con il numero di note da smistare) e **Altro** (tre pallini).
-- **Indietro (pila unica):** ogni spostamento è un livello di una pila: cambio di scheda o sotto-sezione, apertura di una schermata o di una voce, apertura di una finestra o di un menu a tendina (cattura rapida, scelta del mese, voto, Tipo, Sezione…). Il tasto indietro del telefono, quello del browser e il pulsante «Indietro» dell'app ripercorrono l'ordine inverso: prima si chiude la finestra aperta, poi si torna alla schermata precedente, poi alla scheda precedente. Sul sito la pila è agganciata alla cronologia del browser; nell'app Android è gestita dall'app stessa (la cronologia del WebView non era affidabile) e il tasto indietro del telefono arriva dal plugin `@capacitor/app`: a pila vuota esce dall'app (`web/src/App.tsx`, `useLayer` in `web/src/ui/nav.tsx`).
+- **Schede in basso** con icona e nome (Priorità, Attività, «Intratt.», Curiosità; Routine se visibili), pillola dietro la scheda
+  attiva, e il pulsante tondo **«+»** per la cattura rapida. Nel Morbido e nel Vetro la barra è più alta per stare sopra i gesti
+  di Android.
+- In cima a ogni scheda, senza titolo grande, tre pulsanti tondi: **Tema** (chiaro/scuro, `PulsanteTema`), **Inbox** (con il
+  numero di note da smistare) e **Impostazioni** (tre pallini). In alto a sinistra il conteggio («6 curiosità», «3 film»…).
+- **Indietro (pila unica):** ogni spostamento è un livello della pila: cambio di scheda o sotto-sezione, apertura di una
+  schermata o di una voce, di una finestra o di un menu a tendina. Il tasto indietro del telefono, quello del browser e il
+  pulsante «Indietro» ripercorrono l'ordine inverso. Sul sito la pila è agganciata alla cronologia del browser; nell'app Android
+  la gestisce l'app (tasto indietro dal plugin `@capacitor/app`; a pila vuota esce). Codice: `App.tsx`, `useLayer` in `ui/nav.tsx`.
 - L'app Android resta sempre in verticale.
 
-### 2.2 Sito per schermi larghi (da 900 px)
+### 3.2 Sito per schermi larghi (da 900 px)
 
-Il sito usa lo spazio degli schermi larghi (breakpoint a 900 e 1300 px); sotto i 900 px è identico al telefono.
+Sotto i 900 px il sito è identico al telefono.
 
-- **Barra laterale** al posto delle schede: in cima il nome dell'app, poi il campo **«Scrivi una nota…»** (scorciatoia N, vedi sotto) e la **ricerca generale** (scorciatoia /), poi, **subito sotto, la voce Inbox con il contatore** (voce principale come le altre, senza intestazione e **separata dalle sezioni da una linea sottile**, sopra le cinque sezioni, che nella barra non hanno icone: perché il campo nota alimenta proprio l'Inbox), poi le cinque sezioni principali con i conteggi (Attività con il totale; i gruppi Attività e Intrattenimento mostrano le loro sotto-sezioni solo quando sono attivi), Archiviate, Completato, Aspetto, Account, la versione e, solo se si è offline, lo stato di sincronizzazione. I selettori a schede delle sotto-sezioni spariscono perché li sostituisce la barra.
-- **Contenuto centrato:** la barra resta a sinistra e tutto il resto (titolo e corpo) sta in una colonna larga al massimo 760 px, centrata nello spazio a destra; la griglia della settimana in Routine usa una colonna fino a 1120 px.
-- **Dettaglio in finestra:** la voce si apre in una finestra in sovraimpressione al centro (fino al 96% dell'altezza), sopra la schermata corrente; si chiude con «Indietro», Esc o toccando lo sfondo. Anche la cattura rapida si apre al centro come finestra.
-- **Campo nuova nota** (`web/src/ui/CampoNuovaNota.tsx`): al posto del vecchio pulsante «+ Nuova nota». Ha un contorno grigio sempre visibile che, mentre si scrive, diventa verde più spesso con un alone morbido, e il tasto a destra passa da «N» a «↵». Invio salva il testo così com'è come nota non assegnata in Inbox, senza finestre, e mostra «Salvata in Inbox · Apri»; Esc svuota il campo; mentre si scrive, sotto il campo compaiono le note con le stesse parole. Il «+» del telefono apre invece la finestra di cattura (3.8).
-- **Ricerca** (`web/src/screens/Ricerca.tsx`): è la ricerca generale della barra laterale; sul sito le singole schede (Attività, Intrattenimento, Curiosità) non hanno una ricerca propria: per parole, senza maiuscole né accenti, nel titolo, nelle note, in «consigliato da» e «con chi», nelle zone e nelle checklist; le voci aperte vengono prima delle chiuse; si attiva da 2 lettere.
-- **Scorciatoie da tastiera:** N (porta il cursore nel campo «nuova nota»), / (ricerca), Esc (svuota il campo, chiude finestra o ricerca). Non esistono J/K per scorrere né F per segnare fatto.
-- **Oggi** è una sola colonna (titolo, «Inizia», routine, prime attività); **Routine** ha una griglia settimanale a sette colonne in cui si può spuntare qualsiasi giorno.
-- **Sito pubblicato:** gira sull'immagine Docker sul NAS, quindi mostra le novità solo dopo commit, push e aggiornamento dell'immagine; l'app sul telefono si aggiorna con l'APK.
+- **Barra laterale** al posto delle schede: nome dell'app, campo **«Scrivi una nota…»** (scorciatoia N), **ricerca generale**
+  (scorciatoia /), Inbox con il contatore (separata da una linea), le sezioni principali con i conteggi (i gruppi Attività e
+  Intrattenimento mostrano le sotto-sezioni solo quando sono attivi); in fondo «Tema scuro/chiaro», «Impostazioni» (attiva
+  anche nelle sue sottopagine), la versione e, solo offline, lo stato di sincronizzazione.
+- **Contenuto centrato:** colonna larga al massimo 760 px a destra della barra.
+- **Dettaglio in finestra:** la voce si apre in una finestra al centro (fino al 96% dell'altezza); si chiude con «Indietro», Esc
+  o toccando lo sfondo. Anche la cattura rapida si apre al centro.
+- **Campo nuova nota** (`ui/CampoNuovaNota.tsx`): Invio salva il testo come nota non assegnata in Inbox e mostra «Salvata in
+  Inbox · Apri»; Esc svuota; mentre si scrive compaiono le note con le stesse parole.
+- **Ricerca** (`screens/Ricerca.tsx`): per parole, senza maiuscole né accenti, in titolo, note, «consigliato da», «con chi», zone
+  e checklist; prima le voci aperte; da 2 lettere. Sul sito le schede non hanno una ricerca propria (sul telefono sì).
+- **Scorciatoie:** N (campo nuova nota), / (ricerca), Esc (svuota il campo, chiude finestra o ricerca).
+- **Aggiornamento:** ogni 10 minuti, all'avvio e al ritorno sulla finestra il sito confronta la sua versione con `/api/health`;
+  se il server è più nuovo compare «Nuova versione X disponibile» con «Aggiorna» (toglie service worker e cache e ricarica; i
+  dati locali restano). Codice: `lib/aggiornamento.ts`; non nell'APK.
 
-### 2.3 Estetica
+## 4. Aspetto
 
-- **Un solo colore d'accento**, scelto dall'utente tra **Verde** (predefinito), **Petrolio** e **Indaco**: usato per azione principale, scheda attiva, avanzamento, spunte, interesse. Un **colore d'avviso** (arancio) è riservato a scadenze fisse e voci scadute. Tutto il resto è neutro: sfondo caldo e superfici bianche (chiaro) o grigio scuro (scuro).
-- **Altro › Aspetto:** tema Sistema / Chiaro / Scuro (di base **Chiaro** dalla 0.67.1; chi ha già scelto un tema lo conserva) e colore, con anteprima; si applica subito, si salva sul dispositivo e funziona offline (`web/src/lib/theme.ts`, attributi `data-theme` e `data-accent`; nell'app regola anche le icone della barra di stato).
-- **Icona dell'app** (stile «Casella», 0.72.0): fondo grafite piatto (#4B5058, l'accento grafite dello stile Flat; prima della 0.120.0 era verde #2F7D5B) con la casella di spunta bianca dall'angolo arrotondato e la spunta grafite, come la casella di stato delle righe; sopra i 48 px ha un contorno tenue attorno alla casella, a 24 px e meno è la versione semplificata (niente contorno, casella più grande, spunta più spessa). Ha sempre gli stessi colori, non segue l'accento scelto in Aspetto, e non ha livello monocromatico. File: `web/public/icon.svg` (versione grande: logo della barra laterale, notifiche, icona di installazione), `web/public/favicon.svg` (linguetta del browser, versione semplificata), `web/android/app/src/main/res/drawable/ic_launcher_background.xml` e `ic_launcher_foreground.xml` (icona adattiva di Android, disegno nella zona sicura di 66 su 108), `desktop/build/icon.svg` (versione semplificata) e `icon.png` (app per computer, 512 px, ricavata da `icon.svg` con una finestra di Electron fuori schermo).
-- Angoli morbidi; l'ombra compare solo sull'elemento più importante. I colori di base hanno un buon contrasto verso lo sfondo (rapporto WCAG).
-- **Gerarchia visiva in tre livelli:** grassetto grande = ciò che conta; testo normale = contesto; grigio piccolo = dettaglio.
+### 4.1 Stili, palette e temi (Impostazioni › Aspetto)
 
-| Token | Chiaro | Scuro |
+Tutto si salva sul dispositivo e si applica con attributi di `<html>` (`web/src/lib/theme.ts`):
+
+| Scelta | Valori | Attributo |
 |---|---|---|
-| Sfondo | #F1F0EC | #0E0F12 |
-| Superficie | #FFFFFF | #1D1F23 |
-| Rilievo | #E3E1DC | #272930 |
-| Linee | #DDDAD4 | #2F3138 |
-| Testo | #111115 | #F3F3F6 |
-| Secondario | #65656E | #A5A5B0 |
-| Tenue | #919199 | #72737D |
-| Accento Verde (predefinito) | #2F7D5B | #6FCF9B |
-| Accento Petrolio | #0E7490 | #4FC3DD |
-| Accento Indaco | #4F46E5 | #9A9EFF |
-| Avviso | #D1430B | #FF9466 |
+| Tema | Sistema, **Chiaro** (predefinito), Scuro | `data-theme` (`light`/`dark`) |
+| Stile | **Morbido** (predefinito, `morbido`), Vetro (`vetro`), Flat (`base`) | `data-stile` |
+| Palette di Morbido e Flat | Grafite, **Menta** (predefinita), Panna, Ghiaccio | `data-tinta` |
+| Palette del Vetro | Grafite, Ghiaccio, Turchese, Smeraldo, Salvia, Lime, Ambra, Arancio | `data-pal` |
 
-#### Stili grafici (Aspetto › Stile): Morbido, Vetro, Base
+- **Struttura unica delle righe:** in tutti gli stili `<html>` ha `data-righe=piatte`: righe a altezza fissa, targhette, cartelle
+  dei progetti, lista dei passi, barre della priorità nella scheda e rosso unico sono quelli del Flat. Gli stili cambiano solo
+  superfici, colori e angoli.
+- **Flat** (riferimento: `docs/scheda-stile-flat.html`): righe con filetti, sezioni a fascia, due misure di angolo (`--r-p` 8 px
+  per targhette, tab e chip; `--r-g` 14 px per il resto). Palette con sfondi e neutri propri in chiaro e in scuro, e l'accento
+  (Grafite #4B5058, Menta #2E7D63, Panna #B0693A, Ghiaccio #2F6DB0).
+- **Morbido** (`docs/scheda-stile-morbido.html`): note e riquadri come schede chiare con ombra, angoli grandi (16 px, 8 per le
+  targhette), testate grigie; usa le palette del Flat. Codice: blocchi «Stile Morbido» in fondo a `styles.css`.
+- **Vetro** (`docs/scheda-stile-vetro.html`): carattere Figtree, pannelli di vetro, testate a fascia, palette proprie con colori di
+  significato (positivo, avvertenza gialla, negativo); in chiaro è piatto. Codice: `web/src/stile-vetro.css`.
+- Il vecchio `colore` d'accento (Verde, Petrolio, Indaco, `data-accent`) resta nel codice ma non si sceglie più: l'accento lo
+  decide la palette.
+- **Barra di stato** dell'app Android: icone chiare o scure secondo il tema, sfondo uguale alla superficie della palette.
 
-Tre stili a scelta, salvati sul dispositivo (`data-stile` su `<html>`: `morbido`, `vetro`, `base`). **Flat** (valore interno `base`) è lo stile di prima del Morbido (note in righe con filetti, sezioni a fascia, schede in basso con icona sopra il nome; schede in alto piatte con quella scelta verdina e col contorno, come quelle in basso; cartelle dei progetti senza icona, con la testata grigia e i passi con lo sfondo delle altre note, e nella pagina Priorità solo il titolo; scheda di riferimento `docs/scheda-stile-flat.html`). Le schede di stile dei tre stili stanno anche nella cartella `D:\Seafile\Drive\Stile` (Vetro, Morbido, Flat).
+### 4.2 Icona dell'app
 
-**Stile Flat (0.117.0, rifinito nella 0.118.0)** — riferimento visivo: la scheda `docs/scheda-stile-flat.html` (copia di `C:\Seafile\Drive\Stile\Scheda stile Flat.html`), da aggiornare a ogni modifica di stile.
-- **Palette Flat** (Altro › Aspetto › Palette Flat, `data-tinta` su `<html>`, campo `tinta` dell'aspetto, sfondi e neutri propri sia nel tema chiaro sia nello scuro, con l'accento): **Grafite** (scala di grigi, predefinita: sfondo #E8E8E9, superficie #FAFAFA, rilievo #D9D9DB, linee #C9C9CC, testo #3C3C3F, accento #4B5058), **Menta** (verde leggero e freddo: #E6EEE9 / #F7FBF8, accento #2E7D63), **Panna** (calda e delicata: #F0EBE0 / #FBF8F1, accento #B0693A), **Ghiaccio** (celesti: #E6EEF4 / #F7FAFD, accento #2F6DB0). Con lo stile Flat non c'è la scelta «Colore»: l'accento lo decide la palette. Il widget è sempre Flat grafite, qualunque stile e palette sia scelto nell'app.
-- **Angoli, solo due misure** (`--r-p` 8 px, `--r-g` 14 px): piccoli per targhette (tempo, stima, note, scadenza), pulsanti di stima del tempo, tab e segmenti, chip, badge; grandi per tutto il resto (pulsanti, schede in basso, pulsante nuova nota, campi, schede, riquadri, cartelle dei progetti, fogli, avvisi, menu). Il pulsante nuova nota è pieno d'accento con contorno chiaro di 2 px e icona chiara.
-- **Righe di nota** (`Row` in `web/src/ui/kit.tsx`, regole `.riga-a` in `web/src/styles.css`): altezza fissa 56 px; niente casella di stato né icona di tipologia; il titolo su una riga. Sotto il titolo: l'icona delle note in una targhetta e la scadenza (targhetta con bandierina, rossa se scaduta; un solo rosso, quello della priorità alta). A destra, in una colonna fissa di 72 px: se la nota è cominciata la **targhetta del tempo trascorso** (stesso formato fisso, 15 px extra-grassetto, contorno nel colore del testo) con dentro il **riempimento** (32% del colore del testo) pari alla quota di stima usata; senza stima tutta a riempimento tenue (20%); in pausa più spenta; se non è cominciata la **stima** come semplice testo chiaro, senza contorno. Il riempimento è nero (colore del testo) su fondo grigio della palette, numero chiaro (variante K3 della scheda). Formato dei tempi (`tempoCompatto`, `util.ts` e `RigaFlat.java`): sempre l'unità più grande, senza tetto: «59 min», «9 h 59», «24 h», «47 h 30»; da due giorni «2 g 4» / «10 g». Gli stati si cambiano aprendo la nota.
-- **Progetti:** testata più scura (solo la testata; le note sotto hanno il fondo delle altre note), da sinistra la percentuale di note completate, il nome e in fondo la stima del tempo residuo (stessa targhetta delle stime delle note). Nella pagina di un progetto la barra dello stato non c'è (lo stato dipende dalle note sotto) e la lista «Passi» ha l'intestazione a riquadro e righe a altezza fissa con la maniglia nel margine.
-- **Pagina della singola nota:** targhetta «Priorità …» con lo stesso fondo e contorno della freccetta; barre della priorità e del tempo come quelle del Flat (contorno e riempimento nel colore del testo); stato della nota a schede piatte senza icone. **Margine delle stime** in Priorità: una sola scritta («Stima più tempo», «Stima meno tempo», «Le stime sono corrette»).
-- **Widget:** usa la stessa riga (`riga_flat.xml`, disegni in `RigaFlat.java`, targhetta del tempo con riempimento disegnata a runtime); l'app manda sempre `stile` = «flat» e per ogni riga note (`n`), scadenza (`d`, `dl` se in ritardo).
+Stile «Casella»: fondo grafite #4B5058 con la casella di spunta bianca e la spunta grafite; sempre uguale, non segue la palette.
+File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `ic_launcher_background.xml` e
+`ic_launcher_foreground.xml` (icona adattiva Android), `desktop/build/icon.svg` e `icon.png` (Windows, 512 px).
 
-#### Stile «Morbido» (predefinito, da 0.115.0)
+### 4.3 Componenti comuni delle liste
 
-È lo stile predefinito dell'app (nel selettore Aspetto › Stile si chiama **Morbido**, internamente `morbido`; il vecchio valore salvato `classico` diventa `morbido`). Scheda di riferimento: `docs/scheda-stile-morbido.html` (colonne affiancate, come la scheda Vetro). Codice: ultimo blocco di `web/src/styles.css` (tutto sotto `html:not([data-stile=vetro])`, quindi Vetro non cambia).
+- **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
+  di stato. Da sinistra: **targhetta di posizione** (freccetta col numero in classifica, colore del livello: grigio, ambra, rosso;
+  per le curiosità «?» uguale per tutte; per Intrattenimento ed Esperienze l'interesse 1-5), il **titolo** su una riga e sotto la
+  targhetta delle note (se c'è del testo), la **data** (bandierina per la scadenza «entro 6 nov», lucchetto per la data fissa «5
+  nov», rossa da oggi in poi; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
+  fissa di 72 px: se la nota è cominciata la **targhetta del tempo** (riquadro diviso in due: sopra il tempo lavorato, sotto una
+  fascia riempita in proporzione alla stima; piena senza stima o oltre la stima, più spenta in pausa), altrimenti la **stima**
+  come testo chiaro. Formato dei tempi (`tempoCompatto` in `lib/util.ts`, uguale in `RigaFlat.java`): «59 min», «9 h 59», «24 h»,
+  «47 h 30», «2 g 4».
+- **Scorrimento della riga** (`ui/scorri.ts`, attività e curiosità aperte, in tutte le liste): verso destra «In corso» (o «Pausa»
+  se è già in corso), verso sinistra «Fatta» (con «Annulla»). Scatta oltre circa 96 px; nelle liste riordinabili solo col dito.
+- **Riga semplice** (`Row` senza `voce`: anteprime, classifica del bilanciatore, elenchi in Impostazioni): titolo, riga grigia
+  (`meta`), parte destra libera e casella comandata da `done`/`onCheck`.
+- **Sezione** (`Sezione`): nelle liste principali senza titolo (`senzaTitolo`), con solo il dettaglio a destra.
+- **Cartella di progetto** (`GruppoProgetto`): testata che apre il progetto, con da sinistra la percentuale di passi fatti, il
+  nome e il tempo residuo (somma delle stime dei passi aperti, `stimaProgetto`); in Priorità solo il nome (`semplice`). Sotto, i
+  passi come righe normali.
+- **Margine** (`Margine`): percentuale con segno colorata col livello (`livelloMargine` in `shared/stima.ts`): verde fino a ±15%,
+  ambra fino a ±30%, rosso oltre.
+- **Feedback aptico** (`lib/haptic.ts`): vibrazione leggera a ogni tocco di pulsante, più marcata per «fatto». Nell'app Android il
+  plugin `Haptica`, nel browser del telefono `navigator.vibrate`, sul computer nulla.
+- **Animazioni** solo CSS; con «Riduci animazioni» nel sistema sono disattivate.
 
-- **Schede morbide:** note, riquadri e gruppi hanno fondo `--card` (35% di bianco sullo sfondo; 60% nel tema scuro), nessun bordo e un'ombra marcata (`--card-sh`); la barra delle schede in basso ha lo stesso fondo e un'ombra verso l'alto, senza filetto.
-- **Righe:** titolo e riga grigia a sinistra, poi data, **freccia di priorità** (28 × 28, punta verso il titolo; si ottiene girando l'immagine con CSS) e **casella** (28 × 28) all'estrema destra; l'ordine è dato da `order` nei CSS, senza cambiare il markup. Timer già avviato: barra di 3 px senza colore (nera su grigio) con «tempo lavorato / stima».
-- **Sezioni e cartelle:** il titolo di sezione è un titoletto (14/700 grigio) senza fascia; la cartella del progetto è una scheda con testata piccola grigia (`--head-bg`, 10% di scuro sul grigio dei pulsanti), senza icona, e note separate da un filetto.
-- **Controlli:** pulsanti tondi in alto e scheda attiva in basso hanno lo stesso fondo grigio (`--ctl-bg`) e lo stesso filetto (`--ctl-bd`). Barra delle schede con l'icona sopra il nome.
-- **Widget:** freccia 28 × 28 con la punta a sinistra e pallino 28 × 28, a destra del titolo prima della casella (anche con lo stile Vetro, la cui immagine disegnata a runtime è specchiata).
+## 5. Schermate
 
-#### Stile «Vetro» (da 0.110.0)
+### 5.1 Priorità (`screens/Oggi.tsx`)
 
-Secondo stile grafico, alternativo a quello classico, scelto in **Altro › Aspetto › Stile** (Classico / Vetro); resta salvato sul dispositivo. Nasce dal mockup `stile-riassunto-mockup.html` dell'utente (carattere Figtree, pannelli di vetro, testate a fascia, scala del testo 11/13/15/22/34 px). Codice: `web/src/stile-vetro.css` (si attiva con `data-stile=vetro` su `<html>`), `lib/theme.ts` (stile e palette) e la scheda Aspetto in `screens/Secondarie.tsx`.
+Non promette un orario né di finire tutto in giornata: mostra le cose più prioritarie. Dall'alto:
 
-- **Palette** (`data-pal`), in ordine cromatico: Grafite, Ghiaccio, Salvia, Turchese, Smeraldo, Lime, Ambra, Arancio. Ognuna ha la versione scura e quella chiara (tema Sistema/Chiaro/Scuro come prima); sotto la scelta c'è l'elenco dei ruoli dei colori col valore esadecimale.
-- **Colori di significato:** valore positivo (verde della palette), **avvertenza** (giallo, uguale in tutte le palette: `#f4c542` scuro, `#b9811a` chiaro) e valore negativo (rosso della palette). Le priorità seguono questi ruoli: bassa = grigio, media = giallo, alta = rosso; l'interesse: grigio (1-2), accento (3), positivo (4-5).
-- **Pannelli:** ogni «Sezione» è un pannello di vetro con testata a fascia (sfumatura d'accento e filetto sottile), schede/gruppi con angoli 22, cartelle 16, campi 14 e altezza minima 44. Sul sito largo la colonna centrale resta quella del layout (760 px).
-- **Widget Android:** segue lo stile scelto. L'app scrive il nome della palette nel widget (`stile`, vedi `lib/widget.ts` e `WidgetPlugin.aggiorna`); con lo stile Vetro il widget usa i colori della palette (tema scuro nel widget scuro, chiaro in quello chiaro): sfondo (`widget_bg_v_<palette>_<c|s>`), testi, targhetta di posizione disegnata a runtime (`StileVetro.java`: simbolo «!»/«?» più il numero) e pulsante «+». Con lo stile classico il widget è quello di sempre.
-- Ordine delle palette: Grafite, Ghiaccio, Turchese, Smeraldo, Salvia, Lime, Ambra, Arancio.
-- **Scheda aggiornata (0.114.0):** allineato alla «Scheda stile Vetro» v2. Testate delle sezioni non cliccabili («fix»: niente sfondo, titolo nel colore secondario, filetto sottile); targhetta di posizione **a due pezzi** (simbolo «!» attività / «?» curiosità con tinta al 45%, numero su fondo neutro, contorno nel colore del livello; solo nello stile Vetro, anche nel widget); casella «fatta» riempita d'accento con il segno; modalità chiara **piatta** (sfondo unico, schede bianche con un filetto, senza sfocatura né ombra); tempi di movimento fissi e anello di focus d'accento; targhetta del margine come pannellino con tinta d'accento; pulsanti tondi con contatore, gradi e chip nelle misure della scheda.
+- **Targhetta del margine** (fissa): «Stima più tempo» / «Stima meno tempo» / «Le stime sono corrette» con il margine colorato;
+  toccata apre lo **storico del margine** (5.1.2).
+- **Attività:** quelle di `vistaOggi().fare` (7.7), con le note di uno stesso progetto sotto la sua cartella. Il numero è la
+  posizione nella classifica unica. Le attività già avviate che non rientrano stanno dietro «Mostra N già avviate».
+- **In arrivo:** attività con data fissa nei prossimi giorni, senza numero.
+- **Curiosità:** poche, a caso, cambiate ogni 6 ore (7.13).
+- Un tocco su una riga apre la scheda della nota. Sul telefono, solo offline o con modifiche in attesa, lo stato di
+  sincronizzazione in fondo.
 
-### 2.4 Componenti comuni delle liste
+#### 5.1.1 Nota «in corso» a tutto schermo (`ui/InCorso.tsx`, `lib/focus.ts`, `lib/schermo.ts`)
 
-- **Riga** (`Row` in `web/src/ui/kit.tsx`): da sinistra a destra l'orario (solo nel piano di Oggi), l'**etichetta numerata della priorità** (dalla 0.105.0 in due pezzi: simbolo «!» o «?» e numero, separati da 3 px; vedi il registro; 0.99.0, rifinita dopo: **30 × 30 px**, come il pallino delle curiosità, con la punta a destra, bordo di 1,6 px, fondo al 22% del colore del livello, numero a 15,5 px in grassetto nel colore del livello, ferma; la stessa forma è nella scheda della nota e nel widget; colori `--p1/--p2/--p3`: grigio azzurro, oro, rosso), il titolo preceduto dall'**icona del tipo di nota** e con sotto la riga grigia (la stima di tempo e le altre informazioni), la scadenza e, all'estrema destra, la **casella di stato**. Per le note «in corso» e «in pausa» (stile D4, 0.73.0) la riga grigia è sostituita da una **barra fissa di 110 px** (verde, gialla in pausa, rossa oltre la stima) seguita da «tempo lavorato / stima»; la scadenza resta sempre a destra, la riga non cambia altezza in modo vistoso e non c'è più il blocco a tutta larghezza sotto la riga (mockup in `docs/mockup-riga-timer.html`, serie 3). Il numero nel pallino è la posizione in classifica (1 = la prima da fare); il pallino ha il contorno nel colore del livello (arancio-rosso alta, ambra media, grigio bassa) e **batte** a ritmo di cuore, più veloce quanto più sale il **punteggio della formula** (6.1): da circa 28 bpm (35 punti) a 88 bpm (100 punti), calando di 2 punti percentuali a ogni posto in classifica, fermo sotto i 35 punti (grigio); il colpo dura sempre 0,45 s e con «Riduci animazioni» il pallino resta fermo (`battitoBpm` in `shared/priority.ts`, `web/src/lib/battito.ts`).
-- **Icona delle note (0.97.0):** il testo della nota non si legge più nelle righe (tolto da Curiosità, Priorità, Intrattenimento e Inbox); se la voce ha del testo nelle note compare solo un **pallino grigio** (24 px, `.pn-nota`) con l'icona delle righe di testo, allineato a destra **sopra la data** (mockup `23-righe-note.html` e `24-icona-note-pallino.html`, riempimento B4 e posizione C1). Lo mostra `Row` quando `voce.note` ha del testo (l'Inbox lo forza con `conNote`).
-- **Casella di stato:** quadrato stondato neutro, uguale per tutte le note (anche passi di progetto e checklist). Con la nota (`voce`) ha cinque stati: **un tocco fa avanzare lo stato**: «da fare» → «in corso» (attività e curiosità si aprono a tutto schermo), «in pausa» → «in corso», «in corso» → «fatta» (una nota si chiude dalla casella solo se è in corso; per le attività in corso c'è già il pulsante «Fatta» a tutto schermo), «fatta» o «archiviata» → «da fare». **Tenendo premuto** (380 ms, con una vibrazione; o col tasto destro) si apre il foglio con tutti gli stati per sceglierne un altro (in pausa, archiviata…). Stile «dentro tondo» (set N2 del mockup `docs/mockup-stati.html`, 0.74.0): «da fare» è la casella grigia con un cerchio tratteggiato appena visibile; «in corso» ha il bordo verde e un pallino verde che pulsa piano; «in pausa» ha il bordo giallo e un pallino giallo fermo; «fatta» è piena verde con un anello bianco, **senza spunta** (vale anche per checklist, passi e routine); «archiviata» è tratteggiata con un cerchio tratteggiato. Le note in corso e in pausa mostrano sotto il nome la barra fissa (110 px) con «tempo lavorato / stima» (verde in corso, gialla in pausa, rossa oltre la stima), senza targhette. Le righe di routine e quelle senza nota restano a due stati. Una scadenza fissa mostra un lucchetto invece del pallino rotondo di scadenza.
-- **Casella di stato:** quadrato stondato neutro, uguale per tutte le note (anche passi di progetto e checklist). Con la nota (`voce`) ha cinque stati: **un tocco fa avanzare lo stato**: «da fare» → «in corso» (attività e curiosità si aprono a tutto schermo), «in pausa» → «in corso», «in corso» → «fatta» (una nota si chiude dalla casella solo se è in corso; per le attività in corso c'è già il pulsante «Fatta» a tutto schermo), «fatta» o «archiviata» → «da fare». **Tenendo premuto** (380 ms, con una vibrazione; o col tasto destro) si apre il foglio con tutti gli stati per sceglierne un altro (in pausa, archiviata…). Stile «dentro tondo» (set N2 del mockup `docs/mockup-stati.html`, 0.74.0): «da fare» è la casella grigia con un cerchio tratteggiato appena visibile; «in corso» ha il bordo verde e un pallino verde che pulsa piano; «in pausa» ha il bordo giallo e un pallino giallo fermo; «fatta» è piena verde con un anello bianco, **senza spunta** (vale anche per checklist, passi e routine); «archiviata» è tratteggiata con un cerchio tratteggiato. Le note in corso e in pausa mostrano sotto il nome la barra fissa (110 px) con «tempo lavorato / stima» (verde in corso, gialla in pausa, rossa oltre la stima), senza targhette. Le righe di routine e quelle senza nota restano a due stati. Nelle liste la data ha un'icona per il tipo: bandierina per la scadenza («entro 6 nov»), lucchetto per la data fissa («5 nov»); da oggi in poi è in arancio («oggi», «scaduta ieri», «era per ieri», `DataRiga` in `kit.tsx`, `etichettaData` in `shared/dataNota.ts`).
-- **Interesse** (1-5): nelle liste di Intrattenimento ed Esperienze è un pallino col numero come l'etichetta delle attività: grigio (interesse 1-2), verde medio (3), verde scuro (4-5); nella scheda è una barra verde (stessa forma dell'importanza).
-- **Sezione** (`Sezione`): fascia con titolo grande in grassetto, chiusa sopra e sotto da una linea sottile, con il conteggio a destra e le righe libere sotto, senza contenitori. Usata in Oggi, Attività, Intrattenimento, Curiosità e Routine.
-- **Gruppo di progetto** (`GruppoProgetto`, mockup `docs/mockup-progetti-righe-4.html`): tutto in grigio, senza bianco (che è dei titoli di sezione): testata su un grigio più scuro con icona a cartella e testi grigi, passi su un grigio più chiaro, senza rientro e con le stesse linee sottili delle altre note; con tutti i passi fatti la testata dice «completato». Testata con nome (tocco = apre il progetto), avanzamento «fatti / totale» seguito dalla **stima del progetto** (la somma dei tempi stimati dei suoi passi ancora da fare, `stimaProgetto`: dipende dai passi, non si inserisce a mano; es. «1 / 4 · 2,5 ore») e barra a tacchette grigie (una per passo, scura se fatto, chiara se da fare); sotto i passi.
-- **Margine:** il margine delle tue stime ha un segno (+ = stimi meno del necessario, − = stimi più del necessario) e un **colore che dice quanto è giusta la stima**, uguale in positivo e in negativo (`livelloMargine` in `shared/stima.ts`): **verde fino a ±15%** (buono), **ambra oltre 15% e fino a ±30%** (medio), **rosso oltre ±30%** (sbagliato). Vicino a zero è bene. Si vede nella scheda della nota, nel selettore del tempo e nell'animazione di completamento; **non** compare più sotto le singole note nelle liste (in studio un posto nella pagina Priorità, mockup 47).
-- **Feedback aptico** (`web/src/lib/haptic.ts`): ogni tocco a un pulsante dà una vibrazione leggera, il segno di fatto una più marcata. Nell'app Android usa il plugin nativo `Haptica` (ampiezza 77 e 126, ridotta del 30% rispetto ai valori standard di Capacitor), nel browser del telefono `navigator.vibrate` (6 ms, 10 per il segno di fatto), sul computer nulla.
-- **Animazioni** (solo CSS): dissolvenza dal basso delle schermate, righe in sequenza, scatto del segno di fatto, fogli che salgono, menu con leggero zoom, barre che si riempiono, pulsanti che si schiacciano. Con «Riduci animazioni» attivo nel sistema sono disattivate.
+Appena una nota (attività o curiosità) passa «in corso» (dalla scheda, dallo scorrimento della riga, dal widget, dall'orologio o
+da un altro dispositivo) una schermata riempie lo schermo, su telefono, sito e app per computer.
 
-## 3. Schermate
+- **Contenuto:** stato in alto; al centro titolo, tipo, progetto e scadenza, il **timer** grande e la barra del tempo sul previsto
+  (rossa oltre la stima); se la nota ha del testo, le note sotto (la parte centrale scorre); in basso **Pausa** e **Fatta**. Testi
+  × 1,2 rispetto all'app (pensati per il Nothing Phone 4a); sul sito largo colonna di 560 px.
+- **Solo timer e barra:** dopo 5 secondi senza tocchi resta solo il timer (grigio, ingrandito al centro) con la barra sotto; sul
+  telefono le barre di sistema si nascondono (modalità immersiva, plugin `Schermo`). Un tocco fa tornare tutto, senza premere i
+  pulsanti.
+- **Schermo sempre acceso** finché la schermata è aperta: flag `FLAG_KEEP_SCREEN_ON` e `keepScreenOn` della WebView (plugin
+  `Schermo`, log col tag `MyTaskSchermo`) più lo Screen Wake Lock del browser, richiesto di nuovo ogni 20 secondi.
+- **Uscita solo da Pausa o Fatta** (il tasto indietro del telefono non esce). **Pausa:** la schermata scende via e la nota passa «in
+  pausa» (se il cronometro è già in pausa il pulsante è **Riprendi**). **Fatta:** schermo verde con «Fatta!» per 1,5 s, poi la nota
+  è completata e si apre al centro il foglio del margine di stima. Nessun'altra nota parte da sola.
 
-### 3.1 Priorità (prima «Oggi»)
+#### 5.1.2 Storico del margine (`screens/StoricoMargine.tsx`)
 
-La scheda si chiama **Priorità** (nel codice resta `oggi`; il widget Android conserva il nome «Oggi»): non promette né un orario né di finire tutto in giornata, mostra solo le cose più prioritarie. Una lista semplice: in cima il pulsante **Inizia**, poi le routine del giorno, il gruppo **Attività** (le più prioritarie) e il gruppo **Curiosità**. Attività e curiosità restano in gruppi separati. Niente giorni da sfogliare né piano a orari.
+Margine attuale grande con il giudizio («Stime giuste», «Un po' fuori», «Molto fuori») e una frase; barra di quante note sono state
+giuste, medie o sbagliate; intervallo «Ultime 10» (di base) / «Ultime 30» / «Tutte» (`mytask.storico.quante`); grafico a barre
+dello scostamento di ogni nota (righe tratteggiate a ±15%, colore del giudizio `livelloNota`, più chiare le note che pesano meno);
+elenco con «stimato → reale», scostamento e peso della nota nel margine. Dati: `storicoNote`, `pesoNota` in `shared/stima.ts`.
 
-- **Nessun blocco della nota in corso** (dalla 0.80.0): in Priorità resta in cima solo la **targhetta del margine di stima** («Correzione alle tue stime», con il margine colorato come in 2.4, `Margine` in `kit.tsx`), poi l'elenco. **Toccando la targhetta si apre lo storico del margine** (3.1.2). Quando una nota (attività o curiosità) passa «in corso» si apre la **schermata a tutto schermo** (3.1.1). Le altre note mostrano **accanto alla casella il tempo già lavorato** (es. «42:10»).
-- **Aggiornamento del sito/app per computer:** ogni 10 minuti, all'avvio e al ritorno sulla finestra il sito confronta la sua versione con `/api/health`; se il server è più nuovo compare l'avviso «Nuova versione X disponibile» con «Aggiorna» (toglie service worker e cache e ricarica, i dati locali restano), ripetuto in Altro › Account (`web/src/lib/aggiornamento.ts`; non nell'APK). L'installer per Windows si chiama `MyTask-v<versione>.exe` (GitHub non accetta spazi nei nomi) e si scarica da una riga di Account (solo sito web, mockup 30 variante B3).
-- **Massimo cinque attività** (dalla 0.86.0): in Priorità non compaiono attività oltre la quinta, nemmeno se scadute o «in pausa». Nelle intestazioni «Attività» e «Curiosità» non c'è più la stima del tempo per completare tutto (la nota si compila una alla volta, non nello stesso giorno).
-- **Blocchi fissi** (classe `fisso`, fuori dall'area che scorre, con un filo e un'ombra morbida sotto): in Attività, Intrattenimento e Curiosità il selettore delle sotto-schede e la barra di ricerca; in Priorità non ce ne sono.
-- **Come si avvia una nota:** con un tocco sulla casella di stato (da fare o in pausa → in corso, la schermata a tutto schermo si apre da sola e il cronometro parte) o dal selettore di stato nella scheda; tenendo premuta la casella si sceglie un altro stato.
-- **Attività** (le più prioritarie; `vistaOggi`, 6.8): le **5 note con la posizione migliore** nella classifica unica (anche con una scadenza futura, così i numeri partono da 1), più le scadute o in scadenza oggi che restassero fuori; quelle di uno stesso progetto stanno sotto la testata del progetto. Il numero nel pallino è la posizione in classifica; la riga non cambia mai stile: sotto il task su cui corre il cronometro **si apre una barra** (si anima in apertura e in chiusura, passando alla nota successiva) con a sinistra il timer che scorre e a destra il tempo previsto, nello stesso font monospazio, sopra un filo sottile a tutta larghezza che parte dal bordo del pallino di priorità (giallo se in pausa, arancione oltre il previsto); ogni altro task già iniziato mostra nella riga grigia il **tempo lavorato sul previsto** («42 min su 1 h 20 min»).
-- **Curiosità** (`curiositaDaSmaltire`, `vistaOggi().curiosita`): **cinque** (`MAX_CURIOSITA_OGGI`) scelte a caso e cambiate **ogni 6 ore** (6.17); le parcheggiate, le fatte e quelle in Inbox non compaiono. Stanno in un gruppo a parte, dopo «Attività»: targhetta verde ferma con «?», uguale per tutte, senza stima. Non entrano nella classifica delle attività.
-- **Tocco su una riga:** apre sempre la scheda della nota, senza menu: non serve scegliere su quale nota lavorare, perché il cronometro parte dalla nota «in corso» (o dalla prima della lista con «Inizia») e, quando la completi, si ferma e il posto resta vuoto finché non scegli tu la prossima. La casella a destra completa il task.
+### 5.2 Attività (`screens/Fare.tsx`)
 
-#### 3.1.1 Nota «in corso» a tutto schermo (`web/src/ui/InCorso.tsx`, `lib/focus.ts`, `lib/schermo.ts`)
+Intestazione con i conteggi («N attività · N progetti · N esperienze») e, solo sul telefono, una ricerca comune alle sotto-schede
+(`cercaVoci`: tutte le parole devono comparire; filtra anche i passi).
 
-- **Note della nota (0.109.0):** se la nota ha del testo, sotto il blocco del timer (titolo, tipo, timer, barra, «lavorato / previsto») il testo è **sempre aperto**, con l'intestazione «Note». Se arriva fino in fondo **scorre la parte centrale** (titolo, timer e note) mentre «Pausa» e «Fatta» restano fisse in basso; con le note brevi il blocco resta centrato in verticale. Con solo timer e barra (dopo 5 secondi) le note sfumano con il resto.
-Appena una nota (attività o curiosità) passa «in corso» (dal selettore di stato, dalla casella o dal widget, anche se lo stato arriva da un altro dispositivo) una schermata riempie tutto lo schermo, sul telefono, sul sito e nell'app per computer. Mockup: `docs/mockup-focus-3.html` (stile C) e `docs/mockup-focus-flusso-2.html` (flusso).
+- **Tutte le attività:** a destra il tempo stimato per completarle tutte («3 giorni 13 ore, 12 senza stima»; un giorno = 24 ore);
+  le attività aperte (scadute comprese) in ordine di priorità, con i passi dei progetti sotto la cartella; sotto, le esperienze.
+- **Progetti:** una cartella per progetto con tutti i passi (aperti per priorità, poi i chiusi barrati).
+- **Esperienze:** ordine scelto con un selettore (ricordato in `mytask.esperienze.ordine`): **Data** (con data poi senza),
+  **Luogo** (una sezione per luogo), **Interesse**, **Per te** (7.8).
 
-- **Contenuto:** in alto lo stato (casella «in corso» col pallino che pulsa); al centro il **titolo**, una riga con il **glifo del tipo di nota (senza sfondo)**, «Attività» o «Curiosità», il progetto e la **scadenza** (testo semplice come nelle liste, arancio se scaduta); il **timer** grande e la barra del tempo sul previsto (rossa oltre la stima); in basso **Pausa** e **Fatta**, della stessa dimensione.
-- **Testi:** misure dell'app × **1,2** (`--k` in `.incorso`): titolo 31 px, timer 48 px, riga grigia 14 px, pulsanti 18 px, pensati per lo schermo del Nothing Phone 4a (circa 411 × 911 dp, caratteri piccoli). Sul sito largo la colonna è al massimo 560 px, centrata.
-- **Solo timer e barra** (mockup `docs/mockup-focus-8.html`): dopo **5 secondi** senza tocchi spariscono (dissolvenza) stato, titolo, tipo, progetto, scadenza, scritte del tempo e i due pulsanti. Restano solo il **timer**, che diventa **grigio** (#6A6A73, spessore pieno), si ingrandisce (fino all'80% della larghezza) e va al **centro esatto dello schermo**, e la **barra del tempo sul totale previsto**, che diventa **larga come il timer ingrandito e alta 18 px** (nella schermata completa è larga tutto lo schermo e alta circa 10 px) e gli si ferma 22 px sotto, centrata. La schermata completa non cambia. In questo stato le **barre di sistema** (barra di stato con le notifiche e i gesti in basso) sono **nascoste** (modalità immersiva di Android, plugin `Schermo`, metodo `immersivo`; scorrendo dal bordo tornano per un attimo; nel browser non succede). Un tocco sullo schermo fa tornare tutto al suo posto; il tocco che fa riapparire non preme Pausa o Fatta (i pulsanti sono disattivati mentre sono nascosti). Il conto riparte a ogni tocco. Se lo schermo cambia misura (le barre che spariscono) la posizione si ricalcola.
-- **Schermo sempre acceso** finché la schermata è aperta, con più segnali insieme: nell'app Android il plugin nativo `Schermo` imposta il flag `FLAG_KEEP_SCREEN_ON` della finestra **e** `keepScreenOn` della WebView, e li riapplica quando l'app torna in primo piano; ovunque (anche in Android) c'è lo Screen Wake Lock del browser, richiesto di nuovo al ritorno sulla scheda. Mentre la schermata è aperta la richiesta è **ripetuta ogni 20 secondi**, così se il sistema la toglie torna subito. In logcat (tag `MyTaskSchermo`) resta traccia di ogni accensione e spegnimento.
-- **Uscita solo da Pausa o Fatta:** il tasto indietro del telefono non esce dalla schermata (nel browser non si può bloccare). **Pausa**: la schermata **scende via con un'animazione** (0,45 s) e poi la nota passa «in pausa»; se il cronometro è già in pausa (risposta «Ho smesso…» al controllo periodico) il pulsante diventa **Riprendi**. **Fatta**: schermo verde a tutto schermo per 1,5 secondi con «Fatta!», poi la nota è completata (`completaVoce` con l'ora del tocco, opzione `sempreFoglio`) e si apre **sempre** il foglio del margine di stima per le attività (6.5), **al centro dello schermo** (non in basso, così la barra «Fatto · Annulla» non copre i dati). Nessun'altra nota parte da sola.
-- **Routine di oggi** (chip da spuntare) e, sul telefono, lo stato di sincronizzazione (solo se si è offline o ci sono modifiche in attesa).
-- **Telefono:** in cima Aspetto, Inbox (con contatore), Altro e «+». **Sito largo:** niente pulsanti tondi, il riepilogo sta nel titolo.
+### 5.3 Intrattenimento (`screens/Scoprire.tsx`)
 
-#### 3.1.2 Storico del margine (`web/src/screens/StoricoMargine.tsx`)
+Sei sotto-schede della stessa larghezza (Film, Serie, Anime, Giochi, Libri, Ricette), ricerca sul telefono e filtro per
+piattaforma; voci ordinate per interesse. Per film, serie e anime c'è **«Cosa guardo stasera»** (7.9).
 
-Si apre toccando la targhetta «Correzione alle tue stime» in Priorità (schermata `storicomargine` nella pila di navigazione, «‹ Priorità» per tornare). Mockup: `docs/mockup-storico-margine.html`. Dall'alto:
+### 5.4 Curiosità (`screens/Curiosita.tsx`)
 
-- **Margine attuale:** il numero grande, col colore del livello (2.4: verde fino a ±15%, ambra fino a ±30%, rosso oltre), l'etichetta («Stime giuste», «Un po' fuori», «Molto fuori») e una frase («in media ci metti il 20% in più»).
-- **Come sono andate:** una barra divisa per quante delle note mostrate sono state giuste, medie o sbagliate, con i conteggi.
-- **Intervallo:** «Ultime 10» (di base), «Ultime 30» o «Tutte»; la scelta si ricorda (`mytask.storico.quante`). Vale per barra, grafico ed elenco; il margine attuale è sempre quello di tutte le note.
-- **Scostamento di ogni nota:** grafico a barre, una barra per nota dalla più vecchia (sinistra) alla più recente (destra, con il contorno); verso l'alto = ci è voluto più del previsto, verso il basso = meno; righe tratteggiate a ±15%; il colore è quello del livello e le note che pesano meno (più vecchie o più brevi) sono più chiare; il colore è il giudizio sulla nota (`livelloNota`).
-- **Le note:** una riga per nota con titolo, «stimato → reale (± N min)», quando è stata fatta, lo scostamento in percentuale colorato col giudizio sulla nota (`livelloNota`, 6.5) e una barretta con il **peso** della nota nel margine di oggi (più è recente e più è lunga, più pesa; il massimo è la nota che pesa di più). Un tocco apre la scheda della nota.
-- Le note sono quelle del margine: attività completate con stima e tempo reale (`storicoNote`, `pesoNota` in `shared/stima.ts`). Senza nessuna nota la pagina mostra solo il margine a 0%.
+Le più recenti prima, le archiviate in fondo; targhetta «?» uguale per tutte. Le curiosità **non hanno stima né interesse** (dalla
+0.128.0; i valori vecchi restano nei dati ma non si vedono).
 
-### 3.2 Attività
+### 5.5 Routine (`screens/Routine.tsx`, oggi nascoste)
 
-Intestazione con i conteggi reali («N attività · N progetti · N esperienze») e, **solo sul telefono**, una ricerca comune alle sotto-schede (`cercaVoci`: tutte le parole devono comparire; filtra anche i passi dei progetti); sul sito c'è la ricerca generale. Le quattro sotto-schede hanno un carattere compatto per entrare in una riga.
+Una sezione per fascia della giornata (Mattina, Pomeriggio, Sera, Prima di dormire) e **Parcheggiate**; ogni riga ha i sette giorni
+della settimana; sul sito largo una griglia in cui si spunta qualsiasi giorno. Una routine si disattiva con l'interruttore
+**Attiva** della sua scheda.
 
-- **Tutte le attività:** nella riga del titolo compare il **tempo stimato per completarle tutte**, in giorni e ore («3 giorni 13 ore, 12 senza stima»; il numero delle attività non si ripete, è già nell'intestazione della scheda; un giorno = 24 ore; somma dei tempi stimati, passi dei progetti compresi; segue la ricerca); tutte le attività aperte (comprese le scadute) in ordine di priorità, con i task dei progetti raggruppati sotto la testata del progetto; il numero d'ordine resta quello della classifica completa anche con la ricerca. Sotto, le esperienze. Le archiviate non compaiono.
-- **Progetti:** un gruppo per progetto con tutti i suoi passi (aperti per priorità, poi i completati barrati).
-- **Game design:** le idee di videogiochi che l'utente vuole realizzare, in **ordine di priorità** (6.15). Sono note di tipo `gamedesign` («Game design» nella tendina Tipo) con interesse, tempo stimato, difficoltà e note libere; senza date: non compaiono in Oggi né nel piano. La riga mostra tempo, difficoltà e il punteggio di priorità.
-- **Esperienze:** un selettore sceglie l'ordine (si ricorda in `mytask.esperienze.ordine`): **Data** (di base: «Con data» poi «Senza data»), **Luogo** (una sezione per luogo, «Senza luogo» in fondo), **Interesse** (un'unica lista dal più al meno interessante) e **Per te** (sezione 6.9).
+### 5.6 Inbox, Archiviate, Completato (`screens/Secondarie.tsx`)
 
-### 3.3 Intrattenimento
+- **Inbox:** note da smistare, la più recente prima; si smistano aprendole e scegliendo il tipo.
+- **Archiviate:** note con stato «archiviata»; si ripristinano aprendole.
+- **Completato:** note fatte o saltate (non routine né passi), con filtro per tipo, sezioni per mese e voto a destra.
 
-Sei sotto-schede (Film, Serie, Anime, Giochi, Libri, Ricette), tutte della stessa larghezza, con ricerca sul telefono (titolo, note, campi di testo) e filtro per piattaforma. Le voci sono ordinate per interesse. Per film, serie e anime c'è **«Cosa guardo stasera»** (sezione 6.10).
+### 5.7 Impostazioni
 
-### 3.4 Curiosità
+- **Aspetto:** sezione 4.1.
+- **Notifica del timer:** 7.12.
+- **Account:** email, ultima sincronizzazione (lo stato compare solo se si è offline, si sincronizza o ci sono modifiche da
+  inviare), riepilogo delle voci locali (totali, per tipo, possibili doppioni), versione dell'app e del server (con avviso se
+  diverse), codice per l'orologio (crea, sostituisci, revoca), «Scarica MyTask per Windows» (solo sul sito), esci.
+- **Bilanciatore della priorità** (`PesiPriorita`): quattro cursori (data di scadenza, importanza, tempo stimato, età; riportati a
+  somma 100%, di base 45/35/10/10), due curve (scadenza ed età) con il punto da trascinare per la curvatura, «Ripristina» e
+  l'anteprima delle prime 15 attività. Si sincronizza (chiave `bilanciatore`, `lib/pesi.ts`) e cambia subito ordine, colori e
+  widget.
+- **Bilanciatore del margine** (`PesiMargine`, `ParametriMargine` in `shared/stima.ts`): tre grafici con i punti da trascinare
+  (`ui/CurvaModificabile.tsx`). **Età:** giorni a metà peso (3-100, di base 21) e peso a 120 giorni. **Lunghezza:** fino al primo
+  punto (di base 22 min) le note contano 0,6×, dal secondo (118 min) 1,4×. **Errore:** peso di una nota giusta (70%) e di una molto
+  sbagliata (15%) e l'errore attorno a cui avviene la discesa (25%). Si sincronizza con la chiave `bilanciatoreMargine`
+  (`lib/pesiMargine.ts`). Sotto, il margine risultante e il peso delle ultime 15 note.
+- **Versione:** toccandola si aggiorna se il server ne ha una più nuova.
 
-Scheda propria (ricerca solo sul telefono), le più recenti prima e le archiviate in fondo. Ogni riga ha la stessa targhetta verde con «?»; una curiosità «da fare» si legge «da approfondire». Le curiosità **non hanno stima di tempo né interesse** (dalla 0.128.0; gli eventuali valori vecchi restano nei dati ma non si vedono).
+### 5.8 Cattura rapida (`screens/Capture.tsx`)
 
-### 3.5 Routine
+Il «+» del telefono apre «Cosa ti è venuto in mente?» (sul sito si scrive nel campo della barra laterale). Il testo **non viene
+interpretato**: «Salva in Inbox» (o Invio) crea una nota **non assegnata** (tipo `nota`, `inbox: true`); «Salva e apri» la salva e
+apre la sua scheda. Mentre si scrive compaiono le note con le stesse parole, anche in forme diverse (`cercaSimili` in
+`shared/views.ts`). Dettatura dove il browser la offre. Funziona offline. La stessa cattura c'è nel widget (8.5).
 
-Le abitudini non sono task: non scadono e non finiscono (sezione 6.7). Una sezione per fascia della giornata (Mattina, Pomeriggio, Sera, Prima di dormire) e **Parcheggiate** per quelle messe da parte. Ogni riga ha i sette giorni della settimana; **una routine si disattiva** dalla sua scheda con l'interruttore **Attiva** (spenta passa in «Parcheggiate» e non compare in Oggi; da lì «Attiva» la riporta); sul sito largo c'è la griglia della settimana in cui si spunta qualsiasi giorno.
+## 6. Scheda di una voce (`screens/ItemDetail.tsx`)
 
-### 3.6 Inbox, Archiviate, Completato
+Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo. Dall'alto:
 
-- **Inbox:** note da smistare, la più recente prima. Si smistano aprendole e scegliendo il tipo. Righe normali (titolo e riga grigia).
-- **Archiviate** (Altro): note con stato «archiviata»; non compaiono nelle liste e si ripristinano aprendole.
-- **Completato** (Altro): note fatte o saltate (non routine né passi), con filtro per tipo, sezioni per mese e voto a destra; la spunta riapre la nota.
+1. **Blocco della priorità** (collassabile, chiuso di base, `mytask.prio.aperta`): posizione in classifica («3ª da fare su 28»)
+   col livello; aperto, le quattro barre (scadenza, importanza, tempo, età) e il punteggio su 100.
+2. **Titolo** (va a capo da solo) con a destra un **tasto quadrato del tipo** (icona e nome; apre il menu dei tipi). Per
+   l'intrattenimento la sezione (Film, Serie…) è una pillola sotto. Tipi: Attività, Progetto, Esperienza, Intrattenimento,
+   Ricetta, Curiosità (Routine se visibili). Una nota non assegnata dell'Inbox, aperta, diventa di base un'attività.
+3. **Campi per tipo:**
+   - **Attività** e **Progetto:** Progetto (solo attività; tendina, «Nessuno»), Data, **Tipo di data** («Entro il giorno» o «Dal
+     giorno», `tipoData`), Importanza (a doppio livello, `ImportanzaDoppia`; non per un passo, che eredita quella del progetto),
+     **Tempo stimato** (solo attività; rotelle di `CampoTempo`) con margine e suggerimento «Usa». Con una data compare il gruppo
+     **Promemoria** (7.11).
+   - **Correzione e blocco della stima:** sotto il tempo stimato un pulsante applica la correzione proposta dal margine («Aumenta
+     la stima del 20%»); applicata sparisce (`stimaCorretta`) finché la stima non cambia a mano. Quando il tempo lavorato arriva a
+     metà della stima il campo si blocca col lucchetto (`stimaBloccata` in `shared/sessione.ts`).
+   - **Progetto:** i **passi** («Passi · X su Y»), note vere riordinabili trascinando (dalla maniglia; pressione lunga di 380 ms
+     col dito; trascinamento col mouse); «Aggiungi un passo» crea una nota in fondo (7.5).
+   - **Esperienza:** Data, Interesse, **Luogo** (`zona`, con i luoghi già usati come chip) e «Apri in Google Maps».
+   - **Curiosità:** nessun campo proprio.
+   - **Film, serie, anime:** Interesse, Piattaforma, Genere/Tipologia, Mood, Energia; serie e anime anche Consigliato da, Con chi e
+     Durata. **Gioco:** Interesse e Durata in ore. **Libro:** Interesse e Pagine (cercate su Open Library). **Ricetta:** Interesse
+     e Genere a scelta multipla.
+   - **Game design** (solo note vecchie: il tipo non si crea più): Interesse, Tempo stimato, Difficoltà e la priorità calcolata
+     (`shared/gamedesign.ts`).
+   - **Routine:** Attiva, Momento della giornata, Frequenza, Obiettivo minimo, ora del promemoria.
+4. **Note** con «＋ Link» e «＋ Immagine» nella riga del titolo: link apribili e rimovibili; immagini ridotte (lato 960 px, JPEG,
+   circa 70 KB ciascuna e 130 KB per voce, perché sul server una voce pesa al massimo 200 KB), salvate in `immagini`.
+5. **Cronologia:** Creata, In corso dal, **Tempo lavorato** («42 min su 1 h 20 min», con barra), Completata, Tempo trascorso.
+6. **Completata** (voto e commento per l'intrattenimento) ed **Elimina** (cancellazione logica).
+7. **Barra in fondo:** «Fatta» pieno nel colore primario a sinistra; a destra «▶ Inizia» (nota mai partita) o «↻ Riprendi» (già
+   iniziata), a contorno. Tenendo premuto «Fatta» si apre il menu di tutti gli stati (`StatoMenu`). Una nota fatta o archiviata ha
+   solo «Riapri» o «Ripristina». I progetti non hanno stato proprio (dipende dai passi).
 
-### 3.7 Altro e impostazioni
+**Tempo stimato** (`ui/CampoTempo.tsx`): non si scrive a mano; un foglio con tre rotelle (giorni 0-30, ore 0-23, minuti a passi di
+5). Oltre 24 ore compare l'avviso «Più di un giorno di lavoro» con il collegamento «Passa a progetto».
 
-- **Bilanciatore del margine** (`PesiMargine`, calcolo in `shared/stima.ts`, `ParametriMargine`): tre grafici con i punti da trascinare (`web/src/ui/CurvaModificabile.tsx`: assi con nome e numeri, curva di base tratteggiata, valore scritto sul punto, anche con le frecce della tastiera) e una frase che dice cosa significa. **Età:** peso secondo da quanti giorni la nota è completata (oggi 100%): giorni a metà strada (3-100, di base 21, punto orizzontale) e peso a 120 giorni (punto verticale; di base non c’è un minimo). **Lunghezza:** due punti liberi, in orizzontale i minuti e in verticale il peso: fino al primo (di base 22 min) le note contano 0,6× (0,1-1), dal secondo (di base 118 min) 1,4× (1-2); il grafico arriva a 2 ore e oltre vale il peso del secondo punto. **Errore:** quanto pesa una nota giusta (di base 70%) e una molto sbagliata (15%), e l'errore attorno a cui avviene la discesa (di base 25%). Si salva e si sincronizza con la chiave `bilanciatoreMargine` (`web/src/lib/pesiMargine.ts`). Sotto, il margine risultante, su quante note è calcolato e, per ognuna delle ultime 15, il peso rispetto a una nota media (per esempio «2,3× la media») con la sua parte del margine e il collegamento allo «Storico del margine» (che si apre anche dalla targhetta in Priorità). Nel **Bilanciatore della priorità** le due curve (scadenza ed età) usano lo stesso grafico: un punto da trascinare in su o in giù cambia la curvatura.
-- **Bilanciatore della priorità** (`PesiPriorita`, etichetta «Sperimentale»): quattro cursori, **data di scadenza**, **importanza**, **tempo stimato** ed **età** (pesi riportati a somma 100%, di base 45/35/10/10), due **curve** (scadenza ed età) con il grafico e il cursore della curvatura, il pulsante «Ripristina pesi e curve di base» e l'anteprima delle prime 15 attività con il loro punteggio; si sincronizzano (chiave `bilanciatore`) e cambiano subito ordine, colori, battito e widget (6.1).
-- **Aspetto:** sezione 2.3.
-- **Account:** email, ultima sincronizzazione (lo stato compare solo se si è offline, si sta sincronizzando o ci sono modifiche da inviare: non c'è più «Tutto sincronizzato»), riepilogo delle voci locali (totale con aperte / completate / archiviate, conteggio per tipo e possibili doppioni, cioè voci dello stesso tipo e titolo a parità di progetto; il totale comprende tutto, anche completate, archiviate e passi dei progetti), versione dell'app e del server (con avviso se diverse), «Sincronizza ora», esci. Non ci sono esportazione e importazione JSON.
-- La versione compare anche nella schermata di accesso e in Altro.
+**Voto e commento:** segnando fatto un film, un libro, un gioco o simili si apre «Com'è andata?» (voto 1-10 e commento).
 
-### 3.8 Cattura rapida
+**Avanzamento del progetto** (`ui/AvanzamentoProgetto.tsx`): completando un passo si apre per circa 4 secondi il pannello del
+progetto con la barra che avanza, poi si richiude.
 
-Il «+» del telefono apre «Cosa ti è venuto in mente?» (sul sito si scrive direttamente nel campo della barra laterale, 2.2). Il testo **non viene interpretato** (nessun tipo, data o persona dedotti, nessuna IA): «Salva in Inbox» (o Invio) crea una nota **«Non assegnata»** (tipo `nota`, `inbox: true`); accanto c'è **«Salva e apri»**, che la salva allo stesso modo e apre subito la sua scheda per configurarla (tipo, data, stima…). Mentre si scrive compaiono **tutte le note che contengono le stesse parole**, anche in forme diverse (stessa radice: «pagare» e «pagamento»), con tipo e stato, per capire subito se la nota esiste già; toccandone una si apre (`cercaSimili` in `shared/views.ts`). Sul telefono l'elenco sta sopra il box di scrittura (che resta in basso), sul sito sotto. C'è anche la dettatura, dove il browser la offre. Funziona offline. La cattura è la stessa nel widget (sezione 7.4).
+## 7. Regole
 
-## 4. Scheda di una voce
+### 7.1 Modello dati (`Item` in `shared/types.ts`)
 
-La scheda (`ItemDetail`) salva da sola dopo 500 ms e all'uscita; non salva senza titolo. Dall'alto:
-
-1. **Sotto il titolo, nella barra in alto, pillole con menu** (stile «A1» di `docs/mockups/mockup-stato-nothing.html`): **Tipo** (e **Sezione** per l'intrattenimento) e **Stato** (Da fare, In corso, In pausa, Fatta, Archiviata, ognuno con la sua casella; verde in corso, gialla in pausa). Lo stato c'è solo per voci già salvate, non routine, non note non assegnate né progetti (lo stato dipende dalle note sotto). Non c'è più la barra a segmenti in cima (sezione 6.2).
-2. **Blocco della priorità** (in cima alla scheda, sopra il titolo; collassabile, ricorda l'ultima scelta in `mytask.prio.aperta`; chiuso di base): la **posizione** in classifica («3ª da fare su 28») con il livello (alta/media/bassa) e il contorno nel colore del livello; aperto, tre targhetta con sfondo e quattro barre (scadenza, importanza, tempo, età) **nel colore del livello** (grigio, giallo, rosso) con il valore di data di scadenza, importanza e tempo stimato (0-100), e una riga con il punteggio su 100, la scadenza, l'importanza a parole e il tempo con margine.
-3. **Titolo:** non c'è più un campo apposta con l'etichetta: il titolo si scrive in un **blocco in cima alla scheda** (stesso riquadro dei gruppi sotto, `blocco-titolo`) che contiene anche le pillole di tipo e stato. **Tipo** e, per l'intrattenimento, **Sezione** sono pillole sotto il titolo (due tendine che si chiudono a vicenda con la pila). I tipi scelti sono Attività, Progetto, Esperienza, Routine, Intrattenimento (Film, Serie, Anime, Gioco, Libro), Ricetta, Curiosità. La tendina si espande per mostrare tutte le voci, senza scorrimento. Una nota **non assegnata** dell'Inbox, quando si apre, **diventa di base un'attività** (importanza 3) e lascia l'Inbox; sarà l'utente a convertirla in curiosità o intrattenimento.
-4. **Campi per tipo:**
-   - **Attività** e **Progetto**: un solo gruppo con Progetto (solo per le attività: tendina dell'app con icona, leggibile anche sul sito e scorrevole se i progetti sono molti; «Nessuno» se non collegata), Data, **Tipo di data** (appena c'è una data: «Entro il giorno» o «Dal giorno», `tipoData`), Importanza (slider continuo da 1 a 5 a cuneo grigio→rosso, anche 3,4; **non si chiede per un'attività collegata a un progetto**: vale quella del progetto, e scegliendo il progetto il valore proprio si toglie), **Tempo stimato** (solo per le attività: in un progetto dipende dai passi, quindi il campo non c'è; si sceglie con le rotelle, vedi sotto) con margine e suggerimento «Usa». Con una data compare un gruppo **Promemoria** (6.13).
-   - **Progetto**: subito sotto la barra dell'importanza ci sono i **passi** («Passi · X su Y», con barra a tacchette), tutti **note vere** (attività con il progetto come padre): si aprono con un tocco, hanno il loro numero di priorità e la loro casella di stato, e sono **riordinabili trascinando** (dalla maniglia subito, con pressione lunga di 380 ms sul dito, con clic e trascinamento col mouse). «**Aggiungi un passo**» crea una nota vera in fondo ai passi (il progetto deve avere un nome: viene salvato prima). Non esiste più la checklist a righe non cliccabili. L'ordine è anche la priorità e la dipendenza (sezione 6.6).
-   - **Esperienza**: Data, Interesse, **Luogo** (campo `zona`, con sotto come chip i luoghi già usati, dal più usato; si restringono mentre si scrive) e «Apri in Google Maps» (cerca il nome).
-   - **Curiosità**: nessun campo proprio (né interesse né tempo stimato).
-   - **Game design**: gruppo «Idea» con **Interesse** (1-5), **Tempo stimato** e **Difficoltà** (1 = facile, 5 = molto difficile) e, in sola lettura, la **Priorità** calcolata («72 su 100 · 2ª su 5»); la descrizione dell'idea sta nelle note.
-   - **Film, serie, anime**: Interesse, Piattaforma (con chip delle già usate più Prime Video e Disney+), Genere/Tipologia, Mood ed Energia richiesta; serie e anime anche Consigliato da, Con chi e Durata in minuti (il film non li ha: la durata arriva dall'arricchimento).
-   - **Gioco**: Interesse e Durata in ore (salvata in minuti: 12,5 ore).
-   - **Libro**: Interesse e **Pagine** (cercate da sole su Open Library dal titolo, correggibili).
-   - **Ricetta**: Interesse e Genere a scelta multipla (Antipasto, Primo, Secondo, Contorno, Dolce, Piatto unico, Zuppa, Pane e lievitati, Bevanda), salvato come elenco separato da virgole.
-   - **Routine**: interruttore **Attiva** (spento = «Parcheggiate»), Momento della giornata, Frequenza (volte a settimana), Obiettivo minimo, ora del promemoria.
-5. **Note** con i pulsanti «＋ Link» e «＋ Immagine»: i link si aprono dall'elenco e si tolgono con ✕; le immagini sono rimpicciolite (lato massimo 960 px, JPEG, fino a circa 70 KB ciascuna e 130 KB per voce, perché sul server una voce non può pesare più di 200 KB), salvate dentro la voce (`immagini`) e ingrandite con un tocco.
-6. **Cronologia** (voce salvata): Creata (es. «ven 16 ott · 14:32»), In corso dal, **Tempo lavorato** (il tempo del cronometro sul previsto, es. «42 min su 1 h 20 min», con la barra e, se il cronometro corre su quella nota, «in lavorazione adesso»), Completata e Tempo trascorso (es. 18 h 38 min).
-7. **Completata** (voto e commento, per l'intrattenimento) e il pulsante **Elimina** (cancellazione logica).
-
-**Tempo stimato** (`CampoTempo`): **non si scrive a mano**; il campo mostra il valore (o «Scegli») e toccandolo si apre il foglio con tre rotelle (giorni 0-30, ore 0-23, minuti a passi di 5; un tempo già salvato fuori passo resta scegliibile). Un giorno vale 24 ore; l'avviso «Più di un giorno» compare solo oltre le 24 ore. Sul sito (da 900 px) le rotelle sono alte 280 px invece di 160.
-
-**Voto e commento:** segnando come fatto un film, un libro, un gioco o simili si apre «Com'è andata?» con il voto da 1 a 10 e un commento facoltativo; la voce risulta fatta quel giorno.
-
-**Avanzamento del progetto:** completando un passo si apre per circa 4 secondi il pannello del progetto (foglio sul telefono, finestra al centro sul sito): il passo si spunta con un rimbalzo, la barra passa da «N su M» a «N+1 su M», poi il pannello si richiude da solo (o con un tocco o «indietro»). Con «Riduci animazioni» non si vede.
-
-## 5. Modello dati
-
-Un'unica tabella **Elemento** (`Item` in `shared/types.ts`) con un campo `tipo`. Sul server ogni voce è un documento JSON con un numero di sequenza per la sincronizzazione; sul dispositivo sta in IndexedDB. I campi sono opzionali tranne `id`, `tipo`, `titolo`, `stato`, `creato`, `aggiornato`.
+Un'unica tabella con un campo `tipo`. Sul server ogni voce è un documento JSON con un numero di sequenza; sul dispositivo sta in
+IndexedDB. Obbligatori: `id`, `tipo`, `titolo`, `stato`, `creato`, `aggiornato`.
 
 | Campo | Note |
 |---|---|
-| `tipo` | azione, progetto, esperienza, routine, film, serie, anime, gioco, libro, ricetta, curiosita, gamedesign (idea di videogioco); `nota` = non assegnata (Inbox); `persona` solo nei dati vecchi (eliminate all'avvio) |
-| `stato` | `da_fare`, `in_corso`, `fatto`, `saltato` (conta come fatta), `parcheggiato` (= archiviata). **«Scaduto» non è uno stato**: si calcola da data e stato |
+| `tipo` | azione, progetto, esperienza, routine, film, serie, anime, gioco, libro, ricetta, curiosita, gamedesign (solo dati vecchi); `nota` = non assegnata (Inbox); `persona` solo nei dati vecchi (eliminate all'avvio) |
+| `stato` | `da_fare`, `in_corso`, `in_pausa`, `fatto`, `saltato` (conta come fatta), `parcheggiato` (= archiviata). «Scaduto» non è uno stato |
 | `creato`, `aggiornato` | millisecondi; `aggiornato` decide chi vince nella sincronizzazione |
-| `eliminato` | cancellazione logica: la voce resta, così la cancellazione arriva agli altri dispositivi |
-| `inbox` | catturata ma non ancora smistata; si toglie scegliendo un tipo |
-| `note`, `link[]`, `immagini[]` | link ammessi anche a file su Seafile; immagini come testo `data:` ridotte |
-| `inizio`, `fine`, `oraInizio`, `oraFine` | date YYYY-MM-DD e orari HH:MM; la scadenza è `fine`, altrimenti `inizio`; se c'è un'ora la nota è un impegno con orario fisso nel piano |
-| `rigida` | non più usata: la «scadenza fissa» è stata tolta dalla priorità (resta nei dati vecchi, senza effetto) |
-| `ricorrenza`, `promemoria[]`, `insisti` | ricorrenza ogni N giorni/settimane/mesi/anni; promemoria a N giorni dalla scadenza; insistenza ogni N minuti |
-| `importanza` (1-5, anche decimali), `sforzoMin`, `durataRealeMin` | attività e progetti; tempo stimato in minuti (anche per game design); tempo reale misurato per affinare la stima |
-| `difficolta` (1-5) | game design: 1 = facile, 5 = molto difficile |
-| `interesse` (1-5) | intrattenimento, esperienze e game design |
-| `padreId`, `ordine`, `checklist[]` | un passo ha il progetto come padre e una posizione nel progetto (0 = il primo); checklist = righe da spuntare dentro un progetto |
-| `zona`, `linkMaps` | esperienze: il «Luogo» (`zona`) e, se presente, un link Google Maps da cui leggere le coordinate |
-| `piattaforma`, `consigliatoDa`, `conChi`, `durataMin`, `genere`, `mood`, `energia`, `pagine` | intrattenimento; `genere`, `mood`, `energia`, `durataMin`, `pagine` si compilano anche da soli (6.11) |
-| `arricchitoIl`, `descrittoIl` | quando si è cercato su internet genere/mood/durata e la descrizione |
-| `voto`, `commento`, `completatoIl`, `completatoTs` | completamento (giorno e millisecondi) |
-| `lavoratoMs` | millisecondi realmente lavorati sul task con il cronometro «Inizia» (6.16) |
-| `inCorsoTs` | quando la nota è passata «in corso» |
-| `fascia`, `volteSettimana`, `obiettivo`, `oraPromemoria`, `log[]` | routine: momento della giornata, quota settimanale, obiettivo minimo, ora del promemoria, giorni in cui è stata fatta |
-| `persone[]`, `area`, `luogo`, `daContattare` | non più usati dalle schermate: restano nei dati già salvati (`persone` e checklist non dei progetti sono spostate nelle note all'avvio) |
+| `eliminato` | cancellazione logica, così arriva agli altri dispositivi |
+| `inbox` | catturata ma non smistata |
+| `note`, `link[]`, `immagini[]` | link anche a Seafile; immagini come testo `data:` ridotte |
+| `inizio`, `fine`, `oraInizio`, `oraFine`, `tipoData` | date YYYY-MM-DD e orari HH:MM; la data è `fine`, altrimenti `inizio`; `tipoData` = `scadenza` (di base) o `fissa` |
+| `promemoriaGiornaliero`, `oraPromemoria`, `insisti`, `promemoria[]`, `ricorrenza` | notifiche (7.11) e ricorrenza ogni N giorni/settimane/mesi/anni |
+| `importanza` (1-5, anche decimali), `sforzoMin`, `durataRealeMin`, `stimaCorretta` | stima in minuti e tempo reale misurato |
+| `interesse` (1-5), `difficolta` (1-5) | intrattenimento ed esperienze; difficoltà solo game design |
+| `padreId`, `ordine` | un passo ha il progetto come padre e una posizione (0 = il primo) |
+| `checklist[]` | solo obiettivi dei giochi (le checklist dei progetti diventano passi) |
+| `zona`, `linkMaps` | esperienze: luogo e link Google Maps |
+| `piattaforma`, `consigliatoDa`, `conChi`, `durataMin`, `genere`, `mood`, `energia`, `pagine` | intrattenimento; alcuni si compilano da soli (7.10) |
+| `arricchitoIl`, `descrittoIl` | quando si è cercato su internet |
+| `voto`, `commento`, `completatoIl`, `completatoTs` | completamento |
+| `lavoratoMs`, `inCorsoTs` | tempo lavorato col cronometro; quando è passata «in corso» |
+| `fascia`, `volteSettimana`, `obiettivo`, `log[]` | routine |
+| `rigida`, `persone[]`, `area`, `luogo`, `daContattare` | non più usati: restano nei dati vecchi senza effetto |
 
-**Conversione dal vecchio Priority di Notion (per l'import):** Very high → 5, High → 4, Medium → 3, Low → 2, Very low → 1 (importanza per le attività, interesse per l'intrattenimento); vuoto → 3 per l'intrattenimento.
+### 7.2 Priorità (`shared/priority.ts`)
 
-## 6. Regole principali
+Un **punteggio da 0 a 100** (`score`) decide **ordine e colore**. È la somma pesata di quattro componenti da 0 a 100; i pesi
+(`PesiPunteggio`, di base **45% scadenza, 35% importanza, 10% tempo stimato, 10% età**) e le curve si regolano nel bilanciatore.
 
-### 6.1 Priorità (`shared/priority.ts`)
+- **Data** (`urgency`): con la **scadenza** l'urgenza è esponenziale: scaduta o oggi 100; da 30 giorni prima sale secondo
+  `(e^(k·x) − 1) / (e^k − 1)` con x = 1 − giorni/30 e k la curvatura (di base 4: 7 giorni 38, 3 giorni 66, domani 87); oltre 30
+  giorni o senza data 0. Con la **data fissa**: oggi e oltre 100, domani 60, entro 3 giorni 40, entro 7 giorni 20, oltre 0.
+- **Importanza** da 1 a 5 (di base 3) riportata su 0-100; un passo eredita quella del progetto.
+- **Tempo stimato:** fino a 15 min 100, fino a 30 min 60, fino a 60 min 30, oltre 0; senza stima 30.
+- **Età** (`puntiEta`): stessa curva con x = giorni/60 e la curvatura dell'età (di base 3: 30 giorni 18, da 60 giorni 100).
+- **Un parametro forte basta per il rosso** (`spintaComponente`): il punteggio è il più alto tra la somma pesata e la spinta della
+  componente più forte (0 sotto 50, poi in linea retta fino a 80 punti a 100). Un parametro con peso 0 non spinge.
+- **Colore** (`livelloPriorita`, `livelloDaPunteggio`): rosso da 60, ambra da 35, grigio sotto.
+- **Ordine** (`chiavePriorita`): punteggio, poi scadenza più vicina, importanza più alta, nota più vecchia.
+- **Classifica unica** (`classificaPriorita`, `posizionePriorita` in `shared/views.ts`): sempre sull'insieme completo, con ogni
+  attività aperta e i passi uno per uno; dentro un progetto i passi restano nell'ordine scelto. Il numero di una nota è lo stesso
+  ovunque (Priorità, Attività, passi, scheda, widget). Esperienze, curiosità, Inbox e progetti senza passi non hanno posizione.
+- L'intrattenimento non ha punteggio: si ordina per interesse.
 
-Un **punteggio da 0 a 100** (la formula, `score`) decide **ordine, colore e battito** del pallino. È la somma di quattro componenti, ognuna da 0 a 100 e moltiplicata per il suo peso; i pesi si regolano in **Altro › Bilanciatore della priorità** (`PesiPunteggio`, sincronizzati tra i dispositivi con la chiave `bilanciatore`, `web/src/lib/pesi.ts`), si riportano a somma 1 e di base sono **45% data di scadenza, 35% importanza, 10% tempo stimato, 10% età**; le curve di scadenza ed età si regolano nella stessa pagina (curvatura da 0 a 8, di base 4 e 3, sincronizzate con i pesi nella stessa chiave):
+Esempi con i valori di base (nota creata oggi): scade oggi e importanza 3 → 80; importanza 5 senza data → 80; importanza 4 → 40;
+importanza 3 → 21; importanza 3 e scadenza tra 5 giorni → 43.
 
-- **Data** (`urgency`): ogni data ha un **tipo** (`tipoData`, sezione 6.13): **scadenza** (va finita entro quel giorno; senza valore è questa) o **fissa** (si fa da quel giorno in poi). A scadenza l'urgenza è **esponenziale** nella vicinanza: scaduta o oggi 100; da 30 giorni prima sale piano e poi di colpo secondo la curva `(e^(k·x) − 1) / (e^k − 1)` con x = 1 − giorni/30 e k la curvatura della scadenza (con k = 4: 7 giorni 38, 3 giorni 66, domani 87; con k = 0 è una retta); oltre 30 giorni 0; senza data 0. Con la data fissa la priorità non cresce con la distanza: oggi e oltre 100, domani 60, entro 3 giorni 40, entro 7 giorni 20, oltre 0. Un passo di progetto che eredita la data dal progetto eredita anche il tipo.
-- **Importanza** impostata (da 1 a 5, di base 3, riportata su 0-100; si imposta a doppio livello con `ImportanzaDoppia`: un grado e poi lo slider a cuneo che rifinisce dentro il grado, per esempio 4,20; un passo di progetto eredita quella del progetto).
-- **Tempo stimato:** premia le attività brevi (fino a 15 min 100, fino a 30 min 60, fino a 60 min 30, oltre 0; senza stima 30).
-- **Età** (`puntiEta`, `giorniDiEta`): da quando la nota è stata creata; stessa curva esponenziale con x = giorni/60 e la curvatura dell'età (di base 3: a 30 giorni vale 18, a 45 giorni 44, da 60 giorni 100). A parità del resto una nota vecchia sale.
+### 7.3 Stati di una nota (`cambiaStato` in `web/src/lib/actions.ts`)
 
-**Un parametro forte basta per il rosso** (`spintaComponente`): il punteggio è il **più alto** tra la somma pesata e la *spinta* della componente più forte. La spinta è 0 sotto 50 e sale in linea retta da 50 a 100 fino a 80 punti: così una nota con scadenza oggi, importanza massima (5), età oltre 60 giorni o lavoro brevissimo (fino a 15 minuti) arriva a 80, cioè rossa, anche se i pesi sono divisi (per esempio 35/35) e la somma pesata resterebbe bassa. Importanza 4 dà 40 (ambra). Un parametro con peso 0 è spento e non spinge.
+- «Fatta» passa sempre da `completaVoce` (voto, durata misurata, ricorrenze, avanzamento dei progetti, messaggio con «Annulla»);
+  riaprire usa `riapri`.
+- Passando «in corso» si salva `inCorsoTs`. **Una sola nota «in corso» alla volta:** la precedente passa «in pausa»
+  (`lasciaInCorsoSolo`) tenendo il tempo lavorato.
+- **Archiviare un progetto archivia anche i passi aperti**; ripristinarlo li riporta «da fare» (con «Annulla»).
+- Le scadute restano nelle liste con la data rossa.
 
-Esempi con i pesi e le curve di base (nota creata oggi): scade oggi, importanza 3 → 80 (la somma pesata farebbe 66); importanza 5 senza data → 80; importanza 4 senza data → 40; importanza 3 senza data → 21; importanza 3, scade tra 5 giorni → 43.
+### 7.4 Stima e margine (`shared/stima.ts`)
 
-**Colore** (`livelloPriorita`, `livelloDaPunteggio`): **rosso** da 60 punti, **ambra** da 35, **grigio** sotto. Non conta più la posizione in classifica: il colore nasce solo dalla formula.
+- **Margine:** il tempo da aggiungere alle tue stime, con segno (tra −50% e +150%; senza note 0%). È la **media pesata** degli
+  scostamenti (reale − stimato, in proporzione alla stima) delle note completate con stima e tempo reale; peso = **età ×
+  lunghezza × errore**, con le curve del bilanciatore del margine. `livelloNota` giudica la singola nota anche dai minuti.
+- **Stima per titoli simili:** per una nuova nota si cercano fino a 5 attività simili già fatte e si propone la mediana dei loro
+  tempi reali («Usa»).
+- **Tempo misurato dall'app:** il tempo reale (`durataRealeMin`) è quello del cronometro (`lavoratoMs`, almeno 30 secondi). Senza
+  cronometro non si registra nulla. Dopo il completamento: «Fatto in 1 h 30 (stimati 2 ore)» e il foglio del margine
+  (`ui/CompletamentoSheet.tsx`).
 
-**Ordine** (`chiavePriorita`, una chiave di confronto): prima il punteggio; a parità la scadenza più vicina, l'importanza più alta e la nota più vecchia.
+### 7.5 Progetti e passi
 
-**Battito del pallino (tolto nella 0.99.0):** la pulsazione non c'è più; `intensitaBattito` e `battitoBpm` restano in `shared/priority.ts` perché li usa ancora il widget. Prima: (`intensitaBattito`, `battitoBpm`): legato alla formula. Il grigio (sotto 35 punti) non batte; ambra e rosso battono con il punteggio stesso, quindi più la formula sale più il pallino va veloce (circa 28 bpm a 35 punti, 88 bpm a 100; scala 10-80 aumentata del 10%). In più il battito **cala di 2 punti percentuali per ogni posto** in classifica (al massimo del 30%). Cambia con i cursori del bilanciatore.
+1. Un solo livello: un passo non ha figli.
+2. In Priorità non compare il progetto ma i suoi passi, con importanza e scadenza ereditate (`withInheritance`); un progetto senza
+   passi aperti non compare.
+3. Avanzamento («3 su 8») sempre calcolato dai passi.
+4. **Ordine = priorità e dipendenza:** un passo non ha priorità più bassa dei successivi (`punteggioEffettivo`).
+5. Ogni passo è una nota vera (`padreId`). Le vecchie righe di checklist dei progetti diventano passi all'avvio e a ogni
+   sincronizzazione (`checklistInPassi`).
+6. Completare l'ultimo passo non chiude il progetto.
 
+### 7.6 Routine (`shared/routine.ts`)
 
-**Posizione in classifica** (`elencoPriorita`, `classificaPriorita`, `posizionePriorita` in `shared/views.ts`): **una sola classifica per tutte le note e i progetti**, calcolata sempre sull'insieme completo e mai sulle voci della schermata aperta. Contiene ogni attività aperta (i passi dei progetti uno per uno), per punteggio; a parità vince il gruppo (progetto o nota) creato prima e dentro un progetto restano i passi nell'ordine scelto. Un progetto ha la posizione del suo passo più avanti; esperienze, curiosità, Inbox e progetti senza passi non hanno posizione. Il numero di una nota è lo stesso in Priorità, Attività, nella lista dei passi del progetto, nella scheda e nel widget.
+Fascia della giornata, frequenza flessibile (volte a settimana) e obiettivo minimo. Compaiono nei giorni utili (giornaliere, o
+finché la quota settimanale non è raggiunta); i giorni fatti stanno in `log`. Nessuna colpa sui giorni saltati.
 
-L'intrattenimento non ha punteggio di urgenza: si ordina per **interesse**.
+### 7.7 Cosa compare in Priorità (`vistaOggi` in `shared/views.ts`)
 
-### 6.2 Stati di una nota
+1. **Routine** del giorno (se visibili).
+2. **Attività:** le prime **5** (`MAX_OGGI`) della classifica unica, anche con scadenza futura, mai di più; se c'è un'attività in
+   scadenza entro 7 giorni (`GIORNI_CONCENTRAZIONE`) o già scaduta diventano **3** (`MAX_OGGI_CONCENTRATO`), con quella in scadenza
+   sempre presente. Le già avviate che restano fuori finiscono in `avviate` (mostrate a richiesta).
+3. **In arrivo** (`inArrivo` in `shared/dataNota.ts`): attività con **data fissa** nel futuro entro 7 giorni e non iniziate, al
+   massimo 3, fuori dalla classifica (nessun numero, anche in Attività e nel widget). Dal giorno della data rientrano.
+4. **Curiosità:** **3** (`MAX_CURIOSITA_OGGI`), a caso (7.13).
+5. Non compaiono: progetti (solo i loro passi), esperienze senza data, archiviate, note in Inbox.
 
-Cinque stati visibili: **Da fare** (`da_fare`), **In corso** (`in_corso`), **In pausa** (`in_pausa`, già iniziata e messa da parte), **Fatta** (`fatto`, anche `saltato`), **Archiviata** (`parcheggiato`). Logica in `cambiaStato` e `avanzaStato` (`web/src/lib/actions.ts`):
+Il widget usa lo stesso elenco.
 
-- «Fatta» passa sempre da `completaVoce` (voto, durata misurata, ricorrenze, avanzamento dei progetti, messaggio con «Annulla»); riaprire una nota fatta usa `riapri` (toglie giorno e ora di completamento).
-- Quando una nota passa «in corso» si salva `inCorsoTs`; torna vuoto se la nota torna «da fare».
-- **Una sola nota «in corso» alla volta:** quando un'altra nota passa «in corso» (a mano o dal cronometro: «Lavora su questo», «Non ora», completamento) la precedente passa da sola **«in pausa»** (`lasciaInCorsoSolo`), tenendo il tempo lavorato. Una nota in pausa resta nelle liste (anche in coda a Priorità) e tornando «in corso» riprende da dove era. Mettere a mano «in pausa» la nota del cronometro chiude la sessione.
-- **Archiviare un progetto archivia anche i suoi passi aperti**; ripristinarlo (da fare o in corso) riporta «da fare» i passi archiviati. Il messaggio ha «Annulla» che rimette tutto com'era.
-- **Scaduto** non è uno stato: le voci scadute restano nelle liste e nel piano con la data in arancio (non esiste una schermata di revisione).
+### 7.8 Esperienze «Per te» (`shared/esperienze.ts`)
 
-### 6.5 Stima e tempo impiegato
+Punteggio: **interesse** 40%, **data più vicina** 35%, **distanza** 25% (100% sul posto, circa metà a 20 km); senza posizione o
+luogo interesse e data pesano metà ciascuno. **Posizione:** chiesta al telefono, resta sul dispositivo, vale 10 minuti.
+**Luoghi:** coordinate dal link Google Maps o cercate per nome su OpenStreetMap (Nominatim, una richiesta al secondo), ricordate in
+`mytask.luoghi` (i «non trovato» si riprovano dopo 7 giorni).
 
-- **Targhetta del tempo «A2» e barra della nota (0.134.0):** la targhetta del tempo trascorso (righe e widget) è un riquadro da 72 px diviso in due parti orizzontali: sopra il numero, sotto una fascia con il riempimento (quota della stima; piena senza stima o oltre la stima); numero e barra hanno sempre il colore del testo, in tempo, oltre la stima e in pausa (`RigaFlat.targhettaTempo`, 72 × 30 dp). Nella barra in fondo alla scheda «Fatta» è pieno verde, «▶ Inizia» e «↻ Riprendi» hanno solo il contorno e il testo nel colore d’accento. **Predefiniti:** stile Morbido e palette menta per chi non ha mai scelto (chi ha scelto Flat, Vetro o un’altra palette la mantiene).
-- **Colori del Flat nel Morbido e altre rifiniture:** il Morbido usa le quattro palette del Flat (grafite, menta, panna, ghiaccio, in chiaro e in scuro, con il loro accento); in Aspetto la scelta «Palette» vale per Flat e Morbido e non c’è più «Colore». In cima alle liste principali (Priorità, Attività, Progetti, Esperienze, Curiosità, Intrattenimento) non c’è più il nome della sezione, resta solo il dettaglio a destra (`Sezione senzaTitolo`). In Priorità le cartelle dei progetti mostrano solo il nome (percentuale e stima restano in Attività e Progetti, `GruppoProgetto semplice`). Nel Morbido e nel Vetro la barra delle schede in basso è più alta di 16 px, per non finire sotto la barra dei gesti di Android (con il pulsante + e i messaggi spostati di conseguenza).
-- **Stile Morbido e stile Vetro con la struttura del Flat:** l’attributo `data-righe=piatte` su `<html>` (in tutti gli stili, `web/src/lib/theme.ts`) porta nel Morbido le righe a altezza fissa senza casella di stato, le targhette di note e scadenza, la stima in testo e il tempo con il riempimento, le testate dei progetti con percentuale, nome e stima, la lista dei passi, le barre e la targhetta della priorità nella scheda, il rosso unico e il pulsante della nuova nota pieno d’accento. Restano del Morbido le superfici: schede chiare con l’ombra, angoli grandi (16 px, 8 px per le targhette), testate grigie, schede in basso e colori d’accento. Le palette e gli angoli del Flat restano solo del Flat. Nel **Vetro** restano i colori delle palette, i filetti sottili tra le righe e la cartella con il bordo; il riempimento del tempo è nell’accento della palette (al 45%, per leggere il numero anche con l’accento bianco della grafite). Schede di riferimento: `docs/scheda-stile-morbido.html` e `docs/scheda-stile-vetro.html` (sezione «Righe e cartelle»).
-- **Scheda della nota** (`ItemDetail.tsx`): a destra del titolo (che va a capo da solo) un tasto quadrato con l’icona e il nome del tipo, che apre il menu dei tipi; per l’intrattenimento la sezione resta in una pillola sotto. Niente stato sotto il titolo: in fondo alla scheda una barra con «Fatta» verde a sinistra e a destra «Inizia» blu (nota mai partita) o «Riprendi» giallo (già iniziata); la pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli stati; una nota fatta o archiviata ha solo «Riapri» o «Ripristina». I pulsanti «Link» e «Immagine» delle note sono grigi, senza contorno colorato.
-- **Priorità più concentrata** (`vistaOggi`, `shared/views.ts`): 3 curiosità invece di 5; se c’è un’attività in scadenza entro 7 giorni o già scaduta le attività sono 3 invece di 5 (quella in scadenza più importante c’è sempre), senza scritte; chiusa la scadenza tornano 5. Il widget usa lo stesso elenco: anche lì 5 o 3 attività e 3 curiosità. Nella notifica quotidiana di un’attività dopo la scadenza (non con una data fissa, che è un appuntamento) si propone di dividerla in passi più piccoli trasformandola in progetto (`testoPromemoria`, `shared/dataNota.ts`).
-- **Scorrimento delle righe** (`web/src/ui/scorri.ts`, attività e curiosità aperte, in tutte le liste): verso **destra** «In corso» (parte il timer; se è già in corso diventa «Pausa»), verso **sinistra** «Fatta» (come dalla scheda, con «Annulla»). L’azione si esegue solo oltre la soglia (circa 96 px), quando lo spazio diventa colorato. Lo scorrimento verticale resta alla pagina; nelle liste riordinabili vale solo con il dito.
-- **Correzione e blocco della stima** (scheda di un’attività): sotto «Tempo stimato» un pulsante applica la correzione proposta («Aumenta/Riduci la stima del x%», da → a); applicata, sparisce (campo `stimaCorretta`) e torna solo se la stima viene cambiata a mano. La stima si può cambiare finché il tempo lavorato non arriva a metà del tempo stimato (`stimaBloccata`, `shared/sessione.ts`): poi il campo è bloccato con il lucchetto e il pulsante non c’è.
-- **Margine** (`shared/stima.ts`): è il **tempo da aggiungere alle tue stime**, con segno (tra −50% e +150%; senza note 0%). È la **media pesata** degli scostamenti (reale − stimato, in proporzione alla stima) delle attività e curiosità completate con stima e tempo reale; il peso di ogni nota è **età × lunghezza × errore**, con le curve del Bilanciatore del margine. L’ordine delle note non conta di per sé; errori opposti con lo stesso peso si compensano (prima il margine si aggiornava nota dopo nota e le ultime pesavano di più anche senza l’effetto dell’età). Il giudizio sulla singola nota (`livelloNota`) tiene conto anche dei minuti.
-- **Stima per titoli simili:** per una nuova nota l'app cerca attività simili già fatte (somiglianza tra le parole del titolo, fino a 5), usa la mediana dei loro tempi reali e mostra il margine generale; nella scheda compare un suggerimento con «Usa».
-- **Tempo misurato dall'app:** non si chiede «Quanto ci hai messo?». Il tempo reale (`durataRealeMin`) è quello del cronometro «Inizia» (`lavoratoMs` della nota, almeno 30 secondi per contare come misura). Senza cronometro non si registra nessuna durata. Il messaggio dopo il completamento dice, ad esempio, «Fatto in 1 h 30 (stimati 2 ore)».
+### 7.9 Cosa guardo stasera (`shared/stasera.ts`)
 
-### 6.6 Progetti e passi
+Per film, serie e anime, punteggi euristici. Filtri: Con chi, Piattaforma, Mood, Energia, Tipologia; spostano il punteggio senza
+escludere. Una proposta principale con «Lo guardo» (la mette «in corso») e «Un altro», più due alternative.
 
-1. **Un solo livello:** un passo non può avere figli.
-2. **Il progetto non compare in Oggi: compare il suo prossimo passo**, il primo passo aperto in ordine (`prossimoPasso`), con l'importanza (sempre quella del progetto) e la scadenza ereditate dal progetto (`withInheritance`). Un progetto senza passi compare come voce a sé.
-3. **Avanzamento calcolato** («3 su 8») dai passi completati; mai inserito a mano.
-4. **Ordine = priorità e dipendenza:** i passi si riordinano trascinando e l'ordine è salvato in `ordine`; un passo non ha priorità più bassa dei successivi (`punteggioEffettivo` dà a ogni passo aperto il punteggio più alto tra il suo e quello dei successivi), e questo vale per liste, piano e widget.
-5. **Passo = nota vera.** Ogni passo di un progetto è una voce figlia (attività con `padreId`), non una riga di checklist: ha titolo, data, importanza, tempo e stato come ogni nota. Le righe di checklist rimaste nei progetti (dati vecchi, o aggiunte da una versione precedente dell'app) vengono convertite in passi veri all'avvio e a ogni sincronizzazione (`checklistInPassi`, nello stesso ordine e prima dei passi già presenti; una riga spuntata diventa un passo fatto). Il campo `checklist` resta solo per i giochi (obiettivi).
-6. Completando l'ultimo passo non si chiude il progetto da solo; nessun avviso per i progetti fermi.
-7. **Nelle collezioni** i figli sono obiettivi, non task: non finiscono in Oggi.
+### 7.10 Arricchimento da internet (`shared/arricchimento.ts`, `web/src/lib/arricchimento.ts`)
 
-### 6.7 Routine (`shared/routine.ts`)
+Per film, serie, anime, giochi e libri con dati mancanti l'app cerca in background genere, mood ed energia (dai generi, con regole
+fisse), durata dei film, pagine dei libri e una breve descrizione (nelle note se sono vuote). Fonti: Wikidata, Wikipedia e Open
+Library (solo il titolo va su internet). Non sovrascrive mai ciò che ha scritto l'utente. Una voce alla volta con una pausa;
+`arricchitoIl` ricorda la ricerca (si riprova dopo 30 giorni).
 
-- Una routine ha una **fascia della giornata** e una frequenza flessibile (volte a settimana), più un obiettivo minimo piccolo («leggere 10 minuti») per abbassare l'attrito.
-- Compare in «Routine di oggi» solo nei giorni utili (giornaliera, oppure a quota settimanale finché la quota non è raggiunta), con una spunta singola; i giorni fatti stanno in `log`.
-- Nessuna colpa sui giorni saltati: si guardano i conteggi settimanali, non le serie perfette.
-- Una routine si **disattiva** con l'interruttore «Attiva» della sua scheda: resta in **Parcheggiate** (stato archiviata) e non compare in Oggi finché non viene riattivata («Attiva» nella riga o l'interruttore).
+### 7.11 Promemoria e notifiche
 
-### 6.8 Cosa compare in Priorità (`vistaOggi`)
+- **Tipo di data** (`shared/dataNota.ts`): la **notifica quotidiana** (`promemoriaGiornaliero`, all'ora scelta, di base 7:00) è
+  accesa di base per attività e progetti. **A scadenza** parte N giorni prima (di base 7) fino alla data («Scade tra 3 giorni»,
+  «Scade oggi»); **con la data fissa** dal giorno stesso («Da fare oggi · 16:30»). Dopo la scadenza (non con la data fissa) il testo
+  propone di dividere l'attività in un progetto (`testoPromemoria`). `haNotificaIl` decide i giorni con notifica.
+- **«Ripeti finché non spunto»** (`insisti`, acceso di base con una data): dopo la data una notifica al giorno finché la nota non è
+  fatta. I vecchi promemoria «N giorni prima» (`promemoria[]`) restano attivi ma non si impostano più.
+- **App Android:** notifiche locali programmate nel telefono per i prossimi 14 giorni (`shared/pianifica.ts`; `lib/native.ts`),
+  anche ad app chiusa e senza rete; si riprogrammano a ogni modifica (2 s di attesa) e al ritorno nell'app.
+- **Sito e app per computer:** `Notification` del browser finché la pagina è aperta (`lib/reminders.ts`, controllo ogni 30 s).
 
-1. **Routine** del giorno.
-2. **Da fare:** le **5** note con la posizione migliore nella classifica unica (anche con scadenza futura), **mai di più**: le scadute o «in pausa» che non rientrano tra le prime cinque non compaiono (si trovano in Attività). A parità vengono prima quelle «in corso».
-3. I progetti sono solo contenitori: di un progetto compare solo il **prossimo passo**; un **progetto senza passi** (o con tutti i passi chiusi) **non compare** in Priorità né nel widget.
-4. Le **esperienze senza data** non compaiono mai in Oggi: sono una lista di desideri.
-5. Le archiviate e le note in Inbox non compaiono.
-5b. **In arrivo** (`inArrivo` in `shared/dataNota.ts`, `vistaOggi().inArrivo`): un'attività con la **data fissa** ancora nel futuro e non iniziata non si può fare adesso, quindi **sta fuori dalla classifica** (nessun numero, nessuna posizione, anche nell'elenco Attività e nel widget) e compare solo in una sezione **«In arrivo»** sotto le cinque attività, con il divisorio e le righe normali di tutta l'app: cerchio tratteggiato vuoto al posto del numero, tempo stimato e lucchetto con la data. Solo quando mancano 7 giorni o meno (`GIORNI_IN_ARRIVO`), al massimo 3 (`MAX_IN_ARRIVO`), per data. Dal giorno della data la nota è normale (100 punti) e rientra in classifica; le note a scadenza restano sempre in classifica. Mockup: `docs/mockup-in-arrivo.html`.
-6. **Curiosità:** cinque a caso, diverse ogni 6 ore (6.17), in un gruppo separato dalle attività.
-7. Non c'è un piano a orari: la nota su cui lavorare si sceglie dall'elenco impostandola «in corso» (6.16).
+### 7.12 Sessione di lavoro (`shared/sessione.ts`, `web/src/lib/sessione.ts`)
 
-### 6.9 Esperienze «Per te» (`shared/esperienze.ts`)
+Un solo cronometro alla volta. Stati: **ferma**, **lavoro**, **pausa**. Il tempo si accumula in `lavoratoMs` e alla fine diventa il
+tempo reale che affina stima e margine.
 
-Una lista ordinata da un punteggio che unisce **interesse** (40%), **data più vicina** (35%: oggi 100%, poi 90, 75, 50, 25; senza data un valore neutro; già passata, bassa) e **distanza** dalla tua posizione (25%: 100% sul posto, circa metà a 20 km). Se posizione o luogo non sono noti la distanza non conta e interesse e data pesano metà ciascuno. Nelle righe compare «a N km».
+- **Avvio:** parte da solo quando una nota passa «in corso»; una nota «in corso» arrivata da un altro dispositivo lo fa partire
+  all'apertura della schermata a tutto schermo. Dal widget «Inizia» parte sulla nota in corso o sulla prima della lista.
+- **Completare** la nota del cronometro chiude la sessione: nessun'altra nota parte da sola. Mettere a mano «in pausa» la nota del
+  cronometro chiude la sessione (`fermaSessioneSe`).
+- **Controllo periodico:** dopo 45 minuti senza conferme «Stai ancora lavorando?» (anche come notifica su Android): «Sì», «Ho smesso
+  15/30/60 minuti fa» (il tempo conta fino a lì e la sessione va in pausa) o «Ho finito di lavorare» (`ui/ControlloSessione.tsx`).
+- **Notifica periodica del timer** (Impostazioni › Notifica del timer): attiva di base, ogni 1, 2, **5**, 10, 15 o 30 minuti
+  dall'inizio del tratto in corso. Su Android notifiche locali programmate in anticipo fino a tre ore (canale `timer`,
+  `istantiPromemoriaTimer`, `lib/promemoriaTimer.ts`); su sito e app per computer solo a pagina aperta (`lib/notificaTimerSito.ts`).
+- **Coerenza:** se la nota viene archiviata, eliminata o completata altrove la sessione si chiude.
+- **Sincronizzazione:** la sessione viaggia come impostazione (`sessione`, vince la più recente); `lavoratoMs` con le voci.
 
-- **Posizione:** si chiede al telefono (permessi `ACCESS_COARSE_LOCATION` e `ACCESS_FINE_LOCATION`); resta sul dispositivo e non viene inviata; vale 10 minuti, si aggiorna con «Aggiorna posizione». Senza permesso l'ordine usa solo interesse e data.
-- **Luoghi:** le coordinate vengono dal link Google Maps della nota se le contiene, altrimenti si cerca il nome del luogo (o il titolo) su OpenStreetMap (Nominatim, una richiesta al secondo, solo il nome va su internet). Il risultato, anche «non trovato» (riprovato dopo 7 giorni), si ricorda nel telefono (`mytask.luoghi`).
+### 7.13 Curiosità del turno (`curiositaDaSmaltire` in `shared/views.ts`)
 
-### 6.10 Cosa guardo stasera (`shared/stasera.ts`)
+Le curiosità non hanno punteggio. In Priorità **3 a caso**, uguali per un turno di 6 ore (cambiano alle 0, 6, 12 e 18 ora locale,
+`turnoCuriosita`); la scelta dipende solo da turno e nota, quindi è la stessa su tutti i dispositivi; completandone una subentra
+un'altra senza rimescolare. Quelle già iniziate restano sempre.
 
-Per film, serie e anime, **senza IA**: punteggi euristici. I filtri sono Con chi (Da solo, Con il partner, Con amici), Piattaforma (quelle già usate più Prime Video e Disney+), Mood (Spensierato, Rilassante, Emozionante, Intenso, Riflessivo), Energia che hai stasera (Bassa, Media, Alta) e Tipologia (Comico, Drammatico, Azione, Thriller, Horror, Fantascienza, Fantasy, Animazione, Documentario). I filtri spostano il punteggio senza escludere: le voci senza il dato restano neutre. Compaiono una proposta principale con «Lo guardo» (mette la voce «in corso») e «Un altro», più due alternative.
+### 7.14 Sincronizzazione e offline
 
-### 6.11 Arricchimento da internet (`shared/arricchimento.ts`, `web/src/lib/arricchimento.ts`)
+- I dati vivono nel dispositivo (IndexedDB: voci, coda delle modifiche, `auth`, `since`); l'interfaccia legge l'archivio locale.
+- `POST /api/sync` con `since`, le modifiche in coda e le impostazioni; il server risponde con le voci cambiate, `seq` e le
+  impostazioni. Parte 1,2 s dopo una modifica, al ritorno della rete o in primo piano e ogni 60 s. Un 401 cancella il token ma
+  lascia i dati.
+- Conflitti risolti **per voce** con la modifica più recente (`aggiornato`). Cancellazioni logiche.
+- Il database sul NAS è il riferimento; il server ne salva una copia al giorno (ultime 14). Niente esportazione JSON dall'app.
+- **Migrazioni** all'avvio e a ogni sincronizzazione (`web/src/lib/migrazioni.ts`, `shared/migrazioni.ts`): persone e checklist
+  non dei progetti passano nelle note, le checklist dei progetti diventano passi, le note in Inbox create come attività e mai
+  toccate tornano «non assegnate».
 
-Quando una voce di film, serie, anime, gioco o libro ha dati mancanti, l'app li cerca in background: **genere** (per film, serie e anime la tipologia dell'app; per giochi e libri il testo trovato), **mood** ed **energia** (ricavati dai generi con regole fisse), **durata** dei film, **pagine** dei libri e una breve **descrizione** (prime frasi di Wikipedia, messa nelle note se sono vuote). Fonti: Wikidata e Wikipedia (gratuite e senza chiave; va solo il titolo) e Open Library per le pagine. Non si sovrascrive mai ciò che l'utente ha scritto. Parte all'apertura, a ogni modifica, al ritorno della rete e ogni 30 minuti, una voce alla volta con una pausa (circa 1,6 s) e gestione del limite di richieste; `arricchitoIl` ricorda la ricerca (una voce non trovata si riprova dopo 30 giorni). Se il titolo corrisponde a un omonimo sbagliato i campi si correggono a mano.
-
-### 6.12 Intelligenza artificiale (rimossa)
-
-Dalla 0.77.0 l'app non ha più nessun collegamento all'IA (niente chiavi, chat o autocompilazione con Gemini e Groq). L'arricchimento di genere, durata e pagine (6.11) usa solo Wikidata e Open Library.
-
-### 6.13 Promemoria e notifiche
-
-- **Date a scadenza e date fisse** (`shared/dataNota.ts`): sotto la data della scheda un selettore sceglie il tipo, e il gruppo **Promemoria** compare solo se c'è una data. La **notifica quotidiana** (`promemoriaGiornaliero`, «Ricordamelo ogni giorno» / «Ricordamelo dal giorno», all'ora scelta, di base 7:00) è accesa di base per attività e progetti: **a scadenza** parte N giorni prima (di base 7) e continua ogni giorno fino alla data; con «Ripeti finché non spunto» anche dopo, finché la nota non è spuntata («Scade tra 3 giorni», «Scade domani», «Scade oggi», «Scaduta ieri, ancora da fare»); **con la data fissa** non c'è nulla prima, poi una al giorno dal giorno stesso (con «Ripeti» finché non è spuntata) («Da fare oggi · 16:30», «Era per ieri, ancora da fare», «Era per giovedì (2 giorni fa)»). Sotto, una frase verde dice da quando parte. Le esperienze hanno di base la data fissa e nessun promemoria.
-- **«Ripeti finché non spunto»** (`insisti`, senza scelta delle ore) è acceso di base quando si imposta una data a un'attività o a un progetto: dopo la data una notifica **al giorno** (stessa ora del promemoria) finché la nota non è spuntata («Scaduta ieri, ancora da fare»). Con l'interruttore spento le notifiche si fermano alla data (a scadenza) o al giorno stesso (data fissa). Se il promemoria quotidiano è spento il ripeti parte dalla data. Per le note con una data impostata prima non cambia nulla finché non si tocca l'interruttore. I vecchi promemoria «N giorni prima» (`promemoria[]`) restano attivi ma non si impostano più dalla scheda. `haNotificaIl` in `shared/dataNota.ts` decide i giorni con notifica.
-- **App Android:** notifiche locali programmate nel telefono (`shared/pianifica.ts` calcola quelle dei prossimi 14 giorni: promemoria, insistenza fino a 12 ripetizioni, routine all'ora scelta, richiesta serale degli orari). Arrivano anche ad app chiusa e senza rete; si riprogrammano a ogni modifica dei dati (con 2 s di attesa) e al ritorno nell'app. Il permesso si chiede al primo avvio e, se negato, si riattiva dalle impostazioni di Android.
-- **Sito e app per computer:** `Notification` del browser, finché la pagina (o la finestra dell'app) è aperta (controllo ogni 30 s per i promemoria; per la notifica periodica del timer vedi 6.16). Il permesso si concede da Altro › Notifica del timer (pulsante «Consenti le notifiche»).
-
-### 6.14 Priorità del Game design (`shared/gamedesign.ts`)
-
-Punteggio da 0 a 100 che mescola tre parametri, con pesi **interesse 50% › tempo stimato 30% › difficoltà 20%**: si fa prima ciò che interessa di più, è più breve ed è meno difficile.
-
-- **Interesse:** da 1 a 5 riportato su 0-100 (di base 3).
-- **Tempo stimato:** scala logaritmica da 1 ora (100) a 30 giorni (0); oltre i limiti vale come il limite.
-- **Difficoltà:** 1 (facile) = 100, 5 (molto difficile) = 0.
-- Un parametro non compilato vale 50 (neutro: né premia né penalizza). Idea perfetta = 100, peggiore = 0.
-- La lista (sotto-scheda Game design) è in ordine di punteggio, a parità vince l'idea più vecchia; archiviate e bozze in Inbox non compaiono. La scheda mostra «punteggio su 100 · posizione su totale».
-
-### 6.15 Sincronizzazione e offline
-
-- I dati vivono nel dispositivo (IndexedDB: voci, coda delle modifiche in attesa, `auth` e `since`). La UI legge l'archivio locale e funziona senza rete.
-- `POST /api/sync` con `since`, le modifiche in coda e le impostazioni; il server risponde con le voci cambiate, `seq` e le impostazioni. Parte 1,2 s dopo una modifica, al ritorno della rete o in primo piano e ogni 60 s. Un 401 cancella il token ma lascia i dati.
-- Utente unico: conflitti risolti **per voce** con la modifica più recente (`aggiornato`); una voce remota non sovrascrive una modifica locale più recente. Le cancellazioni sono logiche.
-- Il database sul NAS è il riferimento. Il server ne salva una copia al giorno nel volume Docker (le ultime 14); il backup vero lo gestisce l'utente con gli strumenti del NAS. Dall'app non c'è più l'esportazione JSON.
-- All'avvio e a ogni sincronizzazione (`web/src/lib/migrazioni.ts`, `shared/migrazioni.ts`): `persone` e le checklist non dei progetti passano nelle note, la checklist di un progetto finita nelle note torna nel campo e le righe di checklist dei progetti diventano passi veri (`checklistInPassi`), le note in Inbox create come attività e mai toccate diventano «non assegnate».
-
-### 6.16 Sessione di lavoro («Inizia») (`shared/sessione.ts`, `web/src/lib/sessione.ts`)
-
-Un solo cronometro alla volta, che corre su un task. Stati: **ferma**, **lavoro** (il cronometro corre) e **pausa** (fermo, sessione aperta). Il tempo di ogni task si accumula in `lavoratoMs` e alla fine diventa il tempo reale che affina stima e margine d'errore (6.5).
-
-- **Avvio:** il cronometro parte da solo quando una nota passa «in corso» (3.1.1); dal widget «Inizia» parte sul primo task della lista. Una nota «in corso» senza sessione (per esempio arrivata da un altro dispositivo) fa partire il cronometro appena si apre la schermata a tutto schermo.
-- **Tempo lavorato e previsto:** per ogni task già avviato si vedono il tempo lavorato e, se c'è una stima, quanto ne è passato sul totale previsto (nella scheda del cronometro con una barra, nelle righe di Oggi, nella Cronologia della nota e nel widget). Il salvataggio automatico della scheda non sovrascrive mai il tempo lavorato aggiornato dal cronometro.
-- **Completare un task** (casella): se il cronometro correva su di lui, il tempo contato diventa il suo tempo reale e la sessione si chiude e **nessuna altra nota diventa «in corso» da sola**: il blocco mostra «Nessuna nota in corso» finché non scegli la prossima. Completare un altro task non sposta il cronometro.
-- **Cambiare task:** «Lavora su questo» sposta il cronometro; il primo passa «in pausa» con il tempo accumulato. «Non ora» passa al successivo senza completare.
-- **Pausa e fine:** ⏸ ferma il cronometro (▶ riprende dallo stesso task); «Ho finito di lavorare» chiude la sessione senza completare nulla.
-- **Controllo periodico:** dopo 45 minuti senza conferme l'app chiede «Stai ancora lavorando?» (anche con una notifica locale su Android): «Sì», «Ho smesso 15 minuti fa» / «30 minuti fa» / «un'ora fa» (il tempo conta solo fino a quel momento e la sessione va in pausa) o «Ho finito di lavorare». Così una dimenticanza non rompe la misura.
-- **Notifica periodica del timer (telefono, sito e app per computer):** in Altro › **Notifica del timer** (`NotificaTimer`) si sceglie se tenerla attiva (predefinito: attiva) e ogni quanto: 1, 2, **5** (predefinito), 10, 15 o 30 minuti (`INTERVALLI_PROMEMORIA_MIN`). Mentre una nota è in corso e il cronometro scorre, il telefono manda una notifica sonora («Il timer sta scorrendo», con la nota e il tempo trascorso) a ogni intervallo dall'inizio del tratto in corso; con pausa, fine della sessione o impostazione disattivata si annullano. Sono notifiche locali programmate dal sistema (`istantiPromemoriaTimer` in `shared/sessione.ts`, con test; canale `timer` a importanza alta, quindi col suono): se ne preparano in anticipo fino a tre ore (al massimo 60) e si riprogrammano a ogni cambio di sessione, di impostazione e al ritorno nell'app. Se il timer parte dal widget con l'app chiusa, le notifiche partono quando l'app si riapre. L'impostazione resta sul dispositivo (`web/src/lib/promemoriaTimer.ts`). **Sito e app per computer** (0.75.0, `web/src/lib/notificaTimerSito.ts`): stessa impostazione e stessi intervalli, ma la notifica (API Notification, con la nota e il tempo trascorso) parte solo finché la pagina o la finestra è aperta: ogni 5 secondi si guarda se è scattato un nuovo intervallo dall'inizio del tratto in corso, e dopo una sospensione ne arriva una sola; un clic sulla notifica riporta la finestra in primo piano. Serve il permesso delle notifiche (nella pagina dell'impostazione c'è il pulsante per concederlo, e un avviso se è bloccato).
-- **Coerenza:** se il task su cui si lavora viene archiviato, eliminato o completato altrove, la sessione si chiude (senza passare ad altre note).
-- **Sincronizzazione:** lo stato della sessione viaggia come impostazione (`sessione`, vince la più recente), quindi telefono e sito vedono lo stesso cronometro; `lavoratoMs` viaggia con le voci.
-
-### 6.17 Scelta delle curiosità (`curiositaDaSmaltire` in `shared/views.ts`)
-
-Dalla 0.128.0 le curiosità non hanno parametri (né stima né interesse), quindi non hanno punteggio né classifica.
-
-- **Pagina Priorità:** cinque curiosità **a caso**, che restano le stesse per un turno di 6 ore e cambiano alle **0, 6, 12 e 18** (ora locale, `turnoCuriosita`). La scelta dipende solo da turno e nota, quindi è la stessa su tutti i dispositivi; completandone una ne subentra un'altra senza rimescolare le altre. Quelle **già iniziate** (in corso o in pausa) restano sempre.
-- **Scheda Curiosità:** tutte, le più recenti prima; le archiviate in fondo.
-- **Targhetta:** pallino verde fermo con **«?»**, uguale per tutte, nell'app e nel widget.
-- **Widget:** mostra la scelta calcolata dall'app all'ultimo aggiornamento: il turno nuovo vi compare quando l'app si apre o è in funzione.
-
-## 7. Architettura
+## 8. Architettura
 
 | Parte | Scelta |
 |---|---|
-| Hosting | Un container Docker su un NAS. L'immagine è costruita da GitHub Actions e pubblicata su `ghcr.io/jstplink/mytask`; il NAS la scarica, senza costruire nulla in locale |
-| Backend | Node.js 24 con Fastify e SQLite integrato (`node:sqlite`, nessuna dipendenza nativa); TypeScript eseguito direttamente, senza passaggio di compilazione |
-| Frontend | React + Vite, web app installabile (PWA) con archivio locale in IndexedDB e service worker |
-| App Android | Capacitor (PWA impacchettata in APK) con notifiche locali e widget «Oggi» |
-| Accesso | Email e password; HTTPS e accesso da fuori casa tramite **Cloudflare Tunnel** con un sottodominio dedicato |
-| IA | Nessuna (collegamenti a Gemini e Groq tolti nella 0.77.0, 6.12) |
-| Documenti | Solo collegamenti a Seafile, incollati a mano |
-| Calendario | Dati pronti (inizio, fine, orario); modulo Google Calendar **non scritto** (richiederà consenso OAuth e un indirizzo HTTPS raggiungibile) |
+| Hosting | Container Docker sul NAS; immagine costruita da GitHub Actions (`ghcr.io/jstplink/mytask`), il NAS la scarica |
+| Backend | Node.js 24, Fastify, SQLite integrato (`node:sqlite`); TypeScript eseguito direttamente, senza compilazione |
+| Frontend | React + Vite, PWA con IndexedDB e service worker |
+| App Android | Capacitor (la web app impacchettata) con notifiche locali e widget |
+| App Windows | Electron (`desktop/`) |
+| Orologio | Mini-app Zepp OS (`orologio/`) |
+| Accesso | Email e password; HTTPS e accesso da fuori tramite **Cloudflare Tunnel** |
 
-### 7.1 Server (`server/src`)
+### 8.1 Server (`server/src`)
 
-- **Account multipli (da 0.125.0):** il server ora è multiutente. Voci e impostazioni hanno un proprietario (`user_id`, chiave `(user_id, id)`): ogni account vede e modifica solo i suoi dati, anche in sincronizzazione, orologio e importazione. Un database con un solo utente si migra da solo al primo avvio (prima si salva una copia accanto al file, `mytask.db.prima-multiutente`) e tutto passa al primo utente. **Creare un account** dalla pagina di accesso (`POST /api/auth/registra`, `Login.tsx`) è possibile solo se il gestore imposta `MYTASK_REGISTRAZIONE=true` (di base è spento: `/api/health` dice `registrazione`); email valida, password di almeno 10 caratteri, email unica, al massimo 5 registrazioni all'ora per indirizzo. Sul sito il pulsante «Non hai un account? Creane uno» compare solo se il server la permette; nell'app Android compare sempre (il server lo sceglie chi accede) e, se è chiusa, mostra un messaggio. Se si entra con un account diverso da quello già presente sul dispositivo, i dati locali vengono tolti da lì (con conferma) e restano sul server nell'account di prima.
-- `config.ts` legge le variabili d'ambiente (`MYTASK_EMAIL`, `MYTASK_PASSWORD`, `MYTASK_REGISTRAZIONE`, `MYTASK_PORT`, cartella dati, origini CORS…). `index.ts` apre il database, fa una copia subito e poi ogni 24 ore (`mytask-AAAA-MM-GG.db`, ultime 14) e mette in ascolto l'app. `db.ts`: SQLite con documenti JSON e numero di sequenza, tabelle utenti, sessioni e `settings`. `auth.ts`: password con scrypt, token di sessione salvati come hash SHA-256, limite di 8 tentativi sbagliati ogni 15 minuti.
-- `app.ts` espone: `GET /api/health` (con la versione), `POST /api/auth/login` (verifica sempre un hash per non rivelare con i tempi se l'email esiste), `POST /api/auth/logout`, `GET /api/me`, `POST /api/sync` e serve l'interfaccia web compilata (con ripiego su `index.html`, senza uscire dalla cartella). Sessioni di 180 giorni; una voce può pesare al massimo 200 KB; le impostazioni sono al massimo 10 chiavi da 20 KB. Il primo avvio crea l'unico utente dalle variabili d'ambiente. Intestazioni di sicurezza su ogni risposta.
-- **CORS:** ammesse le origini dell'app (`https://localhost`, `http://localhost`, `capacitor://localhost`) e quelle in `CORS_ORIGINS`.
-- **Sicurezza:** con il tunnel Cloudflare l'app è raggiungibile da Internet, quindi il login è obbligatorio. **Cloudflare Access** davanti all'app è una decisione aperta: l'app Android non riuscirebbe più a collegarsi senza le credenziali di servizio di Cloudflare. Il NAS ha un processore di fascia bassa: nessun modello IA locale.
+- **Multiutente** (dalla 0.125.0): voci e impostazioni hanno un proprietario (`user_id`). Un account nuovo si crea dalla pagina di
+  accesso (`POST /api/auth/registra`) solo se `MYTASK_REGISTRAZIONE=true` (di base spento; `/api/health` lo dice); se si entra con
+  un account diverso da quello sul dispositivo, i dati locali vengono tolti (con conferma) e restano sul server.
+- `config.ts`: variabili d'ambiente (`MYTASK_EMAIL`, `MYTASK_PASSWORD`, `MYTASK_REGISTRAZIONE`, `MYTASK_PORT`, `DATA_DIR`,
+  `CORS_ORIGINS`…). `index.ts`: apre il database, ne fa una copia subito e ogni 24 ore (ultime 14). `db.ts`: documenti JSON con
+  numero di sequenza, tabelle utenti, sessioni e `settings`. `auth.ts`: scrypt, token salvati come hash SHA-256, al massimo 8
+  tentativi sbagliati ogni 15 minuti.
+- `app.ts`: `GET /api/health` (versione), `POST /api/auth/login`, `/logout`, `/registra`, `GET /api/me`, `POST /api/sync`, le rotte
+  dell'orologio (`/api/orologio/stato`, `/api/orologio/comando`, codice dedicato) e l'interfaccia web compilata. Sessioni di 180
+  giorni; una voce pesa al massimo 200 KB; intestazioni di sicurezza su ogni risposta. CORS per `https://localhost`,
+  `http://localhost`, `capacitor://localhost` e `CORS_ORIGINS`.
+- `orologio.ts`: stato del timer e comandi (pausa, riprendi, completa) eseguiti sul server con le regole di `shared/sessione.ts`;
+  il telefono li riceve alla sincronizzazione successiva.
 
-### 7.2 Web (`web/src`)
+### 8.2 Web (`web/src`)
 
-- `lib/`: `store` (IndexedDB con copia in memoria, `saveItem` con `aggiornato` sempre crescente, cancellazione logica), `sync`, `api` (indirizzo del server in `localStorage`: vuoto sul sito, assoluto nell'APK), `actions` (creare, completare, cambiare stato, ordinare i passi), `arricchimento`, `libri`, `luoghi`, `posizione`, `ia`, `native` (notifiche locali Android), `reminders` (notifiche del sito), `widget` (ponte verso il widget), `theme`, `pesi`, `haptic`, `battito`, `immagini`, `migrazioni`, store a eventi (`toast`, `avanzamento`, `completamento`, `recensione`, `statoMenu`) con gli hook `use…` in `hooks`, `util`, `media`.
-- `ui/`: componenti condivisi (`kit` con Row, Sezione, Gruppo, Seg, Field, Scelta…; `nav` con pila e livelli; `Sidebar`; `riordina`; fogli animati; `CampoTempo`; `AllegatiNote`; icone).
-- `screens/`: le schermate dei capitoli 3 e 4. `App.tsx` tiene la pila di «istantanee» (scheda, schermate, finestre) e sceglie il layout stretto (TabBar) o largo (Sidebar, voce in finestra) a 900 px.
-- **Versione** (`web/src/version.ts`): arriva dal `package.json` principale.
+Vedi la mappa (sezione 1). `App.tsx` tiene la pila di «istantanee» (scheda, schermate, finestre) e sceglie il layout stretto o
+largo a 900 px. Gli store a eventi (`toast`, `avanzamento`, `completamento`, `recensione`, `statoMenu`) si leggono con gli hook
+`use…` di `lib/hooks.ts`. L'indirizzo del server sta in `localStorage` (vuoto sul sito, assoluto nell'APK; `lib/api.ts`). La
+versione (`web/src/version.ts`) arriva dal `package.json` principale.
 
-### 7.3 App Android e build
+### 8.3 App Android e costruzione
 
-- **Capacitor**: la web app è impacchettata in `web/android`; al primo accesso chiede l'indirizzo del server (menu `https://`/`http://` e solo il resto da scrivere, per esempio `mytask.tuodominio.it`; incollando un indirizzo completo lo schema passa da solo: `shared/indirizzo.ts`).
-- **Codice nativo** (`web/android/app/src/main/java/app/mytask/android`): `MainActivity` (estende `BridgeActivity` e registra i plugin `Haptica` e `Widget`), `HapticaPlugin`, `WidgetPlugin`, i widget (7.4). Il manifest dichiara `INTERNET` e la posizione (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, per l'ordine «Per te»); notifiche e vibrazione arrivano dai plugin Capacitor.
-- **Costruzione:** dalla 0.100.0 l'APK **si costruisce sempre in locale** (il workflow di GitHub non lo fa più: restano test, immagine Docker e installer Windows). Codice versione: `900000 + x*10000 + y*100 + z` (0.100.0 = 910000: il telefono aveva già 909900 e il codice non può scendere). Build locale (il PC ha Java 21 in `C:\Program Files\Microsoft\jdk-21.0.12.101-hotspot` e l'SDK in `C:\Users\plink\AppData\Local\Android\Sdk`; `adb` è in `platform-tools` dell'SDK; se il telefono ha un codice versione più alto, `adb install -r` rifiuta il «downgrade»: costruire con un `MYTASK_VERSION_CODE` maggiore): `JAVA_HOME` al JDK 21, `ANDROID_HOME` all'SDK, `MYTASK_VERSION_NAME=x.y.z` e `MYTASK_VERSION_CODE=900000+x*10000+y*100+z`, poi `npm run build`, `npx cap sync android` (in `web`) e `./gradlew --no-daemon assembleRelease` (in `web/android`, circa 2 minuti). L'APK è in `web/android/app/build/outputs/apk/release/app-release.apk`, firmato con la chiave pubblica del repository come quello di GitHub. `cap sync` modifica `web/android/app/capacitor.build.gradle` e `web/android/capacitor.settings.gradle`: dopo la build vanno ripristinati con `git checkout`. Il nome del telefono per `adb` cambia (controllare `adb devices`). Se il debug wireless non si collega (errore 10013 su `adb connect` o «protocol fault» su `adb pair`, di solito per firewall o antivirus che bloccano `adb.exe`, o per codice/porta scaduti: porta e codice di abbinamento cambiano ogni volta e il codice vale solo a schermata aperta) si può installare con il cavo USB (`adb install -r`) oppure copiare l'APK sul telefono e aprirlo.
-- **Firma:** chiave pubblica nel repository per poter aggiornare l'app sopra la versione precedente; chiave privata facoltativa tramite segreti del repository.
-- **Da sapere:** se il telefono chiude comunque l'app in background serve togliere il risparmio batteria per MyTask (Impostazioni › App › MyTask › Batteria › Senza restrizioni); il tocco dal widget (`AzioneActivity`, `taskAffinity=""`) non toglie l'app dai recenti.
+- **Capacitor:** la web app impacchettata in `web/android`; al primo accesso chiede l'indirizzo del server (`shared/indirizzo.ts`).
+- **Codice nativo** (`web/android/app/src/main/java/app/mytask/android`): `MainActivity` registra i plugin `Haptica`, `Widget` e
+  `Schermo`; poi i widget (8.5), `NotaRapidaActivity` e `AzioneActivity`. Manifest: `INTERNET` e posizione (per «Per te»).
+- **Costruzione (sempre in locale):** Java 21 in `C:\Program Files\Microsoft\jdk-21.0.12.101-hotspot`, SDK in
+  `C:\Users\plink\AppData\Local\Android\Sdk` (`adb` in `platform-tools`). Passi:
+  1. `JAVA_HOME` al JDK 21, `ANDROID_HOME` all'SDK, `MYTASK_VERSION_NAME=x.y.z` e
+     `MYTASK_VERSION_CODE=900000 + x*10000 + y*100 + z` (il codice non può scendere: il telefono rifiuta il «downgrade»).
+  2. In `web`: `npm run build`, poi `npx cap sync android`.
+  3. In `web/android`: `./gradlew --no-daemon assembleRelease` (circa 2 minuti). L'APK è in
+     `web/android/app/build/outputs/apk/release/app-release.apk`, firmato con la chiave pubblica del repository.
+  4. `cap sync` modifica `web/android/app/capacitor.build.gradle` e `web/android/capacitor.settings.gradle`: dopo la build si
+     ripristinano con `git checkout`.
+  5. `adb devices` (il nome del telefono cambia), poi `adb install -r app-release.apk`. Se il debug wireless non si collega
+     (errore 10013, «protocol fault», codice scaduto) si usa il cavo USB o si copia l'APK sul telefono.
+- **Firma:** chiave pubblica nel repository (`web/android/app/public-signing.keystore`) per aggiornare sopra la versione
+  precedente.
+- **Da sapere:** se il telefono chiude l'app in background, togliere il risparmio batteria per MyTask; il tocco dal widget
+  (`AzioneActivity`, `taskAffinity=""`) non toglie l'app dai recenti.
 
-- **App per computer (Windows):** la cartella `desktop/` (fuori dai workspace) contiene un'app Electron che apre una finestra col sito del tuo server: al primo avvio chiede l'indirizzo (poi menu «Cambia indirizzo del server»), controlla `/api/health`, apre i link esterni nel browser e ammette una sola finestra. L'installer `MyTask-Setup.exe` (NSIS, per utente, senza firma: Windows SmartScreen può avvisare) lo costruisce il job `windows` del workflow (dopo `android`) e lo aggiunge alla stessa release dell'APK. In **Altro › Account** il pulsante «Scarica MyTask per Windows» (nascosto nell'app Android e in quella per computer) scarica l'ultima release da GitHub. Nella schermata dell'indirizzo il protocollo `https://` sta in un menu (cambiabile in `http://`) e si scrive solo il resto, come nel login del telefono. Per aggiornare si riscarica e si lancia l'installer; il sito dentro la finestra segue il server.
+### 8.4 App per computer (`desktop/`)
 
-### 7.4 Widget «Oggi» (Android)
+App Electron che apre una finestra sul sito del server: al primo avvio chiede l'indirizzo (poi menu «Cambia indirizzo del
+server»), controlla `/api/health`, apre i link esterni nel browser, una sola finestra. L'installer `MyTask-v<versione>.exe` (NSIS,
+non firmato) lo costruisce il job `windows` del workflow e lo aggiunge alla release; in Account il sito ha «Scarica MyTask per
+Windows». Il sito dentro la finestra segue il server.
 
-- Due widget, **«MyTask · chiaro»** e **«MyTask · scuro»** (4×3, ridimensionabili, sfondo semi-trasparente, nessun aggiornamento periodico), che estendono `WidgetBase` e scelgono solo il layout.
-- **Nessuna barra in alto** (dalla 0.81.0): il blocco del cronometro è stato tolto, il widget è solo la lista. **Un tocco su qualsiasi parte** (riga, casella, intestazione di sezione, messaggio «Tutto fatto», sfondo) **apre l'app sulla pagina Priorità**: `AzioneActivity` accoda l'azione `priorita` e l'app, appena si apre o torna in primo piano, porta la scheda su Priorità anche se era su un'altra schermata (`consumaRichiestaPriorita` / evento `mytask:priorita` in `web/src/lib/widget.ts`). Fa eccezione il pulsante **+**, che apre la nota veloce.
-- Sotto, la **lista scorrevole** (`righeWidget` in `shared/widget.ts`, con test) con le sezioni **Attività** (in ordine di priorità, tutte quelle mostrate in Priorità) e **Curiosità** (le cinque del turno, con «?» e senza stima), ognuna con la sua intestazione (senza stima del tempo): pallino con la posizione in classifica (per le curiosità «?»), colorato per priorità, che **batte** come nell'app (un `ViewFlipper` a quadri: periodo 60000/bpm tra 450 e 2550 ms; le righe fatte non battono), titolo con la stima sotto, il **tempo già lavorato accanto alla casella**, checkbox quadrato; il task «in corso» (o quello su cui corre il cronometro) ha la **casella mezza gialla** (`cb_corso_*`); la riga non cambia sfondo. In basso a destra il pulsante **+** (56 dp) apre `NotaRapidaActivity`.
-- **Sessione dal widget:** non ci sono più comandi sul widget (restano nel codice i comandi `avvia`, `pausa`, `riprendi`, `fine`, `fatto` della coda, usati solo da versioni precedenti del widget); la sessione si gestisce nell'app (3.1.1).
-- **Caselle del widget:** come nell'app, «da avviare» è vuota, «in corso» e «in pausa» (campo `z`) hanno il pallino nero fermo (il widget non può animare l'onda) e «fatta» è nera con il pallino bianco. Toccare la casella non cambia stato: apre l'app sulla pagina Priorità, come il resto della riga.
-- **Nota veloce:** barra sopra la tastiera nello stile dell'app (chiara o scura come il widget) che, mentre si scrive, mostra le note con parole simili (stessa logica di `cercaSimili`, su un archivio compatto); il pulsante **↑** mette la nota in coda come «non assegnata» in Inbox senza aprire l'app, il pulsante **↗** («Salva e apri») la salva allo stesso modo e apre l'app direttamente sulla scheda della nota (azione `nota` con `apri: true`, applicata da `widget.ts`) per configurarla subito.
-- **Dati:** il widget non usa la rete e non legge i dati dell'app. L'app (`web/src/lib/widget.ts`) invia la lista, la sessione di lavoro e l'archivio compatto (plugin `Widget`: `aggiorna`) a ogni modifica, ogni 5 minuti e al ritorno in primo piano; il widget li tiene in `WidgetDati` (SharedPreferences con tre chiavi JSON: righe, archivio, coda). Note e spunte vanno in una **coda locale** che l'app svuota (`coda`, atomica) e applica (nuova voce con `inbox`, `completa`) alla prima apertura; fino ad allora la riga spuntata appare sbarrata e la nota non è ancora nell'Inbox. Toccare una riga apre l'app; toccare il checkbox la segna come fatta (di nuovo per annullare, finché l'app non è stata aperta).
+### 8.5 Widget «Oggi» (Android)
 
-### 7.5 Versione e aggiornamenti
+- Due widget, **«MyTask · chiaro»** e **«MyTask · scuro»** (4×3, ridimensionabili), che estendono `WidgetBase` e scelgono solo il
+  layout (`widget_chiaro.xml`, `widget_scuro.xml`).
+- **Lista scorrevole** (`WidgetService`, dati da `righeWidget` in `shared/widget.ts`): sezione **Attività** (lo stesso elenco di
+  Priorità) e **Curiosità** (quelle del turno). Ogni riga è quella dello stile Flat dell'app (`riga_flat.xml`, disegni a runtime in
+  `RigaFlat.java`): targhetta di posizione, titolo, targhetta delle note e data sotto, a destra la stima o la targhetta del tempo
+  lavorato. Colori fissi del Flat grafite; il «+» (70 dp, `RigaFlat.piu`) usa l'accento della palette che l'app manda (`accento`).
+- **Tocchi:** qualsiasi tocco (riga, intestazione, «Tutto fatto», sfondo) apre l'app sulla pagina Priorità (`AzioneActivity` accoda
+  `priorita`, `consumaRichiestaPriorita` in `web/src/lib/widget.ts`). Il **+** apre la nota veloce.
+- **Nota veloce** (`NotaRapidaActivity`): barra sopra la tastiera che mostra le note con parole simili (su un archivio compatto); **↑**
+  mette la nota in coda come non assegnata in Inbox, **↗** la salva e apre l'app sulla sua scheda.
+- **Dati:** il widget non usa la rete. L'app invia righe, sessione, archivio e accento (plugin `Widget`, `aggiorna`) a ogni modifica
+  (1,5 s), ogni 5 minuti e al ritorno in primo piano; il widget li tiene in `WidgetDati` (SharedPreferences). Le azioni del widget
+  vanno in una **coda locale** che l'app svuota (`coda`) e applica alla prima apertura. Nella coda restano anche i comandi di
+  sessione (`avvia`, `pausa`, `riprendi`, `fine`, `fatto`) di versioni precedenti del widget.
 
-La versione sta in un solo posto, il `package.json` principale, e da lì arriva ovunque: l'app (sito e telefono: schermata di accesso, Altro, Account), il server (`/api/health`, mostrata in Account con un avviso se differisce da quella dell'app), l'APK (`versionName`; il `versionCode` è maggiore×10000 + minore×100 + patch) e l'etichetta dell'immagine Docker. La versione si aumenta a ogni commit. A ogni push GitHub Actions esegue il controllo dei tipi e i test, pubblica l'immagine `ghcr.io/jstplink/mytask` e l'APK nelle Releases. Il NAS si aggiorna con `docker compose pull && docker compose up -d`; il telefono con il nuovo `mytask.apk`.
+### 8.6 Versione, build e aggiornamenti
 
-### 7.6 Codice condiviso (`shared/`)
+La versione sta solo nel `package.json` principale e da lì arriva ovunque: app (accesso, Impostazioni, Account), server
+(`/api/health`), APK (`versionName`; `versionCode` come in 8.3), immagine Docker e installer Windows. A ogni push su `main` GitHub
+Actions (`.github/workflows/docker.yml`) esegue typecheck e test, pubblica l'immagine `ghcr.io/jstplink/mytask` e l'installer
+Windows; **l'APK non lo costruisce più**. Il NAS si aggiorna con `docker compose pull && docker compose up -d`.
 
-Funzioni pure in TypeScript, provate con i test (`npm test`), usate da server, sito e widget: `types` (modello), `dates`, `priority`, `recurrence` (completare una voce ricorrente la sposta all'occorrenza dopo oggi e registra il giorno nel `log`), `routine`, `views` (le liste: Oggi, Attività, Progetti, Esperienze, collezioni, Inbox, Archivio, ricerche), `piano`, `pianifica`, `stima`, `stasera`, `esperienze`, `arricchimento`, `ia`, `widget`, `migrazioni`, `tempo`, `indirizzo`, `validate` (controllo dei file importati), `linea`, `testo` (normalizzazione per le ricerche).
+### 8.7 Codice condiviso (`shared/`)
 
-## 8. Importazione da Notion
+Funzioni pure provate con `npm test`: `types` (modello), `dates`, `priority`, `recurrence` (completare una voce ricorrente la
+sposta all'occorrenza successiva e registra il giorno in `log`), `routine`, `views` (liste e ricerche), `dataNota` (date e
+promemoria), `pianifica` (notifiche dei prossimi 14 giorni), `stima`, `sessione`, `stasera`, `esperienze`, `arricchimento`,
+`gamedesign`, `widget`, `migrazioni`, `tempo` (scrivere date e durate), `indirizzo` (indirizzo del server), `testo`
+(normalizzazione per le ricerche).
 
-Una sola volta, dal CSV esportato, con lo script `server/scripts/import-notion.ts`: lettura del CSV (430 righe), unione dei duplicati (10 nomi), smistamento dei tipi con regole esplicite, estrazione da note (piattaforma, consigliato da, con chi, genere, link ripuliti), conversione di priorità, stati e date (orari che diventano scadenza fissa), ricostruzione di padri e figli, report finale (non pubblicato; riporta anche le voci già scadute dopo l'importazione).
+## 9. Importazione da Notion (una tantum)
 
-Il tipo di Notion non basta a decidere il tipo in MyTask, quindi le regole sono esplicite: elenchi di titoli che sono serie o anime, titoli da trasformare in progetti o routine, zone, persone, aree delle azioni. Sono dati personali: stanno in `regole.locale.ts` (ignorato da git); nel repository c'è solo `regole.esempio.ts`.
+Fatta una volta dal CSV esportato con `server/scripts/import-notion.ts`: unione dei duplicati, smistamento dei tipi con regole
+esplicite, estrazione da note (piattaforma, consigliato da, con chi, genere, link), conversione di priorità (Very high → 5 … Very
+low → 1), stati e date, ricostruzione di padri e figli, report finale. Le regole personali stanno in `regole.locale.ts` (ignorato da
+git); nel repository c'è `regole.esempio.ts`. Il file si prepara sul computer (`--json`) e si carica nel container con
+`--from-json`. Nessun identificativo di Notion viene conservato.
 
-| Padre in Notion | Diventa |
-|---|---|
-| Progetto concluso con molti figli | Progetto archiviato, con i figli raggruppati in checklist |
-| Videogioco con obiettivi | Gioco con checklist di obiettivi |
-| Progetto aperto con passi da fare | Progetto con passi (e date se presenti) |
-| Abitudine con passi di impostazione | Routine, con i passi come checklist iniziale |
-
-Risultato: 383 voci più 14 persone. Il file si prepara sul computer (`--json`), dove stanno le regole personali, e si carica dentro il container con `--from-json` (l'importazione da file dall'app è stata tolta). Nessun identificativo né link a Notion viene conservato.
-
-## 9. Stato e cose da fare
+## 10. Stato e cose aperte
 
 | Parte | Stato |
 |---|---|
-| Server: login, sessioni, limite ai tentativi, CORS per l'app, sincronizzazione, versione, copia giornaliera | Fatto, con test; in funzione sul NAS |
-| App web: tutte le schermate dei capitoli 3 e 4 | Fatta, provata nel browser su dati reali |
-| Layout per schermi larghi | Fatto e provato a 1440, 1100 e 375 px |
-| Uso offline: modifiche in coda e sincronizzazione al ritorno della rete | Provato in locale |
-| Importazione da Notion | Fatta |
-| Docker | Immagine costruita e verificata da GitHub Actions; l'app gira sul NAS dietro Cloudflare Tunnel |
-| App Android (Capacitor) | Costruita da GitHub Actions o in locale, installata sul telefono con debug wireless |
-| Widget «Oggi» | Fatti (chiaro e scuro, con nota veloce) |
-| IA con Gemini e Groq (chiavi, chat, autocompilazione) | Tolta dal codice e dall'interfaccia nella 0.77.0 |
-| Notifiche locali programmate nel telefono | Scritte e provate con i test del pianificatore; **da verificare sul telefono** |
+| Server, sincronizzazione, multiutente, orologio | Fatto, con test; in funzione sul NAS |
+| Sito (telefono e schermi larghi) | Fatto |
+| App Android e widget | Costruita in locale e installata sul telefono |
+| App Windows | Installer dal workflow di GitHub |
+| Notifiche locali sul telefono | Scritte e provate con i test del pianificatore; **da verificare sul telefono** |
 | Service worker (apertura senza rete) | Generato dalla build, **non verificato** in un browser reale |
 | Google Calendar | Solo i dati sono pronti; il modulo non è scritto |
 
-**Ancora da fare / aperto:**
+**Aperto:** verificare sul telefono notifiche e service worker; collegamento a Google Calendar; eventuali funzioni IA (da
+rivalutare); decidere se mettere Cloudflare Access davanti al sito (l'app Android dovrebbe gestirlo); chiave di firma privata per
+l'APK, se si vuole; eventuale ritorno delle routine (`ROUTINE_VISIBILI`).
 
-- Verificare sul telefono le notifiche (scadenze, insistenza, routine) e il service worker.
-- Scorciatoie J e K per scorrere l'elenco e F per segnare fatto (layout largo).
-- Funzioni IA (chat, autocompilazione, stima dello sforzo, spezzare un'idea in passi, revisione settimanale): da rivalutare più avanti.
-- Collegamento a Google Calendar.
-- Decidere se mettere Cloudflare Access davanti al sito (richiede di gestire l'accesso dell'app Android).
-- Chiave di firma privata per l'APK, se si vuole.
+## 11. Lavorare da un altro computer
 
-## 10. Registro aggiornamenti
-
-Storico dei cambiamenti: alcune righe descrivono funzioni poi cambiate o tolte (per esempio la Revisione, la cattura interpretata dall'IA del server, tag e area, i selettori Giorno/Mese). **Fa fede il testo dei capitoli precedenti.**
-
-| Data | Versione | Modifica |
-|---|---|---|
-| 2026-10-15 | 0.1 | Prima stesura: aree, modello dati, regole, architettura proposta, roadmap |
-| 2026-10-15 | 0.2 | Confermati: routine, persone, luoghi, scadenza fissa, Gemini come provider IA, 26 voci scadute in Revisione, collegamento Google Calendar predisposto. Aggiunta sezione 4.7 (progetti e voci con figli) |
-| 2026-10-15 | 0.3 | Fase 0 chiusa. Confermati: gestione voci con figli, promemoria ripetuti con insistenza, widget rimandati, Cloudflare Tunnel come accesso, PWA + APK Capacitor, link a Seafile incollati. Aggiunta sezione 5.1 (sicurezza e risorse) |
-| 2026-10-15 | 0.4 | Prima bozza dei mockup minimalisti (17 schermate: Oggi, cattura rapida, Altro, Azioni, dettaglio azione, Progetti, dettaglio progetto, Esperienze, Film, Cosa guardo stasera, dettaglio collezione, Curiosità, Routine, Revisione, Completato, Persone, Luoghi). Aggiunta sezione 2.1 (navigazione) |
-| 2026-10-15 | 0.5 | Layout approvato dall'utente. Prima proposta estetica: accento indaco (alternative verde e petrolio), colore d'avviso arancio, tema chiaro e scuro, stesse 17 schermate (`02-estetica.html`). Aggiunta sezione 2.2. Corretto nei mockup l'esempio con data passata (le date future sono esempi) |
-| 2026-10-15 | 0.6 | Stile e palette approvati. Accento predefinito Verde, con Petrolio e Indaco selezionabili. Aggiunta schermata 18 (Altro > Aspetto: tema Sistema/Chiaro/Scuro e colore) e voce "Aspetto" nel menu Altro. Il tema si salva sul dispositivo |
-| 2026-10-15 | 0.7 | Mockup confermati. Scritta l'applicazione (fasi 3 e 4): server, app web, importazione da Notion, Docker. Aggiunta sezione 4.8 (cosa compare in Oggi) e 8.1 (stato dell'implementazione). Sincronizzazione per voce invece che per campo. Rilevamento dei duplicati nella cattura rapida |
-| 2026-10-15 | 0.8 | Progetto spostato nella cartella collegata a GitHub (`MyTaskGit`). Docker compose aggiornato: volume Docker per il database, porta configurabile con `MYTASK_PORT`, nessun conflitto di permessi. File personali (esportazioni CSV, report dell'importazione) esclusi da git. APK messo in pausa. Primo commit su un repository pubblico: dati personali tolti (mockup, registro delle decisioni e regole di importazione restano solo in locale; nel repository c'è `regole.esempio.ts`); l'importazione si può preparare sul computer con `--json` e caricare con `--from-json` |
-| 2026-10-15 | 0.8.1 | Docker: immagine pubblicata da GitHub Actions su ghcr.io (il NAS non costruisce più nulla), test e controllo dei tipi su ogni push, tolta l'opzione BACKUP_DIR e la cartella di backup dal compose e da `.env.example` (il backup lo gestisce l'utente; resta solo la copia giornaliera dentro il volume). Rimosso `image: mytask:latest`, che causava l'avviso "pull access denied" |
-| 2026-10-15 | 0.8.2 | Corretto il controllo su GitHub: il caricamento delle regole personali di importazione non fa più fallire il controllo dei tipi quando il file locale non c'è |
-| 2026-10-15 | 0.8.3 | Il workflow su GitHub ha costruito e pubblicato l'immagine (build Docker verificato) e il pacchetto risulta scaricabile senza credenziali: tolto dal README il passaggio per renderlo pubblico |
-| 2026-10-15 | 0.9.0 | App Android (Capacitor): APK costruito da GitHub Actions e pubblicato nelle Releases, firmato con una chiave pubblica inclusa (aggiornamenti senza disinstallare; chiave privata facoltativa via segreti). Notifiche locali programmate nel telefono per i prossimi 14 giorni (scadenze, insistenza, routine), riprogrammate a ogni modifica. Indirizzo del server richiesto al primo accesso nell'app. CORS nel server per l'app. Importazione delle voci da file JSON dentro l'app (Altro > Account), che sostituisce i comandi Docker per caricare i dati di Notion |
-| 2026-10-15 | 0.9.1 | La versione compare nell'app (sito e telefono: Altro e Account, schermata di accesso) e nel server (`/api/health`, mostrata in Account con l'avviso se differisce da quella dell'app). Aggiunta la proposta di layout web per schermi larghi (sezione 2.3, mockup locale `03-web-desktop.html`) |
-| 2026-10-15 | 0.10.0 | Layout web per schermi larghi (sezione 2.3): barra laterale, barra in alto con cattura rapida e ricerca, pannello di dettaglio, cruscotto in Oggi, griglia settimanale in Routine, scorciatoie N / Esc. Telefono (sezione 2.4): icone per Oggi, Fare, Scoprire e Routine; Inbox e Altro come pulsanti tondi più grandi. Ricerca nelle voci |
-| 2026-10-15 | 0.10.1 | Documentazione allineata allo stato reale: modello dati con i nomi dei campi effettivi, cattura rapida, backup, importazione da file, funzioni IA con lo stato, sezione 5.3 (versione e aggiornamenti), stato dell'implementazione e cose ancora da fare (8.2). Riordinate le sezioni 4.7 e 4.8 |
-| 2026-10-15 | 0.10.2 | La categoria "Fare" si chiama "Attività". Corretto il selettore del tema (Aspetto), nascosto per errore sugli schermi larghi. Barra laterale più grande (288 px, testo e icone più grandi), sotto-sezioni rientrate con linea guida e gruppi "Da sistemare", "Altro" e impostazioni separati (mockup locale `04-barra-laterale.html`). Pagina di accesso con lo stesso logo e stile dell'app, senza cornice da telefono sugli schermi larghi |
-| 2026-10-15 | 0.10.3 | Navigazione con cronologia: "indietro" (tasto del telefono o del browser) chiude la schermata aperta e poi torna alla scheda e sotto-sezione visitate prima. Tasto "Indietro" più grande da toccare. Nel dettaglio di una voce il punteggio di priorità sta sopra il campo Titolo. App Android: le icone della barra di stato seguono il tema dell'app (plugin `@capacitor/status-bar`). Mockup locali di tag area e vista calendario (`05-tag-e-calendario.html`), da approvare |
-| 2026-10-15 | 0.11.0 | Tag area colorati sulla riga del titolo (sezione 2.3.1). Vista Calendario in Attività, con elenco del giorno (telefono) e agenda (web). Corretto lo stack di navigazione, che in sviluppo registrava due volte l'apertura di una voce |
-| 2026-10-15 | 0.11.1 | Selettore Elenco / Calendario nella scheda Oggi. Il testo "Sincronizzato" in fondo a Oggi (telefono) compare solo quando serve: offline o modifiche in attesa |
-| 2026-10-15 | 0.12.0 | Piano della giornata: le attività sono distribuite nei giorni in base a priorità, tempo libero e durata, con spezzatura dei task lunghi e rinvio dei meno prioritari (sezione 2.3.2). Nuova schermata Altro > Tempo libero. Per provare il sito in locale col server vero: `MYTASK_SERVER` in `web/vite.config.ts` |
-| 2026-10-15 | 0.12.1 | Tolto il Calendario da Attività e il selettore Elenco/Calendario: Oggi è una pagina sola, con la giornata a orari, frecce per cambiare giorno e vista Mese per spostarsi rapidamente (sezione 2.3.1) |
-| 2026-10-15 | 0.12.2 | Targhette delle aree tutte della stessa larghezza (96 px). Inbox: ogni voce è una scheda con bordo e si smista aprendola; tolte le etichette di smistamento rapido. Scheda di una voce: Tipo e Stato sono tendine con icona e colore per ogni voce; i campi sono raggruppati in schede (Voce, Quando, Priorità, Interesse, Persone e link, Checklist, Note). Verificata la cronologia del tasto indietro: voce, scheda, Oggi, uscita dall'app |
-| 2026-10-15 | 0.13.0 | Feedback aptico leggero sui tocchi ai pulsanti e animazioni (sezione 2.5). Comprende le modifiche della 0.12.2 (Inbox a schede, tendine con icone, gruppi nella scheda di una voce, targhette di larghezza uguale) |
-| 2026-10-15 | 0.14.0 | "Scoprire" diventa "Intrattenimento"; il tipo "Azione" diventa "Attività" ovunque. Tipi accorpati sotto Intrattenimento con seconda scelta; stato non più scelto, con "Metti da parte" e la sezione Altro > Da parte; gruppo Intrattenimento unico; finestra del voto e del commento al segno di fatto; tolti "Link e documenti". Più spazio tra titolo, selettore, filtri ed elenco nelle schede (sezione 2.4.1) |
-| 2026-10-15 | 0.15.0 | Pannelli unici per Attività, Progetto (data, importanza, tempo stimato fino a 1 giorno) ed Esperienza (data, interesse, apri in Google Maps); tolti area, ricorrenza, zona, link Maps e sotto-task dalla scheda; ricetta con genere a scelta multipla; persone e checklist spostate nelle note; schermo bloccato in verticale; mockup del peso dell'importanza (locale, `06-peso-importanza.html`) |
-| 2026-10-15 | 0.16.0 | Pulsanti della scheda in fila; film senza consigliato da, con chi e durata; gioco con durata in ore; libro con pagine cercate online (Open Library); scheda attiva della barra in basso con sfondo su icona e testo; nuovi mockup del peso dell'importanza (locali, `07-peso-importanza-altre.html`) |
-| 2026-10-15 | 0.17.0 | Checklist e passi solo per i progetti (con ripristino dalle note); Oggi a sezioni separate, giorni successivi apribili, swipe tra i giorni e navigazione incapsulata; titoli più leggibili con tag e orario; nuovi mockup tra G e F per l'importanza (locali, `08-peso-importanza-g-f.html`) |
-| 2026-10-15 | 0.18.0 | Tolti tag e area dalle righe e dai filtri; Esperienze in un solo elenco senza raggruppamento per luogo; feedback aptico ridotto del 30% (plugin Android `HapticaPlugin`) |
-| 2026-10-15 | 0.19.0 | Stile J per le righe: sfondo sfumato nel colore del livello, checkbox colorato, numero d'ordine a destra (sezione 2.3.1) |
-| 2026-10-15 | 0.19.1 | Stile P1 al posto del J: checkbox colorato e pallino numerato con contorno a destra, righe senza sfondo colorato (sezione 2.3.1) |
-| 2026-10-15 | 0.20.0 | Pulsanti Elimina, Archivia, Completato (in quest'ordine); "Da parte" diventa "Archiviate"; tolti i "Prossimi 7 giorni" da Oggi; Cosa guardo stasera con Con chi (solo, partner, amici), piattaforme di base, mood, energia e tipologia al posto del tempo disponibile |
-| 2026-10-16 | 0.21.0 | Tolta la riga "Nei prossimi giorni" da Oggi. Curiosità diventa una scheda principale (cinque schede in basso e voce nella barra laterale). Nel piano, pause di 15 minuti con una curiosità tra le attività grandi. Tolto il selettore Giorno/Mese: il nome del giorno apre una finestra con il mese. Pulsante tondo "Stile e aspetto" in cima alle schede principali e nella barra in alto. Colori di base con contrasto più alto di almeno il 5%. Le attività senza scadenza ferme da 45 giorni vanno in Revisione. Il tempo libero ora si sincronizza tra telefono e sito (tabella `settings` sul server, campo `impostazioni` in `/api/sync`); per vederlo servono la nuova app e l'immagine aggiornata sul NAS |
-| 2026-10-16 | 0.22.0 | Task collegato al progetto: campo Progetto in prima posizione nella scheda di un'attività e raggruppamento sotto la testata del progetto (con avanzamento) in Attività e in Oggi (mockup locale `09-task-progetto.html`, variante C) |
-| 2026-10-16 | 0.23.0 | Pila unica di navigazione con finestre nella cronologia; "+" sempre cattura con bozza in Inbox; checkbox Scadenza fissa sotto la data; Attività con tutte le voci; Archivio diventa Completato; tolta l'etichetta "oggi" in Oggi; checkbox con tinta della priorità; stima dei tempi con margine d'errore che si affina (sezione 2.4.2) |
-| 2026-10-16 | 0.24.0 | Task figli rientrati nei gruppi; checkbox senza colore di priorità; scheda Progetti con lo stesso aspetto a gruppi e tutti i task; interesse a pallini nelle Curiosità; barre di scorrimento nascoste; icona progetto neutra con contorno |
-| 2026-10-16 | 0.25.0 | Attività con tutti i conteggi e le esperienze; nuovo blocco di priorità nella scheda; barra del piano divisa per attività con margine per blocco; mockup barra a 24 ore |
-| 2026-10-16 | 0.26.0 | Vista web: barra laterale con voci tutte della stessa dimensione, cattura e ricerca della stessa larghezza, tolti Aspetto e Nuova voce dalla barra in alto; mockup barra a 24 ore con 5 varianti |
-| 2026-10-16 | 0.27.0 | Revisione senza contatore se vuota; sincronizzazione visibile solo offline nella barra web; tolta la schermata Notifiche; mockup D (ore con altezza minima, scorrevole) ed E (4 varianti) |
-| 2026-10-16 | 0.28.0 | Piano di Oggi con la linea E3 (24 ore + zoom sulle prossime 3 ore, margine per attività); mockup del blocco di priorità (locale, `12-blocco-priorita.html`) |
-| 2026-10-16 | 0.29.0 | Vista web: la voce si apre in una finestra in sovraimpressione al centro; mockup delle varianti del blocco di priorità C con la posizione (1 = più prioritaria) come numero principale (locale, `13-blocco-priorita-c.html`) |
-| 2026-10-16 | 0.30.0 | Blocco di priorità della scheda in variante C1: posizione, targhetta con il livello, contorno colorato, componenti del punteggio, senza punteggio numerico |
-| 2026-10-16 | 0.31.0 | Piano di Oggi: barra delle 24 ore con fasce libere cliccabili, orari della fascia e barra a segmenti numerata (C2); elenco filtrato sulla fascia; tolto il riepilogo ore/attività |
-| 2026-10-16 | 0.32.0 | Tempo stimato nelle curiosità (15 min), importanza con slider; vista web: Nuova nota e ricerca in cima alla barra laterale, finestra della voce più alta, Oggi senza Inbox e con la routine sopra il piano |
-| 2026-10-16 | 0.33.0 | Arricchimento automatico di film, serie, anime, giochi e libri (genere, mood, energia, durata, pagine) per i filtri di "Cosa guardo stasera", anche per le voci già inserite; eliminate le sezioni Persone e Luoghi; barra laterale web con nome app, nuova nota e ricerca e contatore totale su Attività; più spazio sotto la timeline; mockup dell'interesse (locale, `18-interesse-righe.html`) |
-| 2026-10-16 | 0.34.0 | Interesse con cinque pallini grandi (22 px) a destra nelle righe di intrattenimento e curiosità, senza contatore |
-| 2026-10-16 | 0.35.0 | Pallini dell'interesse dimezzati (11 px) e checkbox/pallini centrati in verticale sulla riga |
-| 2026-10-16 | 0.36.0 | Vista web: Revisione sotto la barra del giorno e sopra la routine, più spazio nella barra laterale; mockup dei numeri sotto la barra della fascia |
-| 2026-10-16 | 0.37.0 | Piano di Oggi: numeri d'ordine come pallini sotto la barra della fascia (stile B1, senza linee guida) |
-| 2026-10-16 | 0.38.0 | Cattura rapida senza interpretazione, con elenco delle note che contengono le stesse parole; attività importate da Notion e mai toccate in Revisione; divisori nella barra laterale web e spazi uniformi in Oggi; pulsante + più grande sul telefono |
-| 2026-10-16 | 0.39.0 | Cattura sul telefono: le note con le stesse parole compaiono sopra il box di scrittura |
-| 2026-10-16 | 0.40.0 | Parametro "Pausa dopo ogni attività" nelle impostazioni del tempo libero (5 minuti di base) usato dal piano; slider dell'importanza continuo a cuneo con gradiente grigio-rosso e senza etichette |
-| 2026-10-16 | 0.41.0 | Il pallino di priorità batte (si contrae) a frequenza crescente con l'urgenza, da 10 a 80 bpm, con colpo di durata fissa (sezione 2.3.2) |
-| 2026-10-17 | 0.43.0 | Navigazione a pila: copre anche i menu a tendina (Tipo, Sezione…), il pannello della data di Revisione e il selettore del tempo; nell'app Android la pila è interna e il tasto indietro passa dal plugin `@capacitor/app` (a pila vuota esce); tempo stimato scritto a mano (45m, 6h, 4g, 5g 6h) o scelto con giorni, ore e minuti a passi di 15 |
-| 2026-10-17 | 0.44.0 | Login dell'app Android con scelta di http/https (di base https://) e solo il resto dell'indirizzo da scrivere; comprende la pila a livello app per il tasto indietro del telefono e il tempo stimato scritto a mano o scelto (0.43.0). Mockup locale dell'animazione di avanzamento del progetto (`10-avanzamento-progetto-animato.html`), da approvare |
-| 2026-10-17 | 0.45.0 | Animazione dell'avanzamento del progetto al completamento di un passo (foglio sul telefono, finestra sul web); link e immagini allegabili alle note; sotto-scheda "Tutte le attività"; Inbox e Altro in cima a tutte le schede sul telefono |
-| 2026-10-17 | 0.46.0 | Frecce per riordinare i passi di un progetto (l'ordine è la priorità); Inbox e Archiviate con le righe standard; salvata l'ora di completamento (`completatoTs`); mockup di come mostrare ora di creazione e completamento |
-| 2026-10-17 | 0.47.0 | Scheda Cronologia nella voce (creata, completata, tempo trascorso; variante A); la pagina della voce segue i completamenti fatti fuori; progetti nell'elenco con le stesse indentazioni delle righe normali (stile cartella invariato) |
-| 2026-10-17 | 0.47.1 | La cornice della cartella del progetto non è più appiccicata al bordo: sporge di 8 px invece di 12 (10 px di distacco dallo schermo) mantenendo checkbox e pallino allineati alle righe normali |
-| 2026-10-17 | 0.47.2 | Numeri sotto la barra del piano sempre dentro la barra (cerchi più piccoli se sono tanti, fili verso i segmenti, larghezza rimisurata a ogni disegno); cartella del progetto con 14 px di distacco dal bordo (cornice che sporge di 4 px) |
-| 2026-10-17 | 0.48.0 | Versione web con il contenuto centrato in una colonna da 760 px (1120 px per la griglia di Routine) e la barra laterale a sinistra |
-| 2026-10-17 | 0.49.0 | Stile M3 per le sezioni in tutte le schede (fascia con titolo grande tra due linee e conteggio, righe libere, niente contenitori), al posto dei contenitori di Oggi; componente `Sezione` |
-| 2026-10-17 | 0.50.0 | Riga V2 in tutte le liste: priorità a sinistra, icona del tipo nella riga grigia, checkbox quadrato stondato uguale per tutte le note all'estrema destra. Passi e checklist dei progetti si riordinano trascinando, senza frecce. L'interesse (Intrattenimento, Curiosità, Esperienze) è un pallino verde a sinistra con il numero 1-5, sempre più pieno con l'interesse e senza animazione (`interesse` in `Row`). La linea dell'ora sulla timeline si aggiorna anche sul telefono: `useMinuto` ricalcola ogni 15 s e al ritorno in primo piano (i timer in background su Android si fermano) |
-| 2026-10-17 | 0.51.0 | Piano di oggi: tempo reale = stima + margine (`pianifica(..., margine)`, `Blocco.margineMin`), il margine è la coda tratteggiata del segmento nella barra con legenda; tolta la sezione «Non entrano oggi»; scadenza fissa con lucchetto (classe `.hard.rigida`) invece del pallino; «scaduta» al posto di «oltre la scadenza» |
-| 2026-10-17 | 0.52.0 | Widget Android «Oggi» (proposta C, trasparente) in due versioni, MyTask · chiaro e MyTask · scuro: in cima un campo per scrivere una nota in Inbox (finestrella, senza aprire l'app), sotto la lista di oggi con orario, posizione e checkbox per spuntare. Nativo in `web/android/.../Widget*.java`; l'app scrive la lista (`web/src/lib/widget.ts`, `shared/widget.ts`) e applica note e spunte accodate dal widget appena viene aperta |
-| 2026-10-17 | 0.53.0 | Tempo libero flessibile: interruttore in Impostazioni › Tempo libero (Fasce fisse / Orari flessibili); in modalità flessibile ogni sera all'ora scelta una notifica chiede gli orari liberi del giorno dopo e prepara il calendario (`Disponibilita.flessibile`, `oraChiedi`, `fasceDelGiorno`, `richiesteOrari`, schermata `OrariGiorno`). Widget: orario sotto il titolo e pallino di priorità che batte come nell'app (ViewFlipper a quadri) |
-| 2026-10-17 | 0.53.1 | Oggi: tolto l'avviso «x attività non entrano nelle prossime due settimane»; linea divisoria tra la timeline del piano e la lista delle attività; tolta la legenda del tratteggio sotto la barra (il margine resta tratteggiato) |
-| 2026-10-18 | 0.53.2 | Widget: tolta la barra «Scrivi una nota…», più spazio alla lista e pulsante + tondo nell'angolo in basso a destra per la nota veloce |
-| 2026-10-18 | 0.53.3 | Widget: nota veloce nello stile dell'app (barra sopra la tastiera con campo tondo e pulsante ↑, chiara o scura come il widget) e pulsante + più grande (56 dp) |
-| 2026-10-18 | 0.54.0 | Nota veloce del widget: mentre si scrive compaiono le note con parole simili (stessa logica di `cercaSimili`, con radici delle parole), come nella cattura rapida dell'app. L'app invia al widget un archivio compatto (`archivioWidget`) insieme alla lista di oggi |
-| 2026-10-18 | 0.55.0 | Stati di una nota (da fare, in corso, fatta, archiviata): la casella nelle righe ha quattro stati (un tocco avanza, pressione lunga o tasto destro apre il menu), «in corso» è mezza casella gialla, «archiviata» tratteggiata; nella nota un selettore a segmenti sotto il titolo al posto dei pulsanti Archivia/Completato; la Cronologia mostra anche «In corso dal» (`inCorsoTs`) |
-| 2026-10-18 | 0.55.1 | Nota: il blocco priorità è collassabile (proposta A): chiuso di base con posizione e livello, un tocco sulla testata mostra barre e dati; ricorda l'ultima scelta (`mytask.prio.aperta`) |
-| 2026-10-18 | 0.55.2 | Nota: apertura e chiusura del blocco priorità animate (altezza e dissolvenza, 0,28 s); testi dei quattro stati centrati nei pulsanti del selettore |
-| 2026-10-18 | 0.55.3 | Nota: barra dell'importanza più stretta del 30% (da 220 a 154 px) |
-| 2026-10-18 | 0.55.4 | Nota: tolto il campo «Ora» dall'editor (le note che hanno già un'ora la mantengono e il piano continua a trattarle come impegni con orario) |
-| 2026-10-18 | 0.56.0 | Passi di progetto come righe normali (con maniglia, priorità, casella a stati) e più respiro nella cartella del progetto; l'ordine dei passi vale anche nelle liste e un passo non ha priorità più bassa dei successivi (`punteggioEffettivo`); targhetta con l'ora nella seconda barra di Oggi; archiviando o ripristinando un progetto si archiviano o ripristinano i suoi passi; una nota «in corso» resta dove era nel piano (`pianoData`, `pianoDa`); esperienze: luogo, «Senza data» al posto di «Da fare quando capita», interesse con barra verde; intrattenimento: descrizione cercata anche su Wikipedia e messa nelle note vuote (`descrittoIl`); Android: il tocco dal widget non toglie più l'app dai recenti |
-| 2026-10-18 | 0.57.0 | Opzione provvisoria e sperimentale (gialla) in Altro › «Pesi della priorità»: quattro cursori per il peso di urgenza, importanza, poco sforzo ed età nel punteggio, con ripristino ai valori di base e anteprima delle prime attività. I pesi valgono solo sul dispositivo (`mytask.pesi`) e cambiano subito liste, piano e widget |
-| 2026-10-18 | 0.57.1 | La posizione di priorità è la stessa in Oggi e nella scheda della nota (`classificaPriorita`, `posizionePriorita`, a parità vince la nota più vecchia); una nota «in corso» resta ferma nella timeline: se non ha un posto salvato (segnata prima) parte dall'ora in cui è passata in corso (`inCorsoTs`) |
-| 2026-10-18 | 0.58.0 | «Scadenza rigida» si chiama «scadenza fissa» (il campo resta `rigida`); la scadenza fissa è un parametro a parte della formula di priorità (peso 10%, prima moltiplicava l'urgenza per 1,3; pesi di base 36/28/8/8/20, poi corretti nella 0.58.1) e ha il suo cursore nei pesi sperimentali; Esperienze ordinabili per data (di base), luogo o interesse; barra dell'interesse (verde, come l'importanza) anche per curiosità e intrattenimento |
-| 2026-10-18 | 0.58.1 | Corretta la formula della 0.58.0: il peso della scadenza fissa abbassava il punteggio di tutte le note senza scadenza fissa e nessuna risultava rossa. Ora i quattro parametri di sempre (45/35/10/10) danno il punteggio di base e la scadenza fissa è un bonus a parte (peso di base 20%, pesi mostrati 36/28/8/8/20) |
-| 2026-10-18 | 0.58.2 | Esperienze: sotto il campo «Luogo» compaiono i luoghi già inseriti nell'app (`luoghiUsati`, dal più usato) come chip da toccare; si restringono mentre si scrive |
-| 2026-10-18 | 0.59.0 | Esperienze: nuovo ordine «Per te» che unisce interesse (40%), data più vicina (35%) e distanza dalla tua posizione (25%); la posizione resta sul telefono, i luoghi si cercano su OpenStreetMap e si ricordano (`shared/esperienze.ts`, `lib/posizione.ts`, `lib/luoghi.ts`); permesso di posizione nell'app |
-| 2026-10-18 | 0.59.1 | Tab di Attività, di Intrattenimento e del selettore delle esperienze tutte della stessa larghezza (`Seg uguali`); barra di ricerca (`Cerca`) in Attività, Intrattenimento e Curiosità: filtra mentre si scrive per titolo, note e campi di testo (stessa ricerca di `cercaVoci`), anche nei passi dei progetti |
-| 2026-10-18 | 0.60.0 | Note dell'Inbox senza tipo: la cattura (app e widget) crea una nota «Non assegnata» (nuovo tipo `nota`) invece di una attività; il tipo lo sceglie l'utente quando la smista. Resta in Inbox finché non ne ha uno; le note già in Inbox mai toccate diventano «non assegnate» (`inboxNonAssegnata`) |
-| 2026-10-18 | 0.61.0 | IA scelta dall'utente: in Altro › Intelligenza artificiale si inseriscono le chiavi di Gemini e Groq (restano sul dispositivo), c'è una chat con Gemini, Groq o entrambe e l'autocompilazione della tipologia (mood ed energia per i video) delle opere di intrattenimento; chip delle piattaforme già inserite; curiosità possono restare senza tempo; alla chiusura non si chiede più il tempo impiegato: si misura da «in corso» a «fatta» contando solo il tempo libero segnato |
-| 2026-10-18 | 0.62.0 | Tolta la Revisione (schermata, voce nel menu, scheda in Oggi, contatore, progetti «fermi» e il campo `daRivedere`): le note scadute o vecchie restano nelle liste e nel piano; sul sito la tendina «Sezione» di film, serie e simili si apre (le due tendine della scheda si chiudevano a vicenda); titolo della scheda col margine giusto nella finestra del sito; mockup del campo rapido per le nuove note sul sito |
-| 2026-10-18 | 0.62.1 | Pulizia del codice e documentazione riscritta sullo stato attuale: tolti l'endpoint IA del server (`/api/ai/capture`, `GEMINI_API_KEY`), la cattura interpretata in locale (`shared/capture.ts`; `chiaveTitolo` è in `shared/testo.ts`), codice, regole CSS e risorse Android inutilizzati; commenti dei file riscritti sul funzionamento attuale. «Riapri» in Completato azzera anche l'ora di completamento. Nessun altro cambio di comportamento |
-| 2026-10-18 | 0.63.0 | Tendina del tipo non più scorrevole (mostra tutte le voci); tolta la ricerca dalle singole schede sul sito (resta quella generale); pulsante Tempo libero in cima a Oggi sul telefono; sul sito il pulsante «Nuova nota» diventa un campo con contorno sempre visibile, più marcato mentre si scrive (Invio salva in Inbox, N porta il cursore); nuovo tipo e sotto-scheda «Game design» in Attività; interruttore «Attiva» per mettere una routine in Parcheggiate; ripristinate le tinte dei tipi (`--c1…--c5s`) tolte per errore dalla pulizia della 0.62.1 |
-| 2026-10-18 | 0.64.0 | Tolta la «Pausa dopo ogni attività» (parametro `pausaMin`, impostazione in Tempo libero e relativo spazio nel piano; restano le pause curiosità); Game design con tempo stimato e difficoltà e una priorità calcolata (interesse 50%, tempo 30%, difficoltà 20%), lista ordinata per priorità |
-| 2026-10-18 | 0.64.1 | Una nota «in corso» che non entra nella fascia libera in cui è iniziata prosegue nelle fasce libere successive; il margine d'errore si vede solo sull'ultimo pezzo, quando tutto il tempo di base è entrato |
-| 2026-10-18 | 0.65.0 | Nuovo tracciamento del tempo «Sto lavorando»: Oggi diventa una lista semplice (pulsante Sto lavorando o cronometro, routine, prime attività) con menu «Lavora su questo / Non ora / Apri»; un solo cronometro che passa da solo al task successivo quando si completa quello in corso, con pausa, controllo periodico «Stai ancora lavorando?» (anche notifica su Android) e sincronizzazione tra telefono e sito; il widget Android ha il pulsante Sto lavorando e il cronometro nativo, con azioni accodate e riapplicate dall'app. Tolti da Oggi il piano a orari, la scelta del giorno e il mese; il pulsante rapido del tempo libero è stato tolto e la voce Tempo libero è gialla «provvisorio» (telefono e sito) |
-| 2026-10-19 | 0.65.1 | Il cronometro «Sto lavorando» ha lo stile delle schede dell'app (anche nel widget) e mostra tempo lavorato, totale previsto e una barra; i task già avviati mostrano il tempo lavorato sul previsto nelle righe di Oggi e nella Cronologia della nota; il pulsante non dice più «Parte dal primo task» (la prima riga ha un contorno tratteggiato); il salvataggio della scheda non perde più il tempo lavorato |
-| 2026-10-19 | 0.65.2 | Intrattenimento: i filtri per piattaforma sono a scelta multipla (più piattaforme insieme valgono «una o l'altra», quindi si escludono le altre; «Tutte» azzera) e c'è il filtro «Senza piattaforma» per le opere che non ne hanno (`ChipsMulti`, `collezione(…, piattaforme[])`, `SENZA_PIATTAFORMA` in `shared/views.ts`, con test) |
-| 2026-10-19 | 0.65.3 | Tempo stimato con tre rotelle (giorni, ore, minuti a passi di 5) al posto dei pulsanti più/meno, con il margine d'errore e l'intervallo che ne deriva; oltre un giorno compare un avviso giallo che lampeggia piano, con «Mostra esempio» (un lavoro diviso in task piccoli, solo da leggere) e il collegamento «Passa a progetto»; nella scheda resta una riga discreta con lo stesso collegamento (`CampoTempo`, `Rotella`) |
-| 2026-10-19 | 0.65.4 | La nota in lavorazione non cambia più stile (tolti sfondo evidenziato, contorno tratteggiato della prima riga e timer a destra): sotto la riga si apre, con un'animazione, la barra con il timer che scorre a sinistra, il previsto a destra e il filo sottile a tutta larghezza fino al pallino; verde, giallo in pausa, arancione oltre il previsto (`Row` con `sotto`/`aperto`, `sottoRiga` in `Oggi`); l'importanza si imposta a doppio livello: cinque gradi e, sotto, lo slider che rifinisce dentro il grado (`ImportanzaDoppia`) |
-| 2026-10-19 | 0.65.5 | Widget: il task «in corso» ha la casella mezza gialla (prima non si vedeva, la riga restava come da fare) e non cambia più sfondo; la testata di una cartella progetto mostra, accanto a «fatti / totale», la stima del progetto calcolata dai suoi passi ancora da fare (`stimaProgetto`) |
-| 2026-10-19 | 0.66.0 | Sito: l'**Inbox** è una voce principale della barra laterale, sopra le cinque sezioni; la scheda «Oggi» si chiama **«Priorità»** e ha, nell'ordine, «Sto lavorando», le routine, il gruppo **«Attività»** (le più prioritarie) e poi il gruppo **«Curiosità»** con le cinque più interessanti (`curiositaDaSmaltire`, `MAX_CURIOSITA_OGGI`), in gruppi separati e senza mescolare le curiosità nella classifica numerata; **tolte le icone** dalle voci principali (barra laterale e schede in basso). **Tolto del tutto il tempo libero**: schermate «Tempo libero» e «Quando sei libero?», notifica serale, impostazione sincronizzata `tempoLibero`, motore del piano a orari (`shared/piano.ts`) e relativi test, posto nel piano delle note «in corso» (campi `pianoData`, `pianoDa`) e misura della durata dal tempo libero (resta solo il cronometro «Sto lavorando»); le impostazioni sincronizzate restano per la sessione di lavoro. Dati vecchi già salvati (chiave `tempoLibero` sul server e in `localStorage`, campi `pianoData`/`pianoDa` nelle voci) restano inerti. Inoltre: l'Inbox è separata dalle sezioni da una linea; la testata di un progetto mostra «stima del tempo · fatti / totale» (prima era invertito) e la barra è a **tacchette**, una per attività figlia (anche nella checklist del progetto e nel pannello di avanzamento, dove si accendono una dopo l'altra); nelle righe dei passi riordinabili la maniglia e la casella stanno staccate dal pallino e dal bordo e lo sfondo non cambia colore; nella riga «Tutte le attività» compare accanto al conteggio il tempo stimato totale in giorni e ore; nelle righe dei passi di un progetto si vede la stima del tempo; il tempo stimato non si scrive più a mano (solo rotelle), l'avviso «più di un giorno» scatta solo oltre le 24 ore (non a 24 ore esatte) e sul sito le rotelle sono più alte; Account senza «Tutto sincronizzato», con il riepilogo delle voci (aperte / completate / archiviate, per tipo, possibili doppioni) e **senza esportazione e importazione JSON** (tolti anche `GET /api/export` e `shared/validate.ts`) |
-| 2026-10-19 | 0.66.1 | Schede in basso del telefono: tornano le **icone** (proposta A del mockup 48: icona con pillola dietro quella attiva e nome sotto, «Intrattenimento» abbreviato in «Intratten.»); il sito e la barra laterale restano senza icone |
-| 2026-10-19 | 0.66.2 | Scheda della nota: nei progetti tolti il campo «Tempo stimato» (dipende dai passi) e il blocco «Checklist» (i passi stanno sotto la barra dell'importanza, con «Passi · X su Y»); un'attività collegata a un progetto non chiede più l'importanza (vale quella del progetto: `withInheritance` usa sempre la sua, e scegliendo il progetto il valore proprio si toglie); il progetto di un'attività si sceglie con la tendina dell'app (`Scelta`, scorrevole, nomi lunghi accorciati) invece del select del browser, che sul sito aveva testo bianco su sfondo bianco; le opzioni di tutti i select hanno ora sfondo e colore del tema |
-| 2026-10-19 | 0.66.3 | Pausa: tolto il quadrato arancione (icone SVG nell'app, glifi di testo nel widget); slider dell'importanza più fluido (passi di 0,01, salvataggio al rilascio) |
-| 2026-10-19 | 0.66.4 | **Nuovo margine delle stime**: con segno, parte da +15% e dopo ogni attività si sposta del 35% della differenza tra reale e stimato (stime corte → sale, rosso; stime abbondanti → scende anche sotto zero, verde), mostrato in rosso/verde nell'animazione di completamento, nelle righe, nella scheda e nel selettore del tempo (`margineDopo`, `tempoAtteso`, `Margine`); sito: tolto il contatore da Priorità, aggiunto il totale a Intrattenimento, le vecchie note «Persona» non si contano più in Account |
-| 2026-10-19 | 0.66.5 | Le note di tipo «Persona» rimaste dalla vecchia importazione vengono eliminate (cancellazione logica all'avvio, `eliminaPersone` in `shared/migrazioni.ts`; arriva anche al server e agli altri dispositivi, il NAS tiene la copia di sicurezza giornaliera) |
-| 2026-10-19 | 0.66.9 | **Classifica di priorità unica**: la posizione (il numero nel pallino) si calcola sempre su tutte le note e i progetti insieme (`elencoPriorita`) ed è la stessa in Priorità, Attività, nella lista dei passi del progetto, nella scheda e nel widget (prima ogni schermata contava solo le proprie voci); i passi dei progetti contano uno per uno e un progetto ha la posizione del suo passo più avanti; il margine delle stime non compare più sotto le singole note; in Priorità un **blocco sotto il timer** mostra solo la **correzione alle tue stime** (il margine, che ora **parte da 0%**: verde se stimi più del necessario, rosso se stimi troppo poco) e le fasce «Attività» e «Curiosità» mostrano, al posto del conteggio (sempre 5), il tempo necessario a finire le voci elencate e, accanto, il valore corretto col margine («2 h → 1 h 29 min»; a 0% solo il totale), con «N senza stima»; la pagina Priorità mostra le 5 note con la posizione migliore in assoluto (anche con scadenza futura) invece delle sole note di oggi o senza data; il tocco su una riga di Priorità apre sempre la nota (tolto il menu «Lavora su questo» / «Non ora») |
-| 2026-10-20 | 0.67.0 | **Installer per computer** (Windows, `desktop/`, Electron + NSIS) costruito da GitHub Actions e scaricabile da Altro › Account; tolta la riga «Calendario · non collegato» da Altro; tolto il numero delle attività dalla barra «Tutte le attività» (resta il tempo stimato) |
-| 2026-10-20 | 0.67.1 | **Pesi della priorità sincronizzati** tra telefono, sito e app per computer (chiave `pesi` delle impostazioni di `/api/sync`, vince la modifica più recente, «Ripristina» vale per tutti; prima erano solo sul dispositivo e le priorità potevano differire). Tema chiaro di base (chi ha già scelto un tema lo conserva); app per computer: nella schermata dell'indirizzo del server `https://` è un menu come nel login del telefono |
-| 2026-10-20 | 0.68.0 | **Regole della priorità al posto dei 100 punti** (`RegolePriorita`, Altro › Regole della priorità, sincronizzate): colore (rosso/ambra/grigio) e ordine da importanza, scadenza e posizione, prima tutti i rossi; sei barre e selettore dell'ordine; battito legato al colore (rosse tutte pulsanti, +10%, cala del 2% a posto); scheda «Nessuna nota in corso» al tocco di «Inizia»; note «in corso» in coda a Priorità; blocchi fissi con filo e ombra in Priorità, Attività, Intrattenimento e Curiosità; avviso «Nuova versione» con pulsante Aggiorna e installer `MyTask-v<versione>.exe` con riga in Account; icona cartella dei progetti più chiara |
-| 2026-10-20 | 0.68.1 | **Nuova icona dell'app** (mockup 33, variante 5): fondo verde sfumato, onde bianche e pallino bianco con spunta verde, dentro la zona sicura dell'icona adattiva di Android (non più tagliata), colori sempre uguali e senza livello monocromatico; aggiornati `icon.svg` del sito e `icon.png` dell'app per computer |
-| 2026-10-20 | 0.68.2 | **Sito e computer:** nella pagina Priorità del sito la parte fissa (Inizia, ricerca) sta nella colonna centrata invece di allargarsi a tutto lo schermo e senza ombra sotto la riga; nelle altre schede l'ombra sotto la riga è più marcata. Icone dedicate: `favicon.svg` (linguetta del browser, senza onde, pallino e spunta grandi), logo della barra laterale uguale all'icona dell'app, `desktop/build/icon.svg` e `icon.png` per il computer (un'onda tenue, pallino grande). |
-| 2026-10-20 | 0.68.3 | **«Inizia» parte dalla nota «in corso»** (se ce n'è più di una, l'ultima segnata; `notaInCorso` in `shared/sessione.ts`) e non più dalla prima della lista; se nessuna è in corso parte dalla prima e la segna «in corso»; mockup 51 del timer vuoto senza nota in corso, con la nota in corso sotto il timer e con la riga che ha già del tempo trascorso (la regola «una sola nota in corso» è ancora da implementare) |
-| 2026-10-20 | 0.68.4 | **Blocco del cronometro nuovo in Priorità** (mockup 57-58): stato in alto a sinistra, «Nessuna nota in corso» pulito, nota in corso con barra sempre visibile e timer grande accanto al tasto mentre corre, pausa che lascia la barra; **una sola nota «in corso»** (le altre tornano da fare, il cronometro segue la nuova nota; `altreInCorso`, `lasciaInCorsoSolo`, `seguiNotaInCorso`); il **tempo già lavorato** compare accanto alla casella delle altre note (testo); tolta la barra sotto le righe, l'invito «Inizia» e «Ho finito di lavorare» dalla scheda; il widget avvia il cronometro dalla nota «in corso» (campo `c`). Vale anche per sito e app per computer, che mostrano il sito del server |
-| 2026-10-20 | 0.68.5 | Documentazione: cosa fare se il debug wireless non si collega (cavo USB o APK copiato sul telefono); nessun cambiamento al codice |
-| 2026-10-20 | 0.69.0 | **Widget con il blocco del cronometro semplificato** (mockup 59-60): senza nota in corso solo «Nessuna nota in corso»; con una nota «In corso», timer grande, tasti ▶/⏸ e ■ e barra senza scritte, al posto di «Inizia» e «Fine»; sotto la lista scorrevole con tutte le attività e tutte e cinque le curiosità (sezioni con intestazione e tempo necessario), stima sotto il titolo e tempo già lavorato accanto alla casella. Il blocco dell'app e del sito resta quello di prima. Un tocco sulla casella di una nota apre subito il foglio degli stati (niente cambio di stato automatico); il blocco del cronometro ha sempre la stessa altezza, con o senza nota in corso, nel widget, nell'app, nel sito e sul computer; nel widget le curiosità hanno il pallino dell'interesse. **Notifica periodica del timer** sul telefono (Altro › Notifica del timer: attiva e ogni 1-30 minuti, predefinito 5): una notifica sonora mentre il cronometro scorre |
-| 2026-10-20 | 0.70.0 | **Priorità di nuovo con una formula** : punteggio 0-100 = somma pesata di **data di scadenza, importanza e tempo stimato** (di base 50/40/10) con i cursori in Altro › **Bilanciatore della priorità**; colore (da 60 rosso, da 35 ambra) e battito del pallino nascono dal punteggio, l'ordine segue il punteggio; tolti la **scadenza fissa** (campo, lucchetto, casella nella scheda) e le soglie per posizione; il blocco della priorità nella scheda mostra le tre componenti e il punteggio |
-| 2026-10-21 | 0.71.0 | **Stato «In pausa»:** nuovo stato per le note già avviate e messe da parte; quando un'altra nota passa «in corso» la precedente passa da sola «in pausa» (prima tornava «da fare»). Nuovo stile delle righe: «in corso» ha il pallino verde che pulsa nella casella, «in pausa» la casella gialla con due lineette; entrambe mostrano sotto la riga tempo lavorato e barra (verde, gialla in pausa, rossa oltre la stima), senza targhetta «ferma da». Mockup in docs/mockup-pausa.html. |
-| 2026-10-21 | 0.71.1 | **Widget:** la casella apre l'app invece di cambiare stato; le note «in corso» hanno il pallino verde e quelle «in pausa» la casella gialla con le lineette (nuovo campo z nelle righe del widget, con test). |
-| 2026-10-21 | 0.72.0 | **Nuova icona dell'app, stile «Casella»:** quadrato verde piatto con la casella bianca e la spunta verde (grande con contorno tenue, semplificata per le scale piccole); aggiornati sito (`icon.svg`, `favicon.svg`), icona adattiva di Android e app per computer (`icon.svg`, `icon.png`). |
-| 2026-10-21 | 0.73.0 | **Riga con timer, stile D4:** l'icona del tipo passa a sinistra del titolo in tutte le righe; per le note «in corso» e «in pausa» sotto il nome compaiono una barra fissa e «tempo / stima» (niente più riga a tutta larghezza né etichetta «In corso / In pausa»); la scadenza resta a destra. Mockup delle varianti in `docs/mockup-riga-timer.html` e proposte per le icone degli stati in `docs/mockup-stati.html`. |
-| 2026-10-21 | 0.74.0 | **Nuove caselle di stato (N2, «dentro tondo»):** da fare con cerchio tratteggiato, in corso con pallino verde che pulsa meno, in pausa con solo il pallino giallo, fatta piena con anello bianco e senza spunta, archiviata con cerchio tratteggiato; aggiornate anche le caselle del widget. Insieme alle modifiche 0.72.0 (icona «Casella») e 0.73.0 (riga con timer D4). |
-| 2026-10-21 | 0.75.0 | **Notifica periodica del timer anche su sito e app per computer:** stessa impostazione «Notifica del timer» (ora visibile ovunque, ogni 1-30 minuti), notifica del browser con la nota e il tempo trascorso mentre il cronometro scorre, pulsante per concedere il permesso. |
-| 2026-10-22 | 0.76.0 | Icone di stato sopra ogni segmento del selettore «Stato» nella scheda della nota; segnare una nota «in corso» avvia anche il timer; completando (o archiviando) la nota attiva il timer si chiude e nessuna nota successiva diventa «in corso» da sola |
-| 2026-10-22 | 0.77.0 | **Tolti tutti i collegamenti all'IA** (per ora): eliminati `shared/ia.ts`, `web/src/lib/ia.ts`, le schermate IA e Chat, la voce «Intelligenza artificiale» in Altro e gli stili; l'arricchimento da Wikidata e Open Library resta |
-| 2026-10-22 | 0.78.0 | **Nuovo calcolo del margine d'errore:** media pesata degli scostamenti di tutte le note completate con peso che si dimezza ogni 21 giorni (prima: passo del 35% a ogni nota); test aggiornati |
-| 2026-10-22 | 0.79.0 | **Nuova animazione del margine d'errore** nel foglio di completamento (barra del tempo in più + linea delle ultime settimane, variante H1 del mockup); `storicoMargine` in `shared/stima.ts` con test |
-| 2026-10-22 | 0.80.0 | **Nota «in corso» a tutto schermo** (stile C, testi × 1,2 per il Nothing Phone 4a): niente più blocco fisso del cronometro né «Correzione alle tue stime» in Priorità (solo l'elenco); titolo che sparisce dopo 5 secondi e riappare al tocco; schermo sempre acceso (plugin `Schermo` su Android, Wake Lock sul web); uscita solo con Pausa o Fatta; schermo verde, poi il foglio del margine di stima e ritorno all'elenco |
-| 2026-10-22 | 0.81.0 | **Widget senza barra in alto** (tolto il blocco del cronometro) e **un tocco su qualsiasi parte apre la pagina Priorità** dell'app (azione `priorita` in coda, gestita da `widget.ts` e `App.tsx`); il + resta la nota veloce |
-| 2026-10-22 | 0.82.0 | **Priorità:** torna la targhetta del margine di stima (tolta solo la nota in corso); **schermata «in corso»:** dopo 5 secondi restano solo stato, timer, barra e pulsanti, **Pausa** con animazione di uscita; dopo **Fatta** il foglio del margine di stima compare sempre per le attività (anche senza stima o con tempo troppo breve) |
-| 2026-10-22 | 0.83.0 | **Schermata «in corso»:** dopo 5 secondi restano solo il timer (ingrandito, al centro dello schermo) e la barra del tempo sotto; il tocco che fa riapparire non preme i pulsanti. **Foglio del margine** al centro dello schermo (la barra «Annulla» non copre i dati), senza le barre Stimato/Reale e con le **barre delle ultime note** al posto della linea delle settimane (`ultimeNote`) |
-| 2026-10-23 | 0.84.0 | **Casella di stato:** un tocco fa avanzare lo stato (da fare o in pausa → in corso, a tutto schermo; in corso → fatta; fatta o archiviata → da fare), la pressione lunga apre il foglio con tutti gli stati (prima il tocco apriva il foglio) |
-| 2026-10-23 | 0.85.0 | **Schermo sempre acceso più robusto** con la nota «in corso»: flag della finestra e della WebView insieme, Wake Lock del browser, richiesta ripetuta ogni 20 secondi e riapplicata al ritorno in primo piano, con traccia in logcat |
-| 2026-10-23 | 0.86.0 | **Priorità:** al massimo cinque attività (niente scadute o «in pausa» oltre la quinta) e senza la stima del tempo totale nelle intestazioni (anche nel widget); **cattura rapida e widget:** nuovo pulsante «Salva e apri» che salva la nota e apre subito la sua scheda; **curiosità:** nuova formula di priorità (55% tempo stimato, 45% interesse) con classifica propria e pallino numerato, colorato e pulsante come quello delle attività, in Priorità, nella scheda Curiosità e nel widget (6.17) |
-| 2026-10-23 | 0.87.0 | **Colore del margine di stima:** non più rosso se positivo e verde se negativo ma in base alla distanza da zero, uguale nei due versi (verde fino a ±15%, ambra fino a ±30%, rosso oltre; `livelloMargine`), in targhetta, selettore del tempo, scheda e foglio dopo «Fatta» (numero, coda della barra, barre delle ultime note); barra del tempo unificata: stima sempre scritta a sinistra, «+N min» / «−N min» nella coda, che con la sovrastima arriva fino alla riga (mockup `docs/mockup-colori-margine-3.html`) |
-| 2026-10-23 | 0.88.0 | **Storico del margine di stima:** toccando la targhetta «Correzione alle tue stime» in Priorità si apre una pagina con il margine attuale, come sono andate le note (giuste, medie, sbagliate), un intervallo (ultime 10, 30 o tutte), il grafico a barre dello scostamento di ogni nota (più chiara = più vecchia) e l'elenco delle note con stimato → reale, scostamento colorato, data e peso nel calcolo (`StoricoMargine`, `storicoNote`, `pesoNota`) |
-| 2026-10-23 | 0.89.0 | **Curiosità:** il pallino numerato è verde e fermo (niente battito né colori del livello), nell'app e nel widget; la scheda Curiosità mostra anche il tempo stimato sulla riga |
-| 2026-10-23 | 0.90.0 | **Schermata «in corso» dopo 5 secondi:** timer grigio con spessore pieno, barra larga come il timer e alta 18 px (la schermata completa resta identica), barre di sistema nascoste in modalità immersiva su Android (`schermoImmersivo`, `SchermoPlugin.immersivo`) |
-| 2026-10-24 | 0.91.0 | **Nuovo calcolo del margine (peso per durata):** il peso di ogni nota è recenza × radice della stima, quindi un errore su una nota lunga conta più di uno uguale in percentuale su una breve; **giudizio per nota** (`livelloNota`) con soglie in minuti (fino a 10 minuti di differenza mai «sbagliata», sotto 5 «buona») nello storico e nelle barre del foglio, che mostrano anche i minuti di differenza |
-| 2026-10-24 | 0.92.0 | **Priorità solo note:** un progetto senza passi non compare più nell'elenco di Priorità e nel widget (i progetti sono contenitori: compare solo il prossimo passo) |
-| 2026-10-24 | 0.93.0 | **Passi dei progetti = note vere:** «Aggiungi un passo» crea una nota attività con il progetto come padre (cliccabile, con priorità e stato) invece di una riga di checklist non cliccabile; le righe di checklist già presenti nei progetti vengono convertite in passi veri all'avvio e a ogni sincronizzazione (`checklistInPassi`) |
-| 2026-10-30 | 0.94.0 | **Date a scadenza e date fisse:** ogni data ha un tipo («Entro il giorno» / «Dal giorno»); la data fissa pesa 0 oltre 7 giorni e 100 da quel giorno; notifica quotidiana fino a quando la nota non è spuntata (a scadenza da N giorni prima, con la data fissa dal giorno stesso); gruppo Promemoria solo con una data, «Ripeti finché non spunto» acceso di base; bandierina e lucchetto nelle liste. **Margine:** conta anche per le curiosità completate con stima e tempo misurato. Mockup: `docs/mockup-nota-date.html`, `docs/mockup-promemoria-telefono.html` |
-| 2026-10-31 | 0.95.0 | **In arrivo:** le attività con data fissa ancora futura escono dalla classifica e compaiono, entro 7 giorni, in una sezione «In arrivo» sotto le cinque attività (cerchio vuoto, lucchetto, data). **Ripeti finché non spunto:** una notifica al giorno dopo la data, senza scelta delle ore, acceso di base. **Progetti:** gruppo tutto in grigio (testata più scura, passi più chiari, linee sottili, tacche e testi grigi, «completato» a 4/4); mockup `docs/mockup-in-arrivo.html`, `docs/mockup-progetti-righe-4.html` |
-| 2026-11-07 | 0.96.0 | **Nuovo calcolo del margine:** si aggiorna nota dopo nota; più la stima è vicina a zero, più la nota ha forza per riportare il margine a zero (`passoNota`, `precisione`), una stima molto sbagliata lo sposta poco: +80% e poi 0% → circa +24%, +80% e poi −80% → resta circa +56%. Dopo un lungo intervallo il margine precedente vale meno (emivita 21 giorni). Nello storico la barretta è la forza della nota nel margine |
-| 2026-11-10 | 0.97.0 | **Icona delle note nelle righe:** il testo della nota non si legge più nelle righe (tolto da Curiosità, Priorità, Intrattenimento e Inbox); se la voce ha del testo compare solo un pallino grigio con l'icona delle righe di testo, a destra sopra la data (mockup `24-icona-note-pallino.html`) |
-| 2026-11-12 | 0.98.0 | **Tema con un tocco:** il pulsante tondo in cima alle schede passa dal tema chiaro a quello scuro e viceversa (luna / sole); il colore si cambia solo in Altro › Aspetto |
-| 2026-11-17 | 0.99.0 | **Etichetta di priorità:** al posto del pallino un'etichetta con la punta a destra (bordo sottile, fondo tenue, ferma, niente battito) con la palette «semaforo» (grigio azzurro, oro, rosso; chiaro e scuro); cartelle dei progetti con un bordo sottile; pulsante «Mostra N già avviate» sotto la quinta attività in Priorità; app per computer che si apre stretta (420 × 860) |
-| 2026-11-17 | 0.100.0 | **Rifinitura grafica:** etichetta di priorità 30 × 30 px con numero a 15,5 px, anche nella scheda della nota e nel widget (senza battito); tutti i contorni a 1 px come le cartelle dei progetti (etichetta, pallino delle curiosità, blocco priorità, pillola della scheda attiva, icona delle note, barra di ricerca e di scelta, pulsanti tondi); intestazione e barra in alto bianche con altezza fissa, senza il giorno in Priorità; barra di stato del telefono bianca; pulsante «+» più grande (71 px) e centrato, anche nel widget; scheda attiva della barra in basso con pillola attorno a icona e nome; note che crescono da sole; testo scuro #404040. |
-| 2026-11-17 | 0.101.0 | **GitHub senza APK:** il workflow fa solo test, immagine Docker e installer Windows (che ora crea lui la release); l'APK si costruisce sempre in locale con codice versione `900000 + x*10000 + y*100 + z` (0.101.0 = 910100). Aggiornati CLAUDE.md, documentazione e README. |
-| 2026-11-17 | 0.102.0 | **Stati senza colore:** casella da avviare vuota; avviata (in corso o in pausa) con bordo e pallino neri e un'onda che si espande (anello 2 px, centrato); completata nera con il pallino bianco; barra del tempo stile D (65 px, 8 px di altezza, grigio chiaro sul beige della pagina, scura oltre la stima, 30% più corta di prima); la priorità resta colorata. Curiosità: nuova scala dell'interesse (grigio 1-2, verde medio 3, verde scuro 4-5, come l'etichetta delle attività). Barra delle tab di Attività con bordo 1 px e angoli 12 come la ricerca, tre pulsanti uguali, barra «Indietro» bianca nella pagina nota; tolto Game design dai tipi e dalle sotto-schede; testo nero #404040; widget allineato. |
-| 2026-11-17 | 0.103.0 | **Curiosità in pillola «?» (proposta F1):** la curiosità in classifica ha una pillola 44 × 30 px con il «?» a sinistra e la posizione a destra, nella scala dell'interesse (grigio 1-2, verde medio 3, verde scuro 4-5); l'etichetta delle attività è larga 44 px come la pillola, in app e nel widget (nel widget il «?» e il numero sono centrati insieme). |
-| 2026-11-17 | 0.104.0 | **Punto esclamativo sulle attività:** l'etichetta di priorità (44 px) ha un «!» tenue davanti al numero, come il «?» delle curiosità; «!» o «?» e numero sono un'unica scritta centrata (distanza uguale con una o due cifre), in app e nel widget. |
-| 2026-11-18 | 0.105.0 | **Targhetta di posizione in due pezzi:** il «!» (attività) e il «?» (curiosità) non stanno più dentro la stessa targhetta del numero ma in un pezzo a sé a sinistra (22 px, colore al 45%), separato da 3 px dal numero (fondo al 22%, con la punta nelle attività, a pillola nelle curiosità); grigio nel livello basso; ferma. Mockup in `docs/mockup-priorita-simboli*.html` |
-| 2026-11-18 | 0.106.0 | **Targhetta in due pezzi anche nel widget:** simbolo («!» o «?», colore al 45%) e numero (fondo al 22%, punta o pillola) separati da 3 dp, come nell'app; nuovi sfondi `sim_*` e `num_*` al posto di `tag_*` e `rank_int_*` |
-| 2026-11-18 | 0.107.0 | **Targhetta più compatta e fix grafici:** simbolo «!» / «?» largo 14 px con fessura di 2 px (targhetta di 50 px invece di 59) e glifo grande come il numero, nell'app e nel widget; nel widget i due pezzi non si allineano più sulla linea di base del testo (`baselineAligned=false`); l'onda della casella «in corso» è l'ombra animata del pallino, quindi sempre concentrica. Mockup in `docs/mockup-priorita-simboli-3.html` |
-| 2026-11-18 | 0.108.0 | **Targhetta stile D e note nella nota in corso:** targhetta di posizione con i due pezzi attaccati e una linea di mezzo da 1 px (nel colore del livello); a sinistra il simbolo («!» o «?») con la tinta del livello, a destra il numero su fondo grigio neutro, sempre color inchiostro, con il contorno nel colore del livello (app e widget; larghezza totale 48 px); numero centrato verso il corpo. Nella schermata «in corso» a tutto schermo, se la nota ha del testo, compare sotto la riga del tipo il pulsante «Note» che apre il testo (scorre se è lungo) senza mettere in pausa; con solo timer e barra sparisce come il resto. |
-| 2026-11-18 | 0.109.0 | **Note sempre aperte nella nota in corso:** tolto il pulsante «Note» della 0.108.0; il testo della nota è sempre visibile sotto il blocco del timer e, se è lungo, scorre la parte centrale della schermata (Pausa e Fatta restano in basso). |
-| 2026-11-19 | 0.110.0 | **Stile «Vetro»:** secondo stile grafico scelto in Altro › Aspetto (Classico / Vetro) con otto palette scure e chiare; pannelli di vetro con testate a fascia, scala del testo e spaziature del mockup; tre colori di significato (positivo, avvertenza gialla uguale in ogni palette, negativo) usati per priorità e interesse. File `web/src/stile-vetro.css`; il classico resta quello di sempre. |
-| 2026-11-19 | 0.111.0 | **Widget con lo stile Vetro e nuovo ordine delle palette:** il widget segue lo stile e la palette scelti nell'app (sfondo, testi, targhetta di posizione e pulsante «+» con i colori della palette, scuro e chiaro); palette ordinate Grafite, Ghiaccio, Turchese, Smeraldo, Salvia, Lime, Ambra, Arancio. |
-| 2026-11-19 | 0.112.0 | **Targhetta di posizione semplificata:** tolti il «!» e il «?» e i due pezzi; l'attività torna a una freccetta 32 × 30 px e la curiosità a un pallino 30 × 30 px, con fondo appena colorato (16%) e numero nel colore della priorità (o dell'interesse), in app, in entrambi gli stili, e nel widget (anche con lo stile Vetro). |
-| 2026-11-20 | 0.113.0 | **Coerenza dello stile classico e schede in riga:** barra delle schede in basso con icona e nome affiancati (46 px invece di 62; «+» e avvisi più in basso; «Intratt.»); testi portati sulla scala 11/12/13/14/15/16/18 (+ 20/26/34), angoli su 16 (schede), 26 (fogli e finestre), 12, 14 e 999 (pillole), niente bianco fisso sopra i colori dei livelli, colori dell'interesse nei token (`--i3`, `--i4`), velo e ombre uniformi. Nuova «scheda stile» dello stile classico in `docs/scheda-stile-base.html` (parallela a quella Vetro, colonne affiancate) |
-| 2026-11-20 | 0.114.0 | **Stile Vetro allineato alla scheda aggiornata:** testate «fix», targhetta di posizione a due pezzi con «!» e «?» (solo in Vetro, anche nel widget), casella fatta d'accento con il segno, chiaro piatto, tempi e focus della scheda, targhetta del margine come pannellino con tinta, contatore e gradi nelle misure della scheda (`stile-vetro.css`, `StileVetro.java`, layout del widget) |
-| 2026-11-20 | 0.115.0 | **Stile «Morbido» come stile base:** note e riquadri come schede appena più chiare dello sfondo con ombra marcata, titolo a sinistra e a destra freccia di priorità (punta verso il titolo) e casella da 28 px, barra del timer sottile senza colore, cartelle con testata grigia piccola, pulsanti in alto e scheda attiva con lo stesso grigio, barra delle schede con ombra e icona sopra il nome, sezioni come titoletti; widget allineato; nuova scheda stile `docs/scheda-stile-morbido.html`; nel selettore lo stile «Classico» si chiama «Morbido» |
-| 2026-11-20 | 0.116.0 | **Terzo stile «Base»:** Aspetto › Stile ora ha Morbido, Vetro e Base; Base è lo stile di prima del Morbido (righe con filetti, sezioni a fascia, schede in basso con icona sopra il nome); il valore salvato `classico` diventa `morbido`; il colore d'accento si sceglie con Morbido e Base; le regole del Morbido valgono solo con `data-stile=morbido` |
-| 2026-11-20 | 0.117.0 | **Stile Flat (ex «Base») con le righe a altezza fissa:** il terzo stile si chiama Flat; righe di nota senza casella di stato né icona di tipologia, con pallino delle note (1 px) e scadenza sotto il titolo, tempo corrente (senza secondi) in risalto, stima sottile e barra verticale a destra (stesso colore per contorno e riempimento, nero/bianco secondo il tema); «prossimo passo» tolto; un solo rosso; cartelle dei progetti semplificate (testata con solo il titolo in Priorità, linea e tacche più chiare); schede in alto piatte; widget in stile Flat (righe a altezza fissa con targhetta, note, scadenza, tempo e barra); scheda di stile aggiornata (`docs/scheda-stile-flat.html`). |
-| 2026-11-21 | 0.118.0 | **Flat: palette, angoli, tempo con riempimento:** quattro palette Flat (grafite predefinita, menta, panna, ghiaccio) con accento proprio; due soli angoli (8 e 14 px); pulsante nuova nota pieno con contorno chiaro; testata dei progetti più scura con percentuale, nome e stima in fondo; niente barra dello stato nei progetti; elenco dei passi sistemato; targhetta «Priorità» piena; tempi senza tetto («24 h», «2 g 4»); la barra del tempo è un riempimento dentro la targhetta del tempo trascorso (app e widget); margine delle stime con una sola scritta; widget sempre Flat grafite. |
-| 2026-11-21 | 0.119.0 | **Flat ovunque, anche sul computer:** Flat è lo stile predefinito (chi aveva scelto un altro stile lo mantiene; l'app per computer passa una tantum a Flat e poi lascia scegliere); neutri scuri propri per ogni palette Flat (grafite, menta, panna, ghiaccio); stime come testo chiaro senza contorno e targhetta del tempo con riempimento nero su grigio; schermata dell'indirizzo dell'app per computer e fondo della finestra nei colori e negli angoli Flat (chiaro/scuro del sistema). |
-| 2026-11-21 | 0.120.0 | **Icona grafite Flat:** fondo #4B5058 (invece del verde) per sito, linguetta, manifest, schermata iniziale e icona adattiva di Android, app per computer. |
-| 2026-11-22 | 0.121.0 | **Timer uguale su telefono e computer:** la sessione porta con sé il tempo già lavorato sulla nota (`base`); il tempo mostrato e quello salvato partono da lì, non dalla copia della nota che un dispositivo può avere ancora vecchia (widget compreso); sincronizzazione anche quando la finestra torna in primo piano. |
-| 2026-11-22 | 0.122.0 | **Orologio Amazfit GTR 3 Pro (Zepp OS 1.0):** mini-app in `orologio/` (pagina nera finché non c'è un timer; con una nota avviata titolo, tempo, Pausa/Riprendi e Fatto; schermo acceso 30 minuti dall'ultimo tocco; vibrazione ogni N minuti come la notifica del timer). Il server ha un codice dedicato all'orologio (tabella `watch_tokens`, rotte `/api/orologio/token`, `/revoca`, `/stato`, `/comando`, logica in `server/src/orologio.ts`); in Altro › Account › Orologio si crea, sostituisce o revoca. Il codice non apre la sincronizzazione. Orologio → app Zepp sul telefono → server, aggiornamento ogni 5 secondi; la mini-app va aperta sull'orologio (installazione con `zeus preview`, vedi `orologio/README.md`). |
-| 2026-11-22 | 0.123.0 | **Orologio, aspetto e schermo:** anello da 22 px attorno al quadrante (spento senza timer con «nessuna nota / in corso», bianco che avanza con la stima quando una nota è in corso), titolo 26 px, spazi larghi, pulsanti tondi con icone (pausa/riprendi, fatto); vibrazione più forte (scena 28); lo schermo si tiene acceso con `setBrightScreen` rinnovato ogni minuto e `setScreenKeep(true)`; impostazioni nell'app Zepp a riquadri con avviso di quello che manca. |
-| 2026-11-22 | 0.124.0 | **Orologio, rifiniture:** mini-app 1.0.5 con la versione in piccolo sull'orologio e `orologio/anteprima.ps1` (nuova versione a ogni QR di prova); verificato che `setBrightScreen` è accettato (esito 0) e tiene lo schermo acceso oltre i 3 minuti sul tavolo; al polso il gesto di abbassamento lo spegne comunque (va disattivato nelle impostazioni dell'orologio). |
-| 2026-11-24 | 0.125.0 | **Nuovo account dalla pagina di accesso:** il server diventa multiutente (voci e impostazioni per utente, migrazione automatica con copia di sicurezza), nuova rotta `POST /api/auth/registra` abilitata con `MYTASK_REGISTRAZIONE=true` (di base spenta, con limite di 5 registrazioni all'ora), modulo «Crea account» in `Login.tsx` con ripetizione della password, dati locali di un altro account tolti con conferma; 8 test nuovi sul server |
-| 2026-11-25 | 0.126.0 | **Scheda della nota:** una nota dell'Inbox che si apre diventa di base un'attività; il titolo si modifica dalla barra in alto (tolto il campo «Titolo»); tipo e stato sono pillole con menu sotto il titolo (la barra gigante dello stato non c'è più); le barre della priorità sono riempite del colore del livello; promemoria di base alle 7:00 (non più alle 9:00); il riquadro verde «Da … una notifica al giorno…» passa in fondo al gruppo Promemoria; sotto la stima il testo diventa «Aumenta/Riduci la stima del x%»; «Ripeti finché non spunto» è sempre acceso e l'opzione è tolta dalla nota (anche le note con un promemoria già impostato lo prendono quando si aprono); ora del promemoria allineata a destra; pillole di tipo e stato con contorno visibile in ogni stile; targhetta della priorità in cima alla scheda, sopra il titolo; **formula:** l'età di una nota rientra nel punteggio (pesi di base 45/35/10/10) e scadenza ed età sono **esponenziali** con una curva regolabile ciascuna nel Bilanciatore (grafico e curvatura da 0 a 8, sincronizzati); blocco di titolo, tipo e stato come gli altri riquadri; login senza la riga «Accedi per sincronizzare…» e, in sviluppo locale, con il pulsante «Creane uno» sempre visibile; **un parametro forte basta per il rosso:** il punteggio è il più alto tra la somma pesata e la spinta della componente più forte (sotto 50 nulla, da 50 a 100 fino a 80 punti) |
-| 2026-11-25 | 0.127.0 | **Un parametro forte basta per il rosso:** il punteggio è il più alto tra la somma pesata e la «spinta» della componente più forte (sotto 50 nulla, da 50 a 100 fino a 80 punti), così importanza 5, scade oggi, nota vecchia di 60 giorni o attività brevissima diventano rosse anche con pesi bilanciati |
-| 2026-11-26 | 0.128.0 | **Curiosità senza parametri:** tolti dalla scheda interesse e tempo stimato (i valori vecchi restano nei dati, nascosti anche nelle righe, nella schermata «in corso», nel widget e sull'orologio; niente più confronto col tempo reale al completamento); tutte le righe hanno la stessa targhetta verde con «?»; in Priorità cinque curiosità **a caso**, che cambiano ogni 6 ore (0, 6, 12, 18); nella scheda Curiosità le più recenti prima |
-| 2026-11-26 | 0.129.0 | **Desktop e orologio:** nella barra laterale del sito e dell'app per computer le voci «Bilanciatore priorità» e «Storico del margine»; mini-app dell'orologio 1.0.6 con l'anello a cerchio completo per le note senza stima o fuori tempo. |
-| 2026-11-26 | 0.130.0 | **Impostazioni e bilanciatore del margine:** la pagina «Altro» diventa «Impostazioni» (pallino con i tre puntini sul telefono, unica voce in fondo alla barra laterale su sito e computer) con note archiviate e completate, Aspetto, Notifica del timer, Account (senza «Sincronizza ora»), Bilanciatore della priorità, Bilanciatore del margine e versione (si tocca per aggiornare); tolta la riga Inbox. Nuovo **Bilanciatore del margine**: peso e curva per età, lunghezza ed errore rispetto al previsto, sincronizzati (`bilanciatoreMargine`); con i valori di base il margine è quello di prima. |
-| 2026-11-26 | 0.131.0 | **Bilanciatori con punti da trascinare:** grafici con assi nominati e numerati, curva di base tratteggiata e frase che spiega i valori; nel margine età, lunghezza (punti liberi, asse fino a 2 ore) ed errore, nella priorità le curve di scadenza ed età. **Nuovo calcolo del margine:** media pesata semplice degli scostamenti, peso = età × lunghezza × errore (l'ordine delle note non conta più; errori opposti con lo stesso peso si compensano). In fondo al bilanciatore il peso di ogni nota rispetto alla media, la sua parte del margine e su quante note è calcolato. |
-| 2026-11-28 | 0.132.0 | **Righe che scorrono e stima:** scorrendo una riga a destra la nota va in corso (o in pausa), a sinistra è fatta. Nella scheda la correzione proposta della stima è un pulsante che la applica e poi sparisce; la stima non si cambia più quando il tempo lavorato arriva a metà; il campo «Tempo stimato» usa il formato «1 h 18». |
-| 2026-12-03 | 0.133.0 | **Priorità più concentrata e nuova scheda della nota:** 3 curiosità invece di 5 (anche nel widget); con un’attività in scadenza entro 7 giorni o scaduta solo 3 attività (anche nel widget), poi di nuovo 5; dopo la scadenza la notifica quotidiana propone di dividere l’attività in un progetto. Nella scheda: tasto quadrato del tipo accanto al titolo, niente stato sotto il titolo, barra in fondo con «Fatta» verde e «Inizia» blu o «Riprendi» giallo (tenendo premuto «Fatta» il menu degli stati), pulsanti «Link» e «Immagine» grigi. |
-| 2026-12-03 | 0.134.0 | **Morbido e Vetro con la struttura del Flat, colori del Flat nel Morbido, targhetta A2:** righe, targhette, cartelle e lista dei passi uguali in tutti gli stili (`data-righe=piatte`); il Morbido usa le palette del Flat (non c’è più «Colore») ed è lo stile predefinito, con la palette menta; niente nome della sezione in cima alle liste; cartelle senza percentuale e stima in Priorità; barra delle schede più alta in Morbido e Vetro; targhetta del tempo divisa in numero e barra con colori fissi (anche nel widget); Inizia e Riprendi a contorno; schede di stile Morbido e Vetro aggiornate. |
-| 2026-12-03 | 0.135.0 | **Routine nascoste e ritocchi di stile:** routine nascoste in tutta l’app (scheda, voce nella barra laterale, tipo della nota, sezione in Priorità, promemoria) con l’interruttore `ROUTINE_VISIBILI` in `web/src/ui/nav.tsx`; i dati restano. Senza il titolo grande in alto nelle schede del telefono; barra delle schede del Morbido sopra i gesti di Android e scheda scelta nel colore d’accento. Pulsante «+» chiaro con segno e contorno nel colore primario (anche nel widget, 70 dp, con l’accento della palette mandato dall’app); «Fatta» pieno nel colore primario; «Elimina» alto come la barra in fondo. Testata dei progetti meno contrastata nel tema scuro. Sul web tasto «Tema scuro/chiaro» sopra «Impostazioni». Scheda della nota: importanza senza valore e senza «basso/alto», pulsanti «＋ Link» e «＋ Immagine» piccoli nella riga del titolo «Note». Tolto il numero in cima agli elenchi: in alto «6 curiosità», «3 film», «2 serie tv»… |
-
-## Selettore del tempo a rotelle (0.65.3)
-
-- Il tempo stimato (Attività, progetti) si scrive ancora a mano («45m», «1g 2h»), oppure con «Scegli»: un foglio con tre rotelle che scorrono e si fermano sul valore (giorni 0-30, ore 0-23, minuti a passi di 5; un tempo già scritto con minuti diversi, per esempio 7, resta scegliibile). Si può anche toccare una riga o usare le frecce su/giù.
-- In alto il tempo scelto e, nelle Attività e nei progetti, il margine delle tue stime con il tempo da mettere in conto («+15% · in conto 48 min», rosso se positivo e verde se negativo), che cambia mentre si scorre.
-- **Oltre un giorno** (1440 minuti) compare l'avviso giallo «Più di un giorno di lavoro», che lampeggia piano tre volte; «Mostra esempio» apre un esempio di lavoro diviso in task piccoli (solo da leggere: l'app non divide nulla da sola, perché servirebbe un'IA) e, solo per le Attività, il collegamento «Passa a progetto» (cambia il tipo in progetto, con l'elenco dei passi vuoto da scrivere a mano). Dopo «Imposta» nella scheda resta una riga discreta con lo stesso avviso e collegamento.
-- Mockup: `docs/mockups/32`, `33` e `34` (flusso animato).
-
-## Lavorare o installare da un altro computer
-
-- **Solo installare l'app:** dal telefono apri la pagina delle Releases del repository, chiedi a Claude di costruire l'APK in locale e installarlo (non è più nelle Releases): si installa sopra la versione precedente e i dati restano (stessa chiave di firma pubblica). Dal computer: `adb install -r mytask.apk` col debug wireless attivo.
-- **Sviluppare:** serve Git, Node.js 24 e le dipendenze (`git clone`, poi `npm ci` nella cartella del progetto). Anteprima in locale: `cd web && MYTASK_SERVER=https://<indirizzo del server> npx vite` per vedere il sito con i dati veri, oppure un server di prova locale (`node server/src/index.ts` con `DATA_DIR`, `MYTASK_EMAIL` e `MYTASK_PASSWORD` d'esempio). Controlli: `npm run typecheck` e `npm test`.
-- **Costruire l'APK in locale:** servono Java 21 (per esempio Microsoft OpenJDK 21) e l'SDK Android (piattaforma 36, `platform-tools`, `build-tools`); i passaggi sono sotto «Costruzione» in questo documento. In alternativa basta il workflow di GitHub, che costruisce l'APK a ogni push su `main`.
-- **Dati:** non stanno nel repository. Il telefono e il sito li prendono dal server (sul NAS) con email e password; la chiave dell'IA (Gemini, Groq) resta invece solo sul dispositivo in cui è stata inserita e sul nuovo computer o telefono va reinserita.
+- **Sviluppare:** Git, Node.js 24, `npm ci`. Anteprima: `cd web && MYTASK_SERVER=https://<server> npx vite` per il sito con i dati
+  veri, oppure un server di prova (`node server/src/index.ts` con `DATA_DIR`, `MYTASK_EMAIL` e `MYTASK_PASSWORD` d'esempio). Controlli:
+  `npm run typecheck` e `npm test`.
+- **APK:** servono Java 21 e l'SDK Android (piattaforma 36, `platform-tools`, `build-tools`); passi nella sezione 8.3.
+- **Dati:** non stanno nel repository; telefono e sito li prendono dal server con email e password.

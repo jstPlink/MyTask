@@ -61,7 +61,7 @@ html[data-stile=vetro] button, html[data-stile=vetro] input, html[data-stile=vet
 html[data-stile=vetro] h1, html[data-stile=vetro] h2, html[data-stile=vetro] h3 { font-weight: 700; letter-spacing: -.02em; }
 html[data-stile=vetro] .t1 { font-size: 15px; font-weight: 600; }
 html[data-stile=vetro] .t2, html[data-stile=vetro] .sub, html[data-stile=vetro] .muted { font-size: 13px; color: var(--mute); }
-html[data-stile=vetro] .sec, html[data-stile=vetro] .gruppo-t, html[data-stile=vetro] .sb-sec { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
+html[data-stile=vetro] .sec, html[data-stile=vetro] .gruppo-t { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
 html[data-stile=vetro] .strong, html[data-stile=vetro] b, html[data-stile=vetro] strong { font-weight: 700; }
 html[data-stile=vetro] .top { background: color-mix(in srgb, var(--v-g0) 82%, transparent) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--v-hair) !important; box-shadow: none !important; }
 html[data-stile=vetro] .top .title { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 28px; }
@@ -98,11 +98,11 @@ html[data-stile=vetro] .gp { background: var(--v-nest) !important; border: 1px s
 html[data-stile=vetro] .sheet, html[data-stile=vetro] .modal-voce, html[data-stile=vetro] .avz-foglio, html[data-stile=vetro] .scelta-menu, html[data-stile=vetro] .capture-sheet, html[data-stile=vetro] .cmp-sheet { background: color-mix(in srgb, var(--v-g2) 96%, transparent) !important; border: var(--v-edge) !important; box-shadow: 0 16px 48px rgba(0, 0, 0, .5) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); }
 html[data-stile=vetro] .sheet { border-radius: 22px 22px 0 0; }
 html[data-stile=vetro] .shell .sheet, html[data-stile=vetro] .scelta-menu { border-radius: 22px; }
-html[data-stile=vetro] .dim, html[data-stile=vetro] .velo { background: var(--v-sheet) !important; }
+html[data-stile=vetro] .dim { background: var(--v-sheet) !important; }
 html[data-stile=vetro] .toast { background: color-mix(in srgb, var(--v-g2) 96%, transparent) !important; color: var(--ink) !important; border: var(--v-edge); border-radius: 16px; box-shadow: 0 16px 36px rgba(0, 0, 0, .4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 html[data-stile=vetro] .toast button { color: var(--acc) !important; font-weight: 700; }
 html[data-stile=vetro] .sz-t { margin: -16px -16px 0; padding: 14px 16px; background: var(--v-headbg); border: 0 !important; border-bottom: 1px solid var(--v-headline) !important; gap: 12px; align-items: center; font-size: 15px; font-weight: 700; line-height: 24px; letter-spacing: -.02em; color: var(--ink); }
-html[data-stile=vetro] .sz-t b, html[data-stile=vetro] .sz-tempi { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mute) !important; margin-left: auto; }
+html[data-stile=vetro] .sz-t b { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mute) !important; margin-left: auto; }
 html[data-stile=vetro] .sz-corpo { padding: 0 !important; margin-top: 14px; }
 html[data-stile=vetro] .sz-corpo > .row { padding: 12px 0; }
 html[data-stile=vetro] .sz-corpo > .row:last-child { border-bottom: 0 !important; }
@@ -152,9 +152,9 @@ html[data-stile=vetro] .imp-gradi button.on { background: var(--acc) !important;
 html[data-stile=vetro] .week i { background: var(--v-chip) !important; border-color: var(--v-hair) !important; }
 html[data-stile=vetro] .week i.on { background: var(--acc) !important; border-color: var(--acc) !important; }
 html[data-stile=vetro] .week i.today { border-color: var(--acc2) !important; }
-html[data-stile=vetro] .bar, html[data-stile=vetro] .sr-barra, html[data-stile=vetro] .lv-barra, html[data-stile=vetro] .cmp-bar, html[data-stile=vetro] .ic-barra, html[data-stile=vetro] .prio-bar { background: rgba(255, 255, 255, .10); border-radius: 999px; }
-html[data-stile=vetro] .bar i, html[data-stile=vetro] .sr-barra i, html[data-stile=vetro] .ic-barra i { background: linear-gradient(90deg, var(--acc), var(--acc2)); border-radius: 999px; }
-html[data-stile=vetro] .bar.oltre i, html[data-stile=vetro] .oltre .sr-barra i, html[data-stile=vetro] .ic-barra.oltre i { background: var(--bad); }
+html[data-stile=vetro] .sr-barra, html[data-stile=vetro] .lv-barra, html[data-stile=vetro] .ic-barra, html[data-stile=vetro] .prio-bar { background: rgba(255, 255, 255, .10); border-radius: 999px; }
+html[data-stile=vetro] .sr-barra i, html[data-stile=vetro] .ic-barra i { background: linear-gradient(90deg, var(--acc), var(--acc2)); border-radius: 999px; }
+html[data-stile=vetro] .oltre .sr-barra i, html[data-stile=vetro] .ic-barra.oltre i { background: var(--bad); }
 html[data-stile=vetro] .pn-nota { border: 1px solid var(--v-hair) !important; background: var(--v-chip) !important; color: var(--mute); }
 html[data-stile=vetro] .cb { border-color: var(--mute); }
 html[data-stile=vetro] .cb.done { background: var(--ink) !important; border-color: var(--ink) !important; }
@@ -181,7 +181,7 @@ html[data-stile=vetro] .ic-info { border-color: var(--v-hair) !important; }
 html[data-stile=vetro] .incorso-verde { background: var(--acc) !important; color: var(--onacc); }
 html[data-stile=vetro] .login input { min-height: 44px; }
 html[data-stile=vetro] .login-brand i { background: var(--acc); }
-html[data-stile=vetro] .login-ver, html[data-stile=vetro] .login-sub { color: var(--mute); }
+html[data-stile=vetro] .login-ver { color: var(--mute); }
 
 html[data-stile=vetro] .row .rank-int { --c: var(--mute); --cf: var(--v-g2); }
 html[data-stile=vetro] .rank-int.g3 { --c: var(--acc); --cf: rgba(var(--acc-rgb), .16); }
@@ -197,7 +197,7 @@ html[data-stile=vetro] :focus-visible { outline: 2px solid rgba(var(--acc-rgb), 
 
 /* testata di una sezione non cliccabile («fix»): nessuno sfondo, titolo 15 px nel colore secondario, filetto sottile sotto, conteggio in etichetta */
 html[data-stile=vetro] .sz-t { background: none !important; border-bottom: 1px solid var(--v-hair) !important; color: var(--mute); font-weight: 800; }
-html[data-stile=vetro] .sz-t b, html[data-stile=vetro] .sz-tempi { font-size: 11px; }
+html[data-stile=vetro] .sz-t b { font-size: 11px; }
 
 /* casella spuntata: come la casella di spunta della scheda (riempita d'accento con il segno) */
 html[data-stile=vetro] .cb.done { background: var(--acc) !important; border-color: var(--acc) !important; }
@@ -211,7 +211,7 @@ html[data-stile=vetro] .chips { gap: 8px; }
 html[data-stile=vetro] .imp-gradi button { height: 40px; min-height: 40px; border-radius: 12px; font-size: 15px; font-weight: 700; border: var(--v-edge); }
 html[data-stile=vetro] .toast { font-size: 13px; }
 html[data-stile=vetro] .empty { padding: 28px 12px; }
-html[data-stile=vetro] .right, html[data-stile=vetro] .acc-s { font-size: 13px; }
+html[data-stile=vetro] .right { font-size: 13px; }
 html[data-stile=vetro] .acc-t { font-size: 11px; font-weight: 600; letter-spacing: .05em; }
 html[data-stile=vetro] .btn, html[data-stile=vetro] .btn.solid { transition: background var(--t-fast), transform var(--t-fast), opacity var(--t-fast); }
 html[data-stile=vetro] .btn:active { transform: scale(.97); }
@@ -232,4 +232,4 @@ html[data-stile=vetro][data-theme=light] .toggle.off { background: rgba(0, 0, 0,
 html[data-stile=vetro][data-theme=light] .btn:hover, html[data-stile=vetro][data-theme=light] .circ:hover { background: rgba(0, 0, 0, .08) !important; }
 html[data-stile=vetro][data-theme=light] .scelta-menu { background: #fff !important; box-shadow: 0 12px 28px rgba(40, 50, 70, .18) !important; }
 html[data-stile=vetro][data-theme=light] .scelta-menu button:hover { background: rgba(0, 0, 0, .05) !important; }
-html[data-stile=vetro][data-theme=light] .bar, html[data-stile=vetro][data-theme=light] .sr-barra, html[data-stile=vetro][data-theme=light] .lv-barra, html[data-stile=vetro][data-theme=light] .cmp-bar, html[data-stile=vetro][data-theme=light] .ic-barra, html[data-stile=vetro][data-theme=light] .prio-bar { background: rgba(0, 0, 0, .09); }
+html[data-stile=vetro][data-theme=light] .sr-barra, html[data-stile=vetro][data-theme=light] .lv-barra, html[data-stile=vetro][data-theme=light] .ic-barra, html[data-stile=vetro][data-theme=light] .prio-bar { background: rgba(0, 0, 0, .09); }

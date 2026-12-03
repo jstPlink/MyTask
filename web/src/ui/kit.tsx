@@ -3,16 +3,14 @@
 // non si vede: la navigazione è nella Sidebar.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { clsx, durataLavoro, nomeTempo, stimaBreve, tempoCompatto } from '../lib/util.ts';
-import { useAdesso, useAspetto, useItems, useOggi, useSessione } from '../lib/hooks.ts';
+import { clsx, tempoCompatto } from '../lib/util.ts';
+import { useAdesso, useItems, useOggi, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
-import { formatoCronometro } from '../../../shared/sessione.ts';
 import { stimaProgetto } from '../../../shared/views.ts';
 import { livelloMargine, percentuale } from '../../../shared/stima.ts';
 import { ROUTINE_VISIBILI, useLayer, useNav, type Tab } from './nav.tsx';
-import { avanzaStato, cambiaStato, statoVisto } from '../lib/actions.ts';
+import { cambiaStato, statoVisto } from '../lib/actions.ts';
 import { useScorri, type AzioniScorrimento } from './scorri.ts';
-import { apriStatoMenu } from '../lib/statoMenu.ts';
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
 import { etichettaData } from '../../../shared/dataNota.ts';
 import { formatShortYear } from '../../../shared/dates.ts';
@@ -48,21 +46,23 @@ interface RowProps {
   titolo: string;
   /** Forza l'icona «ha delle note» (di base si ricava da `voce.note`). */
   conNote?: boolean;
+  /** Riga grigia sotto il titolo (solo righe senza `voce`; con `voce` vale `dettagli`). */
   meta?: ReactNode;
+  /** Parte destra libera (solo righe senza `voce`). */
   right?: ReactNode;
-  /** Tipo della nota (l'icona accanto al titolo è stata tolta; il valore non si usa più nella riga). */
+  /** Tipo della nota: con «curiosita» la targhetta è il «?» uguale per tutte. */
   tipo?: Tipo;
   /** Cerchio tratteggiato vuoto al posto del numero di classifica (note «in arrivo»: non hanno una posizione, ma restano allineate alle altre righe). */
   segnaposto?: boolean;
-  /** Livello di priorità (1-3): spessore della barra colorata a sinistra. */
+  /** Livello di priorità (1-3): classe `p1`-`p3` della riga. */
   level?: 1 | 2 | 3;
-  /** Checkbox e parte destra centrati in verticale sulla riga. */
+  /** Parte destra centrata in verticale sulla riga. */
   centrato?: boolean;
-  /** Posizione in classifica (1 = la prima da fare): numero colorato a destra, nel colore del livello. */
+  /** Posizione in classifica (1 = la prima da fare): targhetta a sinistra del titolo. */
   rank?: number;
   /** Interesse 1-5 (Intrattenimento, Esperienze): numero in un pallino verde che si riempie con l'interesse, fermo; con `rank` il numero è la posizione. */
   interesse?: number;
-  /** La nota della riga: la casella ha quattro stati (un tocco avanza, pressione lunga apre il menu). */
+  /** La nota della riga: con `voce` la riga è quella a altezza fissa (stile Flat, valido in tutti gli stili), senza casella; si scorre per cambiare stato. */
   voce?: Item;
   /** Riga riordinabile: a sinistra c'è la maniglia di trascinamento. */
   maniglia?: boolean;
@@ -70,11 +70,11 @@ interface RowProps {
   classe?: string;
   /** Attributi in più sulla riga (gestori del trascinamento). */
   extra?: React.HTMLAttributes<HTMLElement>;
-  /** Forma della casella a destra (`none` la toglie). Con `voce` la casella è sempre quella a quattro stati. */
+  /** Forma della casella a destra (`none` la toglie); solo righe senza `voce`. */
   check?: 'circle' | 'square' | 'none';
   /** Casella piena, per le righe senza `voce`. */
   done?: boolean;
-  /** Stile Flat (riga a altezza fissa): altre informazioni da mostrare sotto il titolo, dopo scadenza e icona delle note (senza la stima, che sta a destra). Se manca si usa `meta`. */
+  /** Righe con `voce`: altre informazioni sotto il titolo, dopo icona delle note e scadenza (la stima sta a destra). Se manca si usa `meta`. */
   dettagli?: ReactNode;
   /** Titolo attenuato (voci chiuse o poco interessanti). */
   light?: boolean;
@@ -88,63 +88,25 @@ interface RowProps {
   onOpen?: () => void;
 }
 
-/** Classe CSS della casella per uno stato: «da fare» con un cerchio tratteggiato appena visibile, «in corso» col pallino verde che pulsa piano, «in pausa» col pallino giallo, «fatta» piena con un anello bianco (senza spunta), «archiviata» tratteggiata col cerchio tratteggiato. */
+/** Classe CSS della casella di uno stato (la usa il foglio degli stati, `StatoMenu`): «da fare», «in corso» (pallino che pulsa), «in pausa», «fatta», «archiviata». */
 export function ClasseCasella(s: Stato): string {
   const v = statoVisto(s);
   return v === 'in_corso' ? 'viva' : v === 'in_pausa' ? 'pausa' : v === 'fatto' ? 'done' : v === 'parcheggiato' ? 'arch' : 'dafare';
 }
 
-/** Dopo quanto tempo di pressione la casella apre il foglio con tutti gli stati (millisecondi). */
-const PRESSIONE_LUNGA_MS = 380;
-
-/**
- * Casella di stato di una nota. **Un tocco fa avanzare lo stato**: «da fare» e «in pausa» → «in corso» (le attività e le curiosità
- * si aprono a tutto schermo), «in corso» → «fatta» (è l'unico modo di chiudere una nota dalla casella, e solo se è in corso),
- * «fatta» o «archiviata» → «da fare». **Tenendo premuto** (o col tasto destro) si apre il foglio con tutti gli stati, per sceglierne
- * un altro (in pausa, archiviata…).
- */
-function CasellaStato({ voce }: { voce: Item }) {
-  const stato = statoVisto(voce.stato);
-  const nome = { da_fare: 'da fare', in_corso: 'in corso', in_pausa: 'in pausa', fatto: 'fatta', parcheggiato: 'archiviata' }[stato as 'da_fare'] ?? '';
-  const timer = useRef<number | undefined>(undefined);
-  const lungo = useRef(false);
-  const ferma = () => { window.clearTimeout(timer.current); };
-  const parti = () => {
-    lungo.current = false;
-    ferma();
-    timer.current = window.setTimeout(() => { lungo.current = true; navigator.vibrate?.(25); apriStatoMenu(voce); }, PRESSIONE_LUNGA_MS);
-  };
-  return (
-    <span
-      className={clsx('cb', ClasseCasella(voce.stato))}
-      role="button"
-      aria-label={`«${voce.titolo}»: ${nome}. Tocca per avanzare, tieni premuto per scegliere lo stato`}
-      style={{ cursor: 'pointer', touchAction: 'manipulation', userSelect: 'none', WebkitTouchCallout: 'none' }}
-      onPointerDown={parti}
-      onPointerUp={ferma}
-      onPointerLeave={ferma}
-      onPointerCancel={ferma}
-      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (!lungo.current) apriStatoMenu(voce); }}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (lungo.current) { lungo.current = false; return; } // il rilascio dopo una pressione lunga non è un tocco
-        navigator.vibrate?.(12);
-        avanzaStato(voce);
-      }}
-    />
-  );
-}
-
-/** Contorni dei due pezzi della targhetta di posizione (30 px di altezza): simbolo a sinistra (14 px, angoli sinistri stondati), numero a destra (con la punta per le attività, a pillola per le curiosità). */
 /** Contorno dell'etichetta intera (40 × 32, punta a destra): lo usa il numero di posizione nella scheda di una nota. */
 export const ETICHETTA = 'M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z';
 
 /**
- * Riga di lista: priorità a sinistra (barra), titolo con riga grigia sotto, parte destra libera e casella.
- * Con `voce` la casella gestisce da sola gli stati della nota; senza, è una casella semplice comandata da `done`/`onCheck`.
+ * Riga di lista. Due forme:
+ * - **con `voce`** (tutte le note vere): riga a altezza fissa con targhetta di posizione, titolo, sotto icona delle note, scadenza e
+ *   `dettagli`; a destra la stima o, se la nota è cominciata, il tempo lavorato con la barra della quota di stima. Niente casella:
+ *   lo stato si cambia aprendo la nota o scorrendo la riga (destra = in corso/pausa, sinistra = fatta).
+ * - **senza `voce`** (anteprime, classifiche, liste semplici): titolo con `meta` sotto, parte destra libera (`right`) e casella
+ *   semplice comandata da `done`/`onCheck`.
  */
 export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, interesse, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
-  // Una nota «in corso» o «in pausa» mostra al posto della riga grigia la barra del tempo (fissa; gialla in pausa, rossa oltre la stima) con «tempo lavorato / stima».
+  // una nota «in corso» o «in pausa» mostra a destra il tempo lavorato con la barra della quota di stima
   const sessione = useSessione();
   const vs = voce ? statoVisto(voce.stato) : undefined;
   const conTempo = !!voce && (vs === 'in_corso' || vs === 'in_pausa');
@@ -157,8 +119,6 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const quota = conTempo && stimaMin ? ms / (stimaMin * 60_000) : undefined;
   // la nota non si legge nella riga: se ha del testo si vede solo un'icona (pallino grigio) sopra la data, a destra
   const haNote = conNote ?? !!voce?.note?.trim();
-  // Stile Flat: riga a altezza fissa, senza casella di stato; sotto il titolo scadenza e note, a destra stima, tempo (senza secondi) e barra in una colonna di larghezza fissa
-  const piatto: boolean = useAspetto().stile.length > 0 && !!voce; // la riga a altezza fissa del Flat vale in tutti gli stili
   const detGrezzo = dettagli !== undefined ? dettagli : meta;
   const det = Array.isArray(detGrezzo) ? (detGrezzo.length > 0 ? detGrezzo : null) : detGrezzo; // un elenco vuoto non crea la riga dei dettagli (il titolo resta centrato)
   const oggi = useOggi();
@@ -170,7 +130,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
     }
     : undefined;
   const scorri = useScorri(azioni, !!maniglia);
-  const body = piatto && voce ? (
+  const body = voce ? (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
       {domanda ? targaDomanda : <>
@@ -209,8 +169,6 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   ) : (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
-      {/* curiosità: pallino verde e fermo con «?» */}
-      {/* priorità e posizione: due pezzi separati da 2 px, a sinistra il simbolo («!» attività, «?» curiosità) con colore più carico, a destra il numero con fondo tenue; l'attività ha la punta a destra, la curiosità la pillola */}
       {domanda ? targaDomanda : <>
         {rank !== undefined && interesse !== undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} aria-label={`Posizione ${rank}, interesse ${Math.round(interesse)} su 5`}>{rank}</span>}
         {rank !== undefined && interesse === undefined && (
@@ -224,14 +182,9 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
       </>}
       <div className="grow">
         <div className="line">
-          <div className={clsx('t1', (light || (voce && statoVisto(voce.stato) !== 'da_fare' && statoVisto(voce.stato) !== 'in_corso' && statoVisto(voce.stato) !== 'in_pausa')) && 'light', (struck || (voce && statoVisto(voce.stato) === 'fatto')) && 'struck')}>{titolo}</div>
+          <div className={clsx('t1', light && 'light', struck && 'struck')}>{titolo}</div>
         </div>
-        {conTempo ? (
-          <div className="sr-riga">
-            {quota !== undefined && <span className="sr-barra"><i style={{ width: `${Math.min(1, quota) * 100}%` }} /></span>}
-            <span className="sr-tt"><b>{formatoCronometro(ms)}</b>{stimaMin ? ` / ${durataLavoro(stimaMin * 60_000)}` : ''}</span>
-          </div>
-        ) : meta && <div className="t2">{meta}</div>}
+        {meta && <div className="t2">{meta}</div>}
       </div>
       {(right || haNote) && (
         <div className={clsx('right', haNote && 'col-note')}>
@@ -243,8 +196,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
           {right}
         </div>
       )}
-      {check !== 'none' && voce && <CasellaStato voce={voce} />}
-      {check !== 'none' && !voce && (
+      {check !== 'none' && (
         <span
           className={clsx('cb', done && 'done')}
           role={onCheck ? 'checkbox' : undefined}
@@ -256,7 +208,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
       )}
     </>
   );
-  const cls = clsx('row', piatto && 'riga-a', level && `p${level}`, centrato && 'ctr', selected && 'sel', voce && statoVisto(voce.stato) === 'parcheggiato' && 'st-arch', conTempo && 'lav', vs === 'in_pausa' && 'pausa-lav', quota !== undefined && quota > 1 && 'oltre-lav', classe);
+  const cls = clsx('row', voce && 'riga-a', level && `p${level}`, centrato && 'ctr', selected && 'sel', voce && statoVisto(voce.stato) === 'parcheggiato' && 'st-arch', conTempo && 'lav', vs === 'in_pausa' && 'pausa-lav', quota !== undefined && quota > 1 && 'oltre-lav', classe);
   // i gestori dello scorrimento si sommano a quelli del trascinamento per riordinare (`extra`)
   const gesti = scorri
     ? { ...extra, ...scorri, onPointerDown: (e: React.PointerEvent<HTMLElement>) => { extra?.onPointerDown?.(e); scorri.onPointerDown(e); } }
@@ -285,7 +237,6 @@ export function Cerca({ valore, onChange, placeholder }: { valore: string; onCha
   );
 }
 
-/** Selettore a segmenti (schede). `uguali` = segmenti di larghezza uguale; `nav` = variante che sul sito largo si nasconde perché c'è la barra laterale. */
 /** Chip a scelta multipla: «Tutte» (nessun filtro) e le altre voci si accendono e si spengono una per una; più voci scelte insieme valgono come «una o l'altra». */
 export function ChipsMulti({ voci, scelte, onChange, tutte = 'Tutte' }: { voci: string[]; scelte: string[]; onChange: (v: string[]) => void; tutte?: string }) {
   const alterna = (v: string) => onChange(scelte.includes(v) ? scelte.filter((x) => x !== v) : [...scelte, v]);
@@ -297,6 +248,7 @@ export function ChipsMulti({ voci, scelte, onChange, tutte = 'Tutte' }: { voci: 
   );
 }
 
+/** Selettore a segmenti (schede). `uguali` = segmenti di larghezza uguale; `nav` = variante che sul sito largo si nasconde perché c'è la barra laterale. */
 export function Seg<T extends string>({ voci, attivo, onChange, nav, uguali, compatto }: { voci: { id: T; nome: string }[]; attivo: T; onChange: (v: T) => void; nav?: boolean; uguali?: boolean; compatto?: boolean }) {
   return (
     <div className={clsx('seg', nav && 'nav-seg', uguali && 'uguali', compatto && 'compatto')} role="tablist">
@@ -455,8 +407,8 @@ interface VoceScelta<T extends string> { id: T; nome: string; icona: ReactNode |
 /**
  * Tendina con icona per ogni voce, al posto del select del browser. Il menu aperto è un livello della pila:
  * "indietro" lo chiude senza lasciare la schermata; chiude anche un tocco fuori o Esc.
+ * `pillola`: senza riga di campo, come pillola sotto il titolo; `quadrato`: solo l'icona; `classe` ne tinge il pulsante.
  */
-/** `pillola`: la tendina senza riga di campo, come pillola (sotto il titolo); `classe` ne tinge lo sfondo (es. lo stato). */
 export function Scelta<T extends string>({ label, valore, voci, onChange, pillola, quadrato, classe }: { label: string; valore: T; voci: VoceScelta<T>[]; onChange: (v: T) => void; pillola?: boolean; quadrato?: boolean; classe?: string }) {
   const [aperto, setAperto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -511,35 +463,31 @@ export function Tacche({ fatti, totale, anima }: { fatti: number; totale: number
   const n = Math.max(0, Math.round(totale));
   return (
     <div className={clsx('tacche', n > 40 && 'fitte')} role="img" aria-label={`${fatti} su ${n} fatte`}>
-      {Array.from({ length: n }, (_, k) => <i key={k} className={k < fatti ? 'on' : undefined} style={anima ? { transitionDelay: `${Math.max(0, k - 0) * 40}ms` } : undefined} />)}
+      {Array.from({ length: n }, (_, k) => <i key={k} className={k < fatti ? 'on' : undefined} style={anima ? { transitionDelay: `${k * 40}ms` } : undefined} />)}
     </div>
   );
 }
 
 /**
- * Testata di progetto con le sue attività sotto (`children`): il tocco sulla testata apre il progetto; mostra
- * «stima del tempo · fatti / totale» e la barra a tacchette (una per attività) solo se il progetto ha passi. Senza icona; con `semplice` (pagina Priorità)
- * la testata ha solo il titolo (niente stima del tempo né conto delle note).
+ * Testata di progetto con le sue attività sotto (`children`): il tocco sulla testata apre il progetto. Da sinistra la percentuale
+ * di passi fatti, il nome e il tempo residuo (somma delle stime dei passi aperti); con `semplice` (pagina Priorità) solo il nome.
  */
 export function GruppoProgetto({ progetto, fatti, totale, semplice, children }: { progetto: Item; fatti: number; totale: number; semplice?: boolean; children: ReactNode }) {
   const nav = useNav();
-  const flat = true; // testata con percentuale, nome e stima in tutti gli stili
   const stima = stimaProgetto(progetto, useItems()); // la stima del progetto è la somma di quelle dei suoi passi ancora da fare
   return (
     <section className="gp">
       <button className="gp-h" onClick={() => nav.push({ k: 'item', id: progetto.id })} aria-label={`Apri il progetto ${progetto.titolo}`}>
-        {flat && !semplice && <DatiProgetto solo="pc" stima={stima} fatti={fatti} totale={totale} />}
+        {!semplice && <DatiProgetto solo="pc" stima={stima} fatti={fatti} totale={totale} />}
         <b>{progetto.titolo}</b>
-        {flat && !semplice && <DatiProgetto solo="tt" stima={stima} fatti={fatti} totale={totale} />}
-        {!flat && (totale > 0 || stima > 0) && <span>{[totale > 0 && fatti === totale ? 'completato' : undefined, stima > 0 ? nomeTempo(stima) : undefined, totale > 0 ? `${fatti} / ${totale}` : undefined].filter(Boolean).join(' · ')}</span>}
+        {!semplice && <DatiProgetto solo="tt" stima={stima} fatti={fatti} totale={totale} />}
       </button>
-      {!flat && totale > 0 && <Tacche fatti={fatti} totale={totale} />}
       {children}
     </section>
   );
 }
 
-/** Stile Flat, in due targhette senza sfondo pieno: la percentuale di note completate (`solo="pc"`, prima del nome del progetto) e il tempo residuo per completarlo, somma delle stime dei passi aperti (`solo="tt"`, in fondo, come le stime delle altre note). */
+/** Dati della testata di un progetto, in due targhette senza sfondo pieno: la percentuale di note completate (`solo="pc"`, prima del nome del progetto) e il tempo residuo per completarlo, somma delle stime dei passi aperti (`solo="tt"`, in fondo, come le stime delle altre note). */
 export function DatiProgetto({ solo, stima, fatti, totale }: { solo: 'pc' | 'tt'; stima: number; fatti: number; totale: number }) {
   const pct = totale > 0 ? Math.round((fatti / totale) * 100) : undefined;
   if (solo === 'pc') return pct === undefined ? null : <span className="gp-dx"><span className="gp-tg gp-pc" aria-label={`${fatti} note su ${totale} completate`}>{pct}%</span></span>;

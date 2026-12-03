@@ -1,17 +1,19 @@
-// Aspetto: tema (sistema/chiaro/scuro) e colore d'accento. Salvato sul dispositivo (localStorage).
-// Il tema si applica con gli attributi `data-theme` e `data-accent` sull'elemento <html>, usati dal CSS.
+// Aspetto: tema (sistema/chiaro/scuro), stile e palette. Salvato sul dispositivo (localStorage).
+// Si applica con gli attributi di <html> usati dal CSS: `data-theme`, `data-stile`, `data-tinta` (palette di Morbido e Flat),
+// `data-pal` (palette del Vetro), `data-righe=piatte` (sempre: righe a altezza fissa) e `data-accent` (colore d'accento storico,
+// senza più una scelta nell'interfaccia).
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
 export type Tema = 'sistema' | 'chiaro' | 'scuro';
 export type Colore = 'verde' | 'petrolio' | 'indaco';
-/** Stile grafico: «morbido» (schede morbide con ombra, il predefinito), «vetro» (pannelli di vetro) o «base» (nome «Flat» nell'interfaccia, lo stile di prima: note in righe con filetti, sezioni a fascia). */
+/** Stile grafico: «morbido» (schede morbide con ombra, il predefinito), «vetro» (pannelli di vetro) o «base» (nome «Flat» nell'interfaccia: righe con filetti, sezioni a fascia). */
 export type Stile = 'morbido' | 'vetro' | 'base';
 /** Palette dello stile vetro (solo con `stile: 'vetro'`). */
 export type Palette = 'grafite' | 'ambra' | 'salvia' | 'ghiaccio' | 'lime' | 'turchese' | 'arancio' | 'smeraldo';
 export const PALETTE: Palette[] = ['grafite', 'ghiaccio', 'turchese', 'smeraldo', 'salvia', 'lime', 'ambra', 'arancio']; // nell'ordine scelto dall'utente
 
-/** Palette dello stile Flat (tema chiaro): grafite (scala di grigi, la base), menta, panna, ghiaccio. */
+/** Palette di Morbido e Flat (tema chiaro e scuro): grafite (scala di grigi), menta (predefinita), panna, ghiaccio. */
 export type Tinta = 'grafite' | 'menta' | 'panna' | 'ghiaccio';
 export const TINTE: Tinta[] = ['grafite', 'menta', 'panna', 'ghiaccio'];
 const SUPERFICI: Record<Tinta, string> = { grafite: '#FAFAFA', menta: '#F7FBF8', panna: '#FBF8F1', ghiaccio: '#F7FAFD' };
@@ -52,7 +54,7 @@ function aggiornaBarraStato(scuro: boolean) {
   void StatusBar.setBackgroundColor({ color: corrente.stile !== 'vetro' ? (scuro ? SUPERFICI_SCURE : SUPERFICI)[corrente.tinta] : scuro ? '#1D1F23' : '#FFFFFF' }).catch(() => undefined);
 }
 
-/** Applica tema e colore al documento (e alla barra di stato nell'app). */
+/** Applica l'aspetto al documento (e alla barra di stato nell'app). */
 function applica() {
   const scuro = corrente.tema === 'scuro' || (corrente.tema === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const el = document.documentElement;
@@ -74,7 +76,7 @@ export function avviaTema() {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (corrente.tema === 'sistema') applica(); });
 }
 
-/** Cambia tema e/o colore, salvando la scelta. */
+/** Cambia una o più scelte dell'aspetto, salvandole. */
 export function impostaAspetto(p: Partial<Aspetto>) {
   corrente = { ...corrente, ...p };
   try { localStorage.setItem(KEY, JSON.stringify(corrente)); } catch { /* ignora */ }

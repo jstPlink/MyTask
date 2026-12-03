@@ -44,7 +44,7 @@ function curvaturaPer(y: number): number {
 /**
  * Impostazioni › Bilanciatore della priorità (etichettato «Sperimentale»): cursori per il peso di data di scadenza, importanza, tempo stimato ed età nel punteggio
  * (da 0 a 100) delle attività, e la forma delle due curve esponenziali (scadenza ed età), che si cambia trascinando un punto sul grafico. I pesi sono riportati a somma 100%, si sincronizzano con gli
- * altri dispositivi e cambiano subito liste, colori del pallino (da 60 rosso, da 35 ambra), battito, ordine e widget; sotto, l'anteprima delle prime 15 attività.
+ * altri dispositivi e cambiano subito liste, colori della targhetta (da 60 rosso, da 35 ambra), ordine e widget; sotto, l'anteprima delle prime 15 attività.
  */
 export function PesiPriorita() {
   const pesi = useSyncExternalStore(subscribePesi, getPesiUtente);
@@ -64,7 +64,7 @@ export function PesiPriorita() {
       <div className="scroll">
         <div className="sper-box">
           <b>Per sperimentare</b>
-          <span>Cambia quanto conta ogni parametro nel punteggio di un&apos;attività (da 0 a 100). I pesi si riportano a somma 100%, si sincronizzano con gli altri dispositivi e cambiano subito ordine, colore e battito del pallino: da 60 punti rosso, da 35 ambra, sotto grigio e fermo; più il punteggio sale più il pallino batte veloce.</span>
+          <span>Cambia quanto conta ogni parametro nel punteggio di un&apos;attività (da 0 a 100). I pesi si riportano a somma 100%, si sincronizzano con gli altri dispositivi e cambiano subito ordine e colore della targhetta: da 60 punti rosso, da 35 ambra, sotto grigio.</span>
         </div>
         <Sec a="Parametri" />
         {PARAMETRI.map((p) => (
