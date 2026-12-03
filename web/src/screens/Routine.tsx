@@ -63,7 +63,7 @@ export function Routine() {
 
   return (
     <>
-      <Top title="Routine" sub={`Settimana dal ${formatShort(lunedi)} al ${formatShort(addDays(lunedi, 6))}`} right={<PulsanteAspetto />} />
+      <Top senzaTitolo={!nav.wide} title="Routine" sub={`Settimana dal ${formatShort(lunedi)} al ${formatShort(addDays(lunedi, 6))}`} right={<PulsanteAspetto />} />
       <div className={clsx('scroll', nav.wide && 'wide-board')}>
         {attive.length === 0 && <Empty>Nessuna routine attiva. Aggiungine una con il pulsante +.</Empty>}
         {griglia}

@@ -23,13 +23,13 @@ export function Curiosita() {
 
   return (
     <>
-      <Top title="Curiosità" sub={`${lista.length} da approfondire`} right={<PulsanteAspetto />} />
+      <Top senzaTitolo={!nav.wide} title="Curiosità" sub={`${lista.length} curiosità`} right={<PulsanteAspetto />} />
       {!nav.wide && <div className="fisso"><Cerca valore={q} onChange={setQ} placeholder="Cerca nelle curiosità" /></div>}
       <div className="scroll">
         {lista.length === 0 && filtro && <Empty>Nessun risultato: prova con altre parole.</Empty>}
         {lista.length === 0 && !filtro && <Empty>Niente da approfondire. Scrivi una curiosità con il pulsante +: di tanto in tanto comparirà nella pagina principale.</Empty>}
         {lista.length > 0 && (
-          <Sezione titolo="Da approfondire" dettaglio={lista.length} senzaTitolo>
+          <Sezione titolo="Da approfondire" senzaTitolo>
           {lista.map((i) => (
             <Row
               key={i.id}

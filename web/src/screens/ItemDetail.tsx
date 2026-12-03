@@ -28,7 +28,7 @@ import { BadgeTipo } from '../ui/Icone.tsx';
 import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
 import { scriviQuando, scriviTrascorso } from '../../../shared/tempo.ts';
-import { useNav } from '../ui/nav.tsx';
+import { ROUTINE_VISIBILI, useNav } from '../ui/nav.tsx';
 import { avanzamentoTempo, clsx, mapsUrl, newId, nomeTempo, tempoCompatto } from '../lib/util.ts';
 import { listaGameDesign, punteggioGameDesign } from '../../../shared/gamedesign.ts';
 import { margineAtteso, stimaPer, tempoAtteso } from '../../../shared/stima.ts';
@@ -39,7 +39,7 @@ import { stimaBloccata } from '../../../shared/sessione.ts';
 // Un tipo fuori elenco (per esempio «nota», la bozza non assegnata dell'Inbox) viene aggiunto alle voci
 // finché la voce lo ha, così la tendina mostra sempre il valore reale.
 type GruppoTipo = Tipo | 'intrattenimento';
-const GRUPPI_TIPO: GruppoTipo[] = ['azione', 'progetto', 'esperienza', 'routine', 'intrattenimento', 'ricetta', 'curiosita'];
+const GRUPPI_TIPO: GruppoTipo[] = (['azione', 'progetto', 'esperienza', 'routine', 'intrattenimento', 'ricetta', 'curiosita'] as GruppoTipo[]).filter((g) => ROUTINE_VISIBILI || g !== 'routine');
 const NOMI_GRUPPO: Record<string, string> = { ...NOMI_TIPO, intrattenimento: 'Intrattenimento' };
 const IS_INTRATT = (t: Tipo) => TIPI_INTRATTENIMENTO.includes(t);
 const gruppoDi = (t: Tipo): GruppoTipo => (IS_INTRATT(t) ? 'intrattenimento' : t);
@@ -476,10 +476,9 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
           </Gruppo>
         )}
 
-        <Gruppo titolo="Note">
+        <AllegatiNote link={d.link} immagini={d.immagini} onChange={(p) => up(p)}>
           <AreaNote valore={d.note ?? ''} onChange={(v) => up({ note: v || undefined })} />
-          <AllegatiNote link={d.link} immagini={d.immagini} onChange={(p) => up(p)} />
-        </Gruppo>
+        </AllegatiNote>
 
         {/* Cronologia: creata, in corso dal, completata e tempo trascorso */}
         {getItem(d.id) && (
@@ -519,7 +518,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
 
         {getItem(d.id) && (
           <div className="btns" style={{ marginTop: 18 }}>
-            <button className="btn danger" onClick={elimina}>Elimina</button>
+            <button className="btn danger elimina-grande" onClick={elimina}>Elimina</button>
           </div>
         )}
       </div>

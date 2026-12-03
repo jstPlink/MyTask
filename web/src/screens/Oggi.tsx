@@ -24,7 +24,7 @@ import { useItems, useOggi, useTurnoCuriosita, useSyncStatus } from '../lib/hook
 import { segnaRoutine, statoVisto } from '../lib/actions.ts';
 import { tempoDi } from '../lib/sessione.ts';
 import { DataRiga, Fab, Sezione, GruppoProgetto, Icona, Margine, Row, Top, unisciMeta } from '../ui/kit.tsx';
-import { useNav } from '../ui/nav.tsx';
+import { ROUTINE_VISIBILI, useNav } from '../ui/nav.tsx';
 import { PulsanteTema } from '../ui/PulsanteAspetto.tsx';
 import { margineAtteso, percentuale, stimeMisurate } from '../../../shared/stima.ts';
 import { clsx, nomeTempo } from '../lib/util.ts';
@@ -64,7 +64,7 @@ export function Oggi() {
 
   // Routine del giorno come chip da spuntare.
   const routineFatte = v.routine.filter((r) => fattaOggi(r, oggi)).length;
-  const routine = v.routine.length > 0 && (
+  const routine = ROUTINE_VISIBILI && v.routine.length > 0 && (
     <Sezione titolo="Routine di oggi" dettaglio={`${routineFatte} su ${v.routine.length}`}>
       <div className="chips" style={{ margin: '8px 0 12px' }}>
         {v.routine.map((r) => (
@@ -169,7 +169,7 @@ export function Oggi() {
   if (nav.wide) {
     return (
       <>
-        <Top title="Priorità" sub={`${v.routine.length} routine, ${v.fare.length} attività, ${v.curiosita.length} curiosità`} />
+        <Top title="Priorità" sub={`${ROUTINE_VISIBILI ? `${v.routine.length} routine, ` : ''}${v.fare.length} attività, ${v.curiosita.length} curiosità`} />
         <div className="fisso senza-ombra">{accuratezza}</div>
         <div className="scroll wide-dash">
           <div className="dash">
@@ -185,6 +185,7 @@ export function Oggi() {
     <>
       <Top
         title="Priorità"
+        senzaTitolo
         right={
           <div className="header-circles">
             <PulsanteTema />

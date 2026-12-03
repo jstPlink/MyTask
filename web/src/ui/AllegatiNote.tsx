@@ -3,11 +3,13 @@ import { MAX_IMMAGINI_VOCE, pesoImmagini, riduciImmagine } from '../lib/immagini
 import { mostraToast } from '../lib/toast.ts';
 
 /**
- * Sotto le note: pulsanti per aggiungere un link o un'immagine, con l'elenco di quelli già allegati.
+ * Gruppo «Note»: nella riga del titolo i pulsanti piccoli per aggiungere un link o un'immagine; sotto il campo delle note (`children`)
+ * e l'elenco di link e immagini già allegati.
  * Le immagini sono ridotte prima di essere salvate nella voce (con un tetto di spazio per voce); un tocco sull'immagine la ingrandisce.
  * `onChange` riceve solo il campo cambiato; un elenco rimasto vuoto diventa `undefined`.
  */
-export function AllegatiNote({ link, immagini, onChange }: {
+export function AllegatiNote({ link, immagini, onChange, children }: {
+  children?: React.ReactNode;
   link: string[] | undefined;
   immagini: string[] | undefined;
   onChange: (p: { link?: string[]; immagini?: string[] }) => void;
@@ -37,18 +39,22 @@ export function AllegatiNote({ link, immagini, onChange }: {
   };
 
   return (
-    <div className="allegati">
-      <div className="btns" style={{ marginTop: 6 }}>
-        <button type="button" className="btn sobrio" onClick={() => setInserendo(true)}>＋ Link</button>
-        <button type="button" className="btn sobrio" onClick={() => file.current?.click()}>＋ Immagine</button>
+    <section className="gruppo allegati">
+      <h3 className="gruppo-t note-t">
+        Note
+        <span className="note-pulsanti">
+          <button type="button" className="btn sobrio piccolo" onClick={() => setInserendo(true)}>＋ Link</button>
+          <button type="button" className="btn sobrio piccolo" onClick={() => file.current?.click()}>＋ Immagine</button>
+        </span>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void aggiungiImmagine(e.target.files?.[0]); e.target.value = ''; }} />
-      </div>
+      </h3>
       {inserendo && (
         <form className="field" onSubmit={(e) => { e.preventDefault(); aggiungiLink(); }}>
           <input value={testo} autoFocus inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="Incolla un link" style={{ textAlign: 'left' }} onChange={(e) => setTesto(e.target.value)} aria-label="Link da aggiungere" />
           <button type="submit" className="chip" disabled={!testo.trim()}>Aggiungi</button>
         </form>
       )}
+      {children}
       {elenco.map((l, i) => (
         <div key={`${l}-${i}`} className="field">
           <a href={l} target="_blank" rel="noreferrer" style={{ overflowWrap: 'anywhere', flex: 1 }}>{l.replace(/^https?:\/\//, '').slice(0, 60)}</a>
@@ -65,6 +71,6 @@ export function AllegatiNote({ link, immagini, onChange }: {
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

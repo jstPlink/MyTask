@@ -7,6 +7,9 @@ import type { Item } from '../../../shared/types.ts';
 
 /** Le cinque schede principali (sul sito largo sono le voci della barra laterale). */
 export type Tab = 'oggi' | 'fare' | 'scoprire' | 'curiosita' | 'routine';
+
+/** Routine per ora nascoste in tutta l'app (scheda, tipo della nota, sezione in Priorità, promemoria): `true` le rimette. I dati restano. */
+export const ROUTINE_VISIBILI = false;
 export type SubFare = 'azioni' | 'progetti' | 'esperienze' | 'gamedesign';
 export type SubScoprire = 'film' | 'serie' | 'anime' | 'gioco' | 'libro' | 'ricetta';
 

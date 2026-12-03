@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import type { Tipo } from '../../../shared/types.ts';
 import { collezione, curiosita, inbox, listaAzioni, listaEsperienze, listaProgetti, vistaOggi } from '../../../shared/views.ts';
-import { useItems, useOggi, useSyncStatus } from '../lib/hooks.ts';
+import { useAspetto, useItems, useOggi, useSyncStatus } from '../lib/hooks.ts';
+import { impostaAspetto } from '../lib/theme.ts';
 import { clsx } from '../lib/util.ts';
 import { VERSIONE } from '../version.ts';
 import { CampoNuovaNota } from './CampoNuovaNota.tsx';
-import { useNav, type Screen, type SubFare, type SubScoprire, type Tab } from './nav.tsx';
+import { ROUTINE_VISIBILI, useNav, type Screen, type SubFare, type SubScoprire, type Tab } from './nav.tsx';
 
 /** Voce della barra laterale: `main` = categoria principale (senza icona), `sub` = sotto-voce rientrata, `n` = conteggio (in arancio con `warn`). */
 function Link({ nome, on, sub, main, n, warn, onClick }: { nome: string; on?: boolean; sub?: boolean; main?: boolean; n?: number; warn?: boolean; onClick: () => void }) {
@@ -13,6 +14,17 @@ function Link({ nome, on, sub, main, n, warn, onClick }: { nome: string; on?: bo
     <button className={clsx('sb-link', on && 'on', sub && 'sub', main && 'princ')} onClick={onClick} aria-current={on ? 'page' : undefined}>
       <b>{nome}</b>
       {n !== undefined && <span className={clsx('sb-n', warn && n > 0 && 'warn')}>{n}</span>}
+    </button>
+  );
+}
+
+/** Tasto rapido sopra «Impostazioni»: passa dal tema chiaro a quello scuro e viceversa. */
+function CambiaTema() {
+  const a = useAspetto();
+  const scuro = a.tema === 'scuro' || (a.tema === 'sistema' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  return (
+    <button className="sb-link princ sb-tema" onClick={() => impostaAspetto({ tema: scuro ? 'chiaro' : 'scuro' })} aria-pressed={scuro}>
+      <b>{scuro ? 'Tema chiaro' : 'Tema scuro'}</b>
     </button>
   );
 }
@@ -96,10 +108,11 @@ export function Sidebar() {
 
       <Link main nome="Curiosità" on={inTab('curiosita')} n={n.curiosita} onClick={() => apriTab('curiosita')} />
 
-      <Link main nome="Routine" on={inTab('routine')} onClick={() => apriTab('routine')} />
+      {ROUTINE_VISIBILI && <Link main nome="Routine" on={inTab('routine')} onClick={() => apriTab('routine')} />}
 
       <div className="sb-spacer" />
       <div className="sb-group">
+        <CambiaTema />
         <Link main nome="Impostazioni" on={!nav.query && !!schermata && IN_IMPOSTAZIONI.includes(schermata)} onClick={() => vai({ k: 'altro' })} />
       </div>
       <div className="sb-foot">

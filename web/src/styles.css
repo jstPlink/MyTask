@@ -1171,8 +1171,8 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
 .shell .barra-stato { padding-left: max(22px, calc((100% - var(--colonna)) / 2)); padding-right: max(22px, calc((100% - var(--colonna)) / 2)); }
 .modal-voce .barra-stato { padding: 12px 22px 16px; }
 .bs-btn { flex: 1; min-height: 48px; border-radius: var(--r-g, 14px); font-size: 15px; font-weight: 800; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.bs-btn.fatta { background: #2f7d5b; }
-/* Inizia e Riprendi: solo contorno e testo nel colore d'accento della palette; «Fatta» resta pieno verde */
+.bs-btn.fatta { background: var(--accent); color: var(--on-accent); border: 2px solid var(--accent); }
+/* Inizia e Riprendi: solo contorno e testo nel colore d'accento della palette; «Fatta» pieno nel colore d'accento */
 .bs-btn.inizia, .bs-btn.riprendi { background: var(--card, var(--surface)); color: var(--accent); border: 2px solid var(--accent); }
 .bs-btn.riapri { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
 .bs-btn:active { transform: scale(.98); }
@@ -1225,9 +1225,11 @@ html[data-stile=vetro] .riga-a :is(.tg, .data-riga, .r2 .tc, .r2 .sti2), html[da
 .sz-t.sz-solo-dettaglio { justify-content: flex-end; min-height: 0; }
 html[data-stile=vetro] .sezione.senza-titolo .sz-t.sz-solo-dettaglio { margin-bottom: 0; }
 
-/* barra delle schede in basso nel Morbido e nel Vetro: più alta, così non finisce sotto la barra dei gesti di Android */
-html:is([data-stile=morbido], [data-stile=vetro]) .tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 16px); }
-html:is([data-stile=morbido], [data-stile=vetro]) .fab, html:is([data-stile=morbido], [data-stile=vetro]) .toast { bottom: calc(env(safe-area-inset-bottom) + 94px); }
+/* barra delle schede in basso nel Morbido: come nel Flat resta sopra la barra dei gesti di Android (lo spazio di sistema in fondo) */
+html:not([data-stile=vetro]):not([data-stile=base]) .tabs { padding-bottom: env(safe-area-inset-bottom); }
+/* scheda scelta nel colore d'accento della palette, come nel Flat */
+html:not([data-stile=vetro]):not([data-stile=base]) .tabs button.on { color: var(--accent); }
+html:not([data-stile=vetro]):not([data-stile=base]) .tabs button.on .tab-in { background: var(--accent-soft); box-shadow: none; border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 
 /* ---- Morbido con i colori del Flat: le quattro palette (grafite, menta, panna, ghiaccio) e il loro accento, in chiaro e in scuro ---- */
 html[data-stile=morbido][data-theme=light][data-tinta=grafite] { --bg: #E8E8E9; --surface: #FAFAFA; --surface2: #D9D9DB; --line: #C9C9CC; --ink: #3C3C3F; --mid: #66666B; --soft: #909095; --bordo-campo: #9A9AA0; }
@@ -1255,3 +1257,23 @@ html[data-stile=morbido] .riga-a .r2 .tc .tc-b { background: color-mix(in srgb, 
 html[data-stile=vetro] .riga-a .r2 .tc { background: transparent; border-radius: 8px; }
 html[data-stile=vetro] .riga-a .r2 .tc .tc-b { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 
+
+/* ---- Tema scuro: la testata dei progetti a metà fra la versione chiara di prima e il fondo (si nota senza risaltare) ---- */
+html[data-theme=dark]:not([data-stile=vetro]):not([data-stile=base]) { --head-bg: color-mix(in srgb, var(--ink) 3%, var(--surface2)); }
+html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp-h:not(.gp-h-passi) { background: color-mix(in srgb, var(--ink) 3%, var(--surface2)); }
+html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp { --gp-head: color-mix(in srgb, var(--ink) 3%, var(--surface2)); border-color: color-mix(in srgb, var(--ink) 34%, var(--surface2)); }
+html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp-h.gp-h-passi { border-color: color-mix(in srgb, var(--ink) 34%, var(--surface2)); }
+
+/* ---- Pulsante «+» della nuova nota (Flat e Morbido): chiaro, con il + e il contorno nel colore primario (l'accento della palette) ---- */
+html:is([data-stile=base], [data-stile=morbido]) .fab, html:is([data-stile=base], [data-stile=morbido])[data-theme=dark] .fab { background: var(--card, var(--surface)); color: var(--accent); border: 2px solid var(--accent); }
+
+/* schede principali sul telefono senza il titolo grande: restano il dettaglio piccolo e i pulsanti a destra */
+.top.top-senza-titolo > div:first-child { min-height: 0; }
+
+/* «Elimina» nella scheda della nota: alto e spesso come «Fatta» e «Riprendi» della barra in fondo */
+.btn.elimina-grande, html[data-stile] .btn.elimina-grande { display: flex; align-items: center; justify-content: center; min-height: 48px; border-width: 2px; border-radius: var(--r-g, 14px); font-size: 15px; font-weight: 800; }
+
+/* Gruppo «Note» nella scheda della nota: i pulsanti piccoli «＋ Link» e «＋ Immagine» stanno nella riga del titolo, a destra */
+.gruppo-t.note-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; }
+.note-pulsanti { display: inline-flex; gap: 6px; }
+.btn.piccolo, html[data-stile] .btn.piccolo { padding: 4px 10px; min-height: 0; font-size: 11.5px; font-weight: 650; letter-spacing: 0; text-transform: none; border-radius: 9px; line-height: 1.3; }

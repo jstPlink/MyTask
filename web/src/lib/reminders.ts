@@ -4,6 +4,7 @@ import type { Item } from '../../../shared/types.ts';
 import { addDays, diffDays, today } from '../../../shared/dates.ts';
 import { dueDate, isOpen } from '../../../shared/priority.ts';
 import { fattaOggi } from '../../../shared/routine.ts';
+import { ROUTINE_VISIBILI } from '../ui/nav.tsx';
 import { haNotificaIl, oraNotifica, testoPromemoria } from '../../../shared/dataNota.ts';
 import { getItems } from './store.ts';
 
@@ -39,7 +40,7 @@ function promemoriaDovuti(items: Item[], now: Date, notificati: Record<string, n
     if (i.eliminato || !isOpen(i)) continue;
     const due = dueDate(i);
     if (i.tipo === 'routine') {
-      if (i.oraPromemoria && i.stato !== 'parcheggiato' && min >= aMinuti(i.oraPromemoria) && !fattaOggi(i, giorno)) {
+      if (ROUTINE_VISIBILI && i.oraPromemoria && i.stato !== 'parcheggiato' && min >= aMinuti(i.oraPromemoria) && !fattaOggi(i, giorno)) {
         const chiave = `${i.id}|routine|${giorno}`;
         if (!notificati[chiave]) out.push({ chiave, titolo: i.titolo, corpo: i.obiettivo ?? 'Routine di oggi' });
       }

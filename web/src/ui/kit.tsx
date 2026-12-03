@@ -9,7 +9,7 @@ import { tempoDi } from '../lib/sessione.ts';
 import { formatoCronometro } from '../../../shared/sessione.ts';
 import { stimaProgetto } from '../../../shared/views.ts';
 import { livelloMargine, percentuale } from '../../../shared/stima.ts';
-import { useLayer, useNav, type Tab } from './nav.tsx';
+import { ROUTINE_VISIBILI, useLayer, useNav, type Tab } from './nav.tsx';
 import { avanzaStato, cambiaStato, statoVisto } from '../lib/actions.ts';
 import { useScorri, type AzioniScorrimento } from './scorri.ts';
 import { apriStatoMenu } from '../lib/statoMenu.ts';
@@ -18,11 +18,11 @@ import { etichettaData } from '../../../shared/dataNota.ts';
 import { formatShortYear } from '../../../shared/dates.ts';
 
 /** Intestazione di una schermata: titolo, sottotitolo grigio e, a destra, un elemento libero (di solito i pulsanti tondi). */
-export function Top({ title, sub, subNode, right, onTitle, placeholder, autoFocus }: { title: string; sub?: string; subNode?: ReactNode; right?: ReactNode; onTitle?: (t: string) => void; placeholder?: string; autoFocus?: boolean }) {
+export function Top({ title, sub, subNode, right, onTitle, placeholder, autoFocus, senzaTitolo }: { title: string; senzaTitolo?: boolean; sub?: string; subNode?: ReactNode; right?: ReactNode; onTitle?: (t: string) => void; placeholder?: string; autoFocus?: boolean }) {
   return (
-    <div className="top">
+    <div className={senzaTitolo ? 'top top-senza-titolo' : 'top'}>
       <div style={{ minWidth: 0, flex: 1 }}>
-        {onTitle
+        {senzaTitolo ? null : onTitle
           ? <input className="title title-input" value={title} placeholder={placeholder} aria-label="Titolo" autoFocus={autoFocus} onChange={(e) => onTitle(e.target.value)} />
           : <div className="title">{title}</div>}
         {subNode ? <div className="sub sub-pillole">{subNode}</div> : sub && <div className="sub">{sub}</div>}
@@ -369,7 +369,7 @@ export function ImportanzaDoppia({ valore, onChange, label }: { valore?: number;
   const stile = { '--p': `${(v - lo) / (hi - lo) * 100}%`, '--col': colore(v) } as React.CSSProperties;
   return (
     <div className="imp-blocco" role="group" aria-label={label}>
-      <div className="imp-t"><span>{label}</span><b>{v.toFixed(2).replace('.', ',')} · {NOMI_IMPORTANZA[k]}</b></div>
+      <div className="imp-t"><span>{label}</span></div>
       <div className="imp-gradi">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" className={clsx(n === k && 'on')} style={{ '--c': colore(n) } as React.CSSProperties}
@@ -382,7 +382,6 @@ export function ImportanzaDoppia({ valore, onChange, label }: { valore?: number;
           onChange={(e) => muovi(Math.round(Number(e.target.value) * 100) / 100)}
           onPointerUp={(e) => salva(Math.round(Number(e.currentTarget.value) * 100) / 100)} />
       </div>
-      <div className="imp-ag"><span>basso</span><span>alto</span></div>
     </div>
   );
 }
@@ -424,9 +423,9 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /** Nomi delle cinque schede; `breve` è il nome che sta nella barra del telefono, dove «Intrattenimento» non entra. */
-const TAB_NOMI: { id: Tab; nome: string; breve?: string }[] = [
+const TAB_NOMI: { id: Tab; nome: string; breve?: string }[] = ([
   { id: 'oggi', nome: 'Priorità' }, { id: 'fare', nome: 'Attività' }, { id: 'scoprire', nome: 'Intrattenimento', breve: 'Intratt.' }, { id: 'curiosita', nome: 'Curiosità' }, { id: 'routine', nome: 'Routine' },
-];
+] as { id: Tab; nome: string; breve?: string }[]).filter((t) => ROUTINE_VISIBILI || t.id !== 'routine');
 
 /** Barra delle cinque schede in basso (solo telefono, con le icone: sul sito la barra laterale è senza). Nessuna scheda risulta attiva mentre è aperta una schermata sopra la pila. */
 export function TabBar() {

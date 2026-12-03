@@ -131,4 +131,22 @@ final class RigaFlat {
         cv.drawRoundRect(r, raggio, raggio, p(colore, Paint.Style.STROKE, d));
         return b;
     }
+
+    /** Pulsante «+» della nota veloce, 70 dp: quadrato arrotondato con il fondo dato, il segno e il contorno (2 dp) nel colore primario. */
+    static Bitmap piu(Context c, int colore, int fondo) {
+        float d = dp(c, 1);
+        int n = Math.round(70 * d);
+        Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        RectF r = new RectF(d, d, n - d, n - d);
+        float raggio = 22 * d;
+        cv.drawRoundRect(r, raggio, raggio, p(fondo, Paint.Style.FILL, 0));
+        cv.drawRoundRect(r, raggio, raggio, p(colore, Paint.Style.STROKE, 2 * d));
+        Paint segno = p(colore, Paint.Style.STROKE, 3.6f * d);
+        segno.setStrokeCap(Paint.Cap.ROUND);
+        float m = n / 2f, l = 14 * d;
+        cv.drawLine(m - l, m, m + l, m, segno);
+        cv.drawLine(m, m - l, m, m + l, segno);
+        return b;
+    }
 }

@@ -180,6 +180,20 @@ final class WidgetDati {
         prefs(c).edit().putString("stile", nome == null ? "" : nome).apply();
     }
 
+    /** Colore primario della palette dell'app per il widget chiaro o scuro (l'app manda «#chiaro|#scuro»); senza, il grafite. */
+    static int accento(Context c, boolean scuro) {
+        String[] a = prefs(c).getString("accento", "").split("\\|");
+        try {
+            if (a.length == 2) return android.graphics.Color.parseColor(a[scuro ? 1 : 0]);
+        } catch (Exception ignored) {
+        }
+        return android.graphics.Color.parseColor(scuro ? "#C3C7CF" : "#4B5058");
+    }
+
+    static void salvaAccento(Context c, String valore) {
+        prefs(c).edit().putString("accento", valore == null ? "" : valore).apply();
+    }
+
     static void salvaArchivio(Context c, String json) {
         prefs(c).edit().putString("archivio", json).apply();
     }

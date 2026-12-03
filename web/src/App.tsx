@@ -6,7 +6,7 @@ import { useMediaQuery } from './lib/media.ts';
 import { isNative } from './lib/native.ts';
 import { chiudiToast } from './lib/toast.ts';
 import { clsx } from './lib/util.ts';
-import { NavContext, type Nav, type Screen, type SubFare, type SubScoprire, type Tab } from './ui/nav.tsx';
+import { NavContext, ROUTINE_VISIBILI, type Nav, type Screen, type SubFare, type SubScoprire, type Tab } from './ui/nav.tsx';
 import { TabBar } from './ui/kit.tsx';
 import { Sidebar } from './ui/Sidebar.tsx';
 import { Oggi } from './screens/Oggi.tsx';
@@ -237,7 +237,7 @@ export function App() {
       {tab === 'fare' && <Fare />}
       {tab === 'scoprire' && <Scoprire />}
       {tab === 'curiosita' && <Curiosita />}
-      {tab === 'routine' && <Routine />}
+      {tab === 'routine' && (ROUTINE_VISIBILI ? <Routine /> : <Oggi />)}
     </>
   );
 

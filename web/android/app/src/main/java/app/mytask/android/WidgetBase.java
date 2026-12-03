@@ -54,6 +54,12 @@ public abstract class WidgetBase extends AppWidgetProvider {
 
         // stile Vetro (scelto nell'app): sfondo, messaggio a lista vuota e pulsante + con i colori della palette
         StileVetro vt = StileVetro.leggi(c, s);
+        if (vt == null) {
+            // Flat: «+» come nell'app, fondo chiaro (scuro nel tema scuro) con il segno e il contorno nel colore primario della palette
+            v.setInt(R.id.nota, "setBackgroundResource", 0);
+            v.setViewPadding(R.id.nota, 0, 0, 0, 0);
+            v.setImageViewBitmap(R.id.nota, RigaFlat.piu(c, WidgetDati.accento(c, s), android.graphics.Color.parseColor(s ? "#1D1F23" : "#FAFAFA")));
+        }
         if (vt != null) {
             int bg = vt.sfondoWidget(c);
             if (bg != 0) v.setInt(R.id.radice, "setBackgroundResource", bg);

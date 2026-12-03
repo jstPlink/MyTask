@@ -41,7 +41,7 @@ export function Fare() {
 
   return (
     <>
-      <Top title="Attività" sub={`${nAttivita} attività · ${nProgetti} ${nProgetti === 1 ? 'progetto' : 'progetti'} · ${nEsperienze} ${nEsperienze === 1 ? 'esperienza' : 'esperienze'}`} right={<PulsanteAspetto />} />
+      <Top senzaTitolo={!nav.wide} title="Attività" sub={`${nAttivita} attività · ${nProgetti} ${nProgetti === 1 ? 'progetto' : 'progetti'} · ${nEsperienze} ${nEsperienze === 1 ? 'esperienza' : 'esperienze'}`} right={<PulsanteAspetto />} />
       <div className="fisso">
         <Seg nav uguali compatto voci={SUB} attivo={nav.fareSub} onChange={nav.setFareSub} />
         {!nav.wide && <Cerca valore={q} onChange={setQ} placeholder="Cerca nelle attività" />}
@@ -145,7 +145,7 @@ function Progetti({ filtro }: { filtro: Filtro }) {
       </GruppoProgetto>
     );
   };
-  return <Sezione titolo="Progetti" dettaglio={lista.length} senzaTitolo>{lista.map(gruppo)}</Sezione>;
+  return <Sezione titolo="Progetti" senzaTitolo>{lista.map(gruppo)}</Sezione>;
 }
 
 /** Sotto-scheda Esperienze (la lista vera è `RigheEsperienze`). */
@@ -211,7 +211,7 @@ function RigheEsperienze({ titolo, filtro }: { titolo?: boolean; filtro?: Filtro
   // In «Tutte le attività» le esperienze sono una sola sezione, prima quelle con data.
   const conDataF = v.conData.filter((i) => !filtro || filtro.has(i.id));
   const senzaDataF = senzaData.filter((i) => !filtro || filtro.has(i.id));
-  if (titolo) return <Sezione titolo="Esperienze" dettaglio={tutte.length} senzaTitolo>{conDataF.map(riga)}{senzaDataF.map(riga)}</Sezione>;
+  if (titolo) return <Sezione titolo="Esperienze" senzaTitolo>{conDataF.map(riga)}{senzaDataF.map(riga)}</Sezione>;
   const perData = (a: Item, b: Item) => (dueDate(a) ?? '9999').localeCompare(dueDate(b) ?? '9999') || (b.interesse ?? 3) - (a.interesse ?? 3);
   let corpo: ReactNode;
   if (ordine === 'luogo') {
