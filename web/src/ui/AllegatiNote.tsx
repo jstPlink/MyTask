@@ -39,8 +39,8 @@ export function AllegatiNote({ link, immagini, onChange }: {
   return (
     <div className="allegati">
       <div className="btns" style={{ marginTop: 6 }}>
-        <button type="button" className="btn" onClick={() => setInserendo(true)}>＋ Link</button>
-        <button type="button" className="btn" onClick={() => file.current?.click()}>＋ Immagine</button>
+        <button type="button" className="btn sobrio" onClick={() => setInserendo(true)}>＋ Link</button>
+        <button type="button" className="btn sobrio" onClick={() => file.current?.click()}>＋ Immagine</button>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void aggiungiImmagine(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       {inserendo && (

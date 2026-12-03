@@ -162,13 +162,15 @@ export interface VistaOggi {
   prossimi: Entry[];
   /** Attività già avviate (in pausa o in corso) che non rientrano nelle prime 5: la pagina Priorità le mostra a richiesta sotto la quinta. */
   avviate: Entry[];
+  /** Modalità concentrazione: c'è un'attività in scadenza entro 7 giorni (o già scaduta), quindi le attività mostrate sono solo 3. */
+  concentrato: boolean;
   /** Note con la data fissa nei prossimi giorni (`inArrivo`): fuori dalla classifica, in una sezione a parte sotto le attività. */
   inArrivo: Entry[];
   inbox: number;
 }
 
 /** Quante curiosità mostra al massimo la pagina Priorità nel gruppo «Curiosità». */
-export const MAX_CURIOSITA_OGGI = 5;
+export const MAX_CURIOSITA_OGGI = 3;
 
 /** Ogni quante ore la pagina Priorità cambia le curiosità proposte (alle 0, 6, 12 e 18, ora locale). */
 export const ORE_ROTAZIONE_CURIOSITA = 6;
@@ -202,10 +204,14 @@ export function curiositaDaSmaltire(items: Item[], now: number = Date.now(), max
 }
 
 /** Quante attività mostra Priorità al massimo: le 5 con la posizione migliore, e basta (niente scadute o «in pausa» oltre la quinta). */
-const MAX_OGGI = 5;
+export const MAX_OGGI = 5;
+/** Con un'attività in scadenza entro questi giorni (o già scaduta) Priorità passa in «modalità concentrazione»… */
+export const GIORNI_CONCENTRAZIONE = 7;
+/** …e mostra solo queste attività, per concentrare le energie su poche cose. */
+export const MAX_OGGI_CONCENTRATO = 3;
 
 /**
- * Cosa compare in Priorità: le routine del giorno, le 5 note con la posizione migliore nella classifica unica (anche con una scadenza futura;
+ * Cosa compare in Priorità: le routine del giorno, le 5 note (3 con una scadenza entro 7 giorni o già passata) con la posizione migliore nella classifica unica (anche con una scadenza futura;
  * un progetto con il suo prossimo passo; le esperienze solo se scadute o in scadenza oggi), mai di più, poi le scadenze dei prossimi 7 giorni
  * e il numero di note in Inbox. Il numero che ogni nota porta è la sua posizione nella classifica unica.
  */
@@ -217,8 +223,13 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
   const perClassifica = (a: Entry, b: Entry) => b.punteggio - a.punteggio || posizione(a) - posizione(b) || a.item.id.localeCompare(b.item.id);
   const dovuta = (e: Entry) => { const d = due(e); return d !== undefined && diffDays(d, today) <= 0; };
 
-  // al massimo 5 attività, le migliori della classifica: nessuna aggiunta oltre la quinta
-  const fare = cand.filter((e) => e.item.tipo !== 'esperienza' || dovuta(e)).sort(perClassifica).slice(0, MAX_OGGI);
+  // al massimo 5 attività, le migliori della classifica; con una scadenza vicina (entro 7 giorni) o già passata solo 3, e quella in scadenza
+  // più importante c'è sempre (se non è tra le prime 3 prende il posto della terza). Finita, si torna a 5.
+  const attivita = cand.filter((e) => e.item.tipo !== 'esperienza' || dovuta(e)).sort(perClassifica);
+  const urgente = attivita.find((e) => { const d = due(e); return d !== undefined && diffDays(d, today) <= GIORNI_CONCENTRAZIONE; });
+  const concentrato = !!urgente;
+  const fare = attivita.slice(0, concentrato ? MAX_OGGI_CONCENTRATO : MAX_OGGI);
+  if (urgente && !fare.includes(urgente)) fare[fare.length - 1] = urgente;
 
   const limite = addDays(today, 7);
   const prossimi = live(items)
@@ -236,6 +247,7 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
     routine: routineDueToday(items, today),
     fare,
     avviate,
+    concentrato,
     curiosita: curiositaDaSmaltire(items, now),
     prossimi,
     inArrivo: candidatiOggi(items, today, now, true)

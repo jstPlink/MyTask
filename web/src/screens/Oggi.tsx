@@ -7,7 +7,7 @@
  *
  * - Tocco su una riga: apre la scheda della nota; la casella apre il foglio degli stati.
  * - Le attività dello stesso progetto sono riunite sotto la testata del progetto, il numero è la posizione in classifica.
- * - «Curiosità»: dopo le attività, al massimo cinque curiosità, le prime della classifica delle curiosità (tempo stimato 55%, interesse 45%):
+ * - «Curiosità»: dopo le attività, al massimo tre curiosità, le prime della classifica delle curiosità (tempo stimato 55%, interesse 45%):
  *   pallino verde e fermo con la posizione (il riempimento è l'interesse); la casella le segna come approfondite.
  * - Telefono: titolo con i pulsanti tondi (Aspetto, Inbox, Altro) e «+» per la cattura. Da 900 px (`nav.wide`) la stessa
  *   colonna senza pulsanti né «+», che stanno nella barra laterale.

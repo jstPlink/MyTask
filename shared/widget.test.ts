@@ -43,7 +43,7 @@ test('widget: dopo le attività ci sono le curiosità, senza posizione né stima
   assert.equal(r[0].p, 80);
   assert.equal(r[0].k, undefined);
   const c = r.filter((x) => x.k === 'c');
-  assert.equal(c.length, 5, 'tutte e cinque le curiosità, nessuna tagliata');
+  assert.equal(c.length, 3, 'tre curiosità, come in Priorità');
   assert.ok(c.every((x) => x.r === undefined && x.p === undefined), 'niente posizione né stima: il widget mostra «?»');
   assert.ok(c.every((x) => x.b === undefined && x.l === 1), 'le curiosità non battono e non hanno il colore del livello');
   assert.equal(r.indexOf(c[0]), 1, 'le curiosità vengono dopo le attività');
@@ -67,3 +67,13 @@ test('widget: archivio compatto con testo di ricerca normalizzato, senza contatt
   assert.ok(arch[0].k.includes('perdita nel bagno'));
   assert.equal(archivioWidget([mk({ stato: 'fatto' })])[0].c, 1);
 });
+
+test('widget: come Priorità, 5 attività e solo 3 con una scadenza entro 7 giorni', () => {
+  const libere = Array.from({ length: 8 }, (_, i) => mk({ titolo: `Libera ${i}`, importanza: 3 }));
+  assert.equal(righeWidget(libere, OGGI).filter((x) => x.k !== 'c').length, 5);
+  const urgente = mk({ titolo: 'Urgente', importanza: 1, fine: OGGI });
+  const r = righeWidget([...libere, urgente], OGGI).filter((x) => x.k !== 'c');
+  assert.equal(r.length, 3);
+  assert.ok(r.some((x) => x.t === 'Urgente'));
+});
+

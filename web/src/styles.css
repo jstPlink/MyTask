@@ -1158,3 +1158,27 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
 .scorri-azione.pronta.pausa { background: #b45309; }
 .scorri-azione.pronta.fatta { background: #2f7d5b; }
 
+/* ---- Scheda della nota: titolo con il tasto quadrato del tipo, barra dello stato in fondo ---- */
+.titolo-riga { display: flex; align-items: center; gap: 12px; }
+.titolo-riga .title-input { flex: 1; min-width: 0; resize: none; overflow: hidden; padding: 12px 0; line-height: 1.15; }
+.scelta-quadrato { flex: none; position: relative; }
+.scelta-quadrato .scelta { position: relative; }
+.scelta-btn.quadrato-btn { width: 62px; min-height: 62px; padding: 7px 4px; flex-direction: column; justify-content: center; gap: 4px; border-radius: var(--r-g, 14px); border: 1px solid var(--line); background: var(--surface2); }
+.scelta-btn.quadrato-btn:hover { background: color-mix(in srgb, var(--ink) 12%, var(--surface2)); }
+.scelta-btn.quadrato-btn b { font-size: 11px; font-weight: 700; max-width: 100%; text-align: center; line-height: 1.1; white-space: normal; }
+.scelta-quadrato .scelta-menu { right: 0; left: auto; }
+.blocco-titolo .sub-pillole { margin-top: 8px; }
+/* barra in fondo: Fatta (verde) a sinistra, Inizia (blu) o Riprendi (giallo) a destra */
+.barra-stato { flex: none; display: flex; gap: 10px; padding: 10px 18px 12px; background: var(--bg); border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+.shell .barra-stato { padding-left: max(22px, calc((100% - var(--colonna)) / 2)); padding-right: max(22px, calc((100% - var(--colonna)) / 2)); }
+.modal-voce .barra-stato { padding: 12px 22px 16px; }
+.bs-btn { flex: 1; min-height: 48px; border-radius: var(--r-g, 14px); font-size: 15px; font-weight: 800; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bs-btn.fatta { background: #2f7d5b; }
+.bs-btn.inizia { background: #2563eb; }
+.bs-btn.riprendi { background: #d9a400; color: #2b2000; }
+.bs-btn.riapri { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
+.bs-btn:active { transform: scale(.98); }
+/* pulsanti «Link» e «Immagine» delle note: sobri, senza contorno colorato */
+.btn.sobrio, html[data-stile] .btn.sobrio { border: 1px solid var(--line); background: var(--surface2); color: var(--ink); box-shadow: none; }
+
+.scelta-btn.quadrato-btn .badge-icona { transform: scale(1.25); margin: 2px 0 3px; }

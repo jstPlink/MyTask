@@ -140,7 +140,7 @@ test('Classifica unica: la stessa posizione in Oggi, in Attività, nel progetto 
 });
 
 test('Priorità: le 5 note con la posizione migliore in assoluto, anche con scadenza futura, e i numeri partono da 1', () => {
-  const futura = mk({ titolo: 'Futura', importanza: 5, fine: addDays(OGGI, 3) });
+  const futura = mk({ titolo: 'Futura', importanza: 5, fine: addDays(OGGI, 10) }); // oltre 7 giorni: niente modalità concentrazione
   const libere = [1, 2, 3, 4, 5, 6].map((k) => mk({ titolo: `Libera ${k}`, importanza: 2 }));
   const tutte = [...libere, futura];
   const classifica = classificaPriorita(tutte, OGGI, NOW);
@@ -159,10 +159,10 @@ test('Oggi: prossimi 7 giorni e voci parcheggiate', () => {
   assert.ok(!v.fare.some((e) => e.item.id === park.id));
 });
 
-test('Priorità: il gruppo «Curiosità» propone cinque curiosità, separate dalle attività', () => {
+test('Priorità: il gruppo «Curiosità» propone tre curiosità, separate dalle attività', () => {
   const tutte = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((titolo) => mk({ tipo: 'curiosita', titolo }));
   const v = vistaOggi(tutte, OGGI, NOW);
-  assert.equal(v.curiosita.length, 5);
+  assert.equal(v.curiosita.length, 3);
   // le curiosità non entrano nelle attività né nella loro classifica
   assert.ok(!v.fare.some((e) => e.item.tipo === 'curiosita'));
   assert.deepEqual(vistaOggi([], OGGI, NOW).curiosita, []);
@@ -201,7 +201,7 @@ test('notifiche native: promemoria, insistenza e routine', async () => {
   const ins = pianificaNotifiche([insiste], ora);
   assert.equal(ins.length, 14); // dal 16 ottobre, 14 giorni
   assert.equal(new Date(ins[0].quando).getDate(), 16);
-  assert.equal(ins[0].corpo, 'Scaduta ieri, ancora da fare');
+  assert.equal(ins[0].corpo, 'Scaduta ieri, ancora da fare. Se è troppo grande, dividila in passi più piccoli: trasformala in progetto.');
   assert.equal(new Set(ins.map((x) => x.id)).size, 14);
   assert.equal(pianificaNotifiche([{ ...insiste, stato: 'fatto' }], ora).length, 0);
 
@@ -310,10 +310,26 @@ test('curiosità: quelle iniziate restano sempre, le archiviate mai', () => {
   }
 });
 
-test('Priorità: al massimo cinque attività, anche se altre sono scadute', () => {
+test('Priorità: al massimo cinque attività; con scadute solo tre', () => {
   const scadute = Array.from({ length: 8 }, (_, k) => mk({ titolo: `Scaduta ${k}`, fine: '2000-01-01', sforzoMin: 20 }));
   const inPausa = mk({ titolo: 'In pausa', stato: 'in_pausa', importanza: 1 });
-  assert.equal(vistaOggi([...scadute, inPausa], OGGI, NOW).fare.length, 5);
+  const v = vistaOggi([...scadute, inPausa], OGGI, NOW);
+  assert.equal(v.fare.length, 3);
+  assert.equal(v.concentrato, true);
+  const senza = Array.from({ length: 8 }, (_, k) => mk({ titolo: `Libera ${k}`, sforzoMin: 20 }));
+  const w = vistaOggi(senza, OGGI, NOW);
+  assert.equal(w.fare.length, 5);
+  assert.equal(w.concentrato, false);
+});
+
+test('Priorità: una scadenza entro 7 giorni porta a 3 attività e quella in scadenza c è sempre; oltre 7 giorni no', () => {
+  const importanti = Array.from({ length: 6 }, (_, k) => mk({ titolo: `Importante ${k}`, importanza: 5, sforzoMin: 10 }));
+  const tra7 = mk({ titolo: 'Tra 7 giorni', importanza: 1, fine: addDays(OGGI, 7) });
+  const v = vistaOggi([...importanti, tra7], OGGI, NOW);
+  assert.equal(v.fare.length, 3);
+  assert.ok(v.fare.some((e) => e.item.id === tra7.id), 'la nota in scadenza è tra le tre');
+  const tra8 = mk({ titolo: 'Tra 8 giorni', importanza: 1, fine: addDays(OGGI, 8) });
+  assert.equal(vistaOggi([...importanti, tra8], OGGI, NOW).fare.length, 5);
 });
 
 test('Priorità: un progetto è solo un contenitore, senza passi non compare; con passi compare il suo prossimo passo', () => {
@@ -345,7 +361,7 @@ test('notifiche: una al giorno, a scadenza da N giorni prima e con la data fissa
   const scad = mk({ titolo: 'Relazione', inizio: '2026-10-17', promemoriaGiornaliero: { giorniPrima: 3, ora: '09:00' } });
   assert.deepEqual(pianificaNotifiche([scad], ora, 5).map((x) => x.corpo), ['Scade domani', 'Scade oggi']); // senza «Ripeti» si ferma alla data
   const n1 = pianificaNotifiche([{ ...scad, insisti: { ogniMinuti: 1440 } }], ora, 5);
-  assert.deepEqual(n1.slice(0, 4).map((x) => x.corpo), ['Scade domani', 'Scade oggi', 'Scaduta ieri, ancora da fare', 'Scaduta da 2 giorni, ancora da fare']);
+  assert.deepEqual(n1.slice(0, 4).map((x) => x.corpo), ['Scade domani', 'Scade oggi', 'Scaduta ieri, ancora da fare. Se è troppo grande, dividila in passi più piccoli: trasformala in progetto.', 'Scaduta da 2 giorni, ancora da fare. Se è troppo grande, dividila in passi più piccoli: trasformala in progetto.']);
   assert.equal(new Date(n1[0].quando).getDate(), 16); // quella di oggi alle 9 è già passata
   assert.equal(new Set(n1.map((x) => x.id)).size, n1.length);
   const fissa = mk({ titolo: 'Dentista', inizio: '2026-10-17', oraInizio: '16:30', tipoData: 'fissa', promemoriaGiornaliero: { giorniPrima: 0, ora: '09:00' }, insisti: { ogniMinuti: 1440 } });
@@ -419,4 +435,14 @@ test('priorità: un solo parametro molto alto basta per il rosso, anche con i pe
   impostaPesi({ scadenza: 0, importanza: 1, tempo: 0, eta: 0 });
   assert.ok(!rossa(mk({ importanza: 1, fine: OGGI })), 'un parametro con peso 0 è spento e non spinge');
   impostaPesi(undefined);
+});
+
+test('notifiche: dopo la scadenza un attività propone di dividerla, prima no', async () => {
+  const { testoPromemoria, CONSIGLIO_DIVIDI } = await import('./dataNota.ts');
+  const n = mk({ titolo: 'Grande', fine: '2026-10-10' });
+  assert.ok(testoPromemoria(n, '2026-10-12').startsWith('Scaduta da 2 giorni'));
+  assert.ok(testoPromemoria(n, '2026-10-12').endsWith(CONSIGLIO_DIVIDI));
+  assert.ok(!testoPromemoria(n, '2026-10-10').includes(CONSIGLIO_DIVIDI), 'il giorno stesso non ancora');
+  assert.ok(!testoPromemoria({ ...n, tipo: 'esperienza' }, '2026-10-12').includes(CONSIGLIO_DIVIDI), 'solo le attività');
+  assert.ok(!testoPromemoria({ ...n, tipoData: 'fissa' }, '2026-10-12').includes(CONSIGLIO_DIVIDI), 'non con una data fissa (un appuntamento)');
 });

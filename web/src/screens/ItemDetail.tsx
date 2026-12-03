@@ -9,20 +9,21 @@
  * Titolo, tipo e stato stanno nella barra in alto (titolo da scrivere, tipo e stato come pillole con menu); una nota dell'Inbox aperta diventa di base un'attività.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NOMI_FASCIA, NOMI_TIPO, TIPI_INTRATTENIMENTO, type Fascia, type Item, type TipoData, type Tipo, type VoceChecklist } from '../../../shared/types.ts';
+import { NOMI_FASCIA, NOMI_TIPO, TIPI_INTRATTENIMENTO, type Fascia, type Item, type Stato, type TipoData, type Tipo, type VoceChecklist } from '../../../shared/types.ts';
 import { diffDays, formatLong, formatShortYear, relativeDays, today } from '../../../shared/dates.ts';
 import { inizioPromemoria, tipoDataDi } from '../../../shared/dataNota.ts';
 import { livelloPriorita, dueDate, componentiPunteggio, score } from '../../../shared/priority.ts';
 import { avanzamento, classificaPriorita, figli, luoghiUsati, nomiUsati, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
 import { useAdesso, useAspetto, useItems, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
-import { STATI_NOTA, cambiaStato, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
+import { cambiaStato, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
 import { getItem, removeItem, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
+import { apriStatoMenu } from '../lib/statoMenu.ts';
 import { cercaPagine } from '../lib/libri.ts';
 import { ENERGIE, MOOD, PIATTAFORME_BASE, TIPOLOGIE } from '../../../shared/stasera.ts';
 import { useRiordino } from '../ui/riordina.tsx';
-import { Back, ClasseCasella, DatiProgetto, ETICHETTA, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle, Top } from '../ui/kit.tsx';
+import { Back, DatiProgetto, ETICHETTA, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle, Top } from '../ui/kit.tsx';
 import { BadgeTipo } from '../ui/Icone.tsx';
 import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
@@ -129,6 +130,8 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   const bloccata = stimaBloccata(d.sforzoMin, lavoratoMs);
   const corretta = d.sforzoMin ? tempoAtteso(d.sforzoMin, margine) : undefined;
   const proposta = d.sforzoMin && d.stimaCorretta !== d.sforzoMin && Math.round(margine * 100) !== 0 && corretta !== d.sforzoMin ? corretta : undefined;
+  // Stato: solo per voci già salvate, escluse routine (si spuntano per giorno), bozze non assegnate e progetti (lo stato dipende dalle note sotto)
+  const conStato = !!getItem(d.id) && t !== 'routine' && t !== 'nota' && t !== 'progetto';
   const classifica = useMemo(() => classificaPriorita(tutte, oggi), [tutte, oggi]); // posizione unica, uguale in tutte le schermate
   const passi = useMemo(() => (t === 'progetto' ? figli(tutte, d.id).filter((c) => c.stato !== 'parcheggiato') : []), [tutte, t, d.id]);
   const checklist = d.checklist ?? [];
@@ -259,25 +262,20 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
         )}
       </div>
       <div className="scroll">
-        {/* Titolo, tipo e stato: un blocco come quelli sotto */}
+        {/* Titolo e, a destra, il tasto quadrato del tipo; lo stato si cambia con la barra in fondo alla scheda */}
         <section className="gruppo blocco-titolo">
-          <input className="title-input" value={d.titolo} placeholder="Cosa?" aria-label="Titolo" autoFocus={!id} onChange={(e) => up({ titolo: e.target.value })} />
-          <div className="sub-pillole">
-          <Scelta pillola label="Tipo" valore={gruppoDi(t)}
-            onChange={(g) => cambiaTipo(g === 'intrattenimento' ? (IS_INTRATT(t) ? t : 'film') : (g as Tipo))}
-            voci={(GRUPPI_TIPO.includes(gruppoDi(t)) ? GRUPPI_TIPO : [...GRUPPI_TIPO, gruppoDi(t)]).map((g) => ({ id: g, nome: NOMI_GRUPPO[g], icona: <BadgeTipo tipo={g === 'intrattenimento' ? 'film' : (g as Tipo)} /> }))} />
-          {IS_INTRATT(t) && (
-            <Scelta pillola label="Sezione" valore={t} onChange={cambiaTipo}
-              voci={TIPI_INTRATTENIMENTO.map((x) => ({ id: x, nome: NOMI_TIPO[x], icona: <BadgeTipo tipo={x} /> }))} />
-          )}
-          {/* Stato: solo per voci già salvate, escluse routine (si spuntano per giorno), bozze non assegnate e progetti (lo stato dipende dalle note sotto) */}
-          {getItem(d.id) && t !== 'routine' && t !== 'nota' && t !== 'progetto' && (
-            <Scelta pillola label="Stato" valore={statoVisto(d.stato)}
-              classe={clsx(statoVisto(d.stato) === 'in_corso' && 'st-prog', statoVisto(d.stato) === 'in_pausa' && 'st-pausa', statoVisto(d.stato) === 'fatto' && 'st-fatto')}
-              onChange={(id) => { salva(d); cambiaStato(getItem(d.id) ?? d, id); }}
-              voci={STATI_NOTA.map((x) => ({ id: x.id, nome: x.nome, icona: <span className={clsx('cb', ClasseCasella(x.id))} aria-hidden="true" /> }))} />
-          )}
+          <div className="titolo-riga">
+            <TitoloNota valore={d.titolo} autoFocus={!id} onChange={(v) => up({ titolo: v })} />
+            <Scelta quadrato label="Tipo" valore={gruppoDi(t)}
+              onChange={(g) => cambiaTipo(g === 'intrattenimento' ? (IS_INTRATT(t) ? t : 'film') : (g as Tipo))}
+              voci={(GRUPPI_TIPO.includes(gruppoDi(t)) ? GRUPPI_TIPO : [...GRUPPI_TIPO, gruppoDi(t)]).map((g) => ({ id: g, nome: NOMI_GRUPPO[g], icona: <BadgeTipo tipo={g === 'intrattenimento' ? 'film' : (g as Tipo)} /> }))} />
           </div>
+          {IS_INTRATT(t) && (
+            <div className="sub-pillole">
+              <Scelta pillola label="Sezione" valore={t} onChange={cambiaTipo}
+                voci={TIPI_INTRATTENIMENTO.map((x) => ({ id: x, nome: NOMI_TIPO[x], icona: <BadgeTipo tipo={x} /> }))} />
+            </div>
+          )}
         </section>
         {/* Attività, progetto, esperienza: progetto di appartenenza, data e scadenza fissa, importanza o interesse, tempo stimato, luogo, promemoria */}
         {IS_DATATO(t) && (
@@ -524,6 +522,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
           </div>
         )}
       </div>
+      {conStato && <BarraStato voce={salvataOra ?? d} lavoratoMs={lavoratoMs} prima={() => salva(d)} />}
     </>
   );
 }
@@ -551,3 +550,54 @@ function AggiungiRiga({ placeholder, onAdd }: { placeholder: string; onAdd: (v: 
     </form>
   );
 }
+
+/** Titolo della nota: va a capo da solo (resta tutto visibile accanto al tasto del tipo); Invio chiude la modifica invece di andare a capo. */
+function TitoloNota({ valore, onChange, autoFocus }: { valore: string; onChange: (v: string) => void; autoFocus?: boolean }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [valore]);
+  return (
+    <textarea ref={ref} className="title-input" rows={1} value={valore} placeholder="Cosa?" aria-label="Titolo" autoFocus={autoFocus}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+      onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))} />
+  );
+}
+
+/**
+ * Barra in fondo alla scheda: «Fatta» (verde) a sinistra; a destra «Inizia» (blu) se la nota non è mai partita, «Riprendi» (giallo)
+ * se è già stata iniziata. La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
+ * stati (in pausa, archiviata, da fare). Una nota fatta o archiviata ha solo «Riapri».
+ */
+function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: number; prima: () => void }) {
+  const s = statoVisto(voce.stato);
+  const timer = useRef<number | undefined>(undefined);
+  const lungo = useRef(false);
+  const vai = (stato: Stato) => { prima(); cambiaStato(getItem(voce.id) ?? voce, stato); };
+  if (s === 'fatto' || s === 'parcheggiato') {
+    return (
+      <div className="barra-stato">
+        <button type="button" className="bs-btn riapri" onClick={() => vai('da_fare')}>↺ {s === 'fatto' ? 'Riapri' : 'Ripristina'}</button>
+      </div>
+    );
+  }
+  const iniziata = s === 'in_pausa' || s === 'in_corso' || lavoratoMs >= 1000;
+  // con il timer (attività e curiosità) «Riprendi» su una nota già in corso riapre la schermata a tutto schermo; per gli altri tipi non serve
+  const destra = s === 'in_corso' && voce.tipo !== 'azione' && voce.tipo !== 'curiosita' ? null : (
+    <button type="button" className={clsx('bs-btn', iniziata ? 'riprendi' : 'inizia')} onClick={() => vai('in_corso')}>▶ {iniziata ? 'Riprendi' : 'Inizia'}</button>
+  );
+  return (
+    <div className="barra-stato">
+      <button type="button" className="bs-btn fatta"
+        onPointerDown={() => { lungo.current = false; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => { lungo.current = true; navigator.vibrate?.(25); prima(); apriStatoMenu(getItem(voce.id) ?? voce); }, 450); }}
+        onPointerUp={() => window.clearTimeout(timer.current)} onPointerLeave={() => window.clearTimeout(timer.current)} onPointerCancel={() => window.clearTimeout(timer.current)}
+        onContextMenu={(e) => { e.preventDefault(); if (!lungo.current) { prima(); apriStatoMenu(getItem(voce.id) ?? voce); } }}
+        onClick={() => { if (lungo.current) { lungo.current = false; return; } vai('fatto'); }}>✓ Fatta</button>
+      {destra}
+    </div>
+  );
+}
+

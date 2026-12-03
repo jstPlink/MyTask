@@ -30,8 +30,17 @@ export function haNotificaIl(i: Item, giorno: string): boolean {
   return !!i.insisti && giorno >= (i.promemoriaGiornaliero ? addDays(due, 1) : due);
 }
 
-/** Testo della notifica quotidiana di `giorno` (YYYY-MM-DD) per una voce con data. */
+/** Suggerimento aggiunto alla notifica di un'attività dopo la data: dividerla in passi più piccoli (trasformandola in progetto). */
+export const CONSIGLIO_DIVIDI = 'Se è troppo grande, dividila in passi più piccoli: trasformala in progetto.';
+
+/** Testo della notifica quotidiana di `giorno` (YYYY-MM-DD) per una voce con data. Dopo una scadenza (non una data fissa), per un'attività, propone di dividerla. */
 export function testoPromemoria(i: Item, giorno: string): string {
+  const base = testoBase(i, giorno);
+  const n = diffDays(dueDate(i)!, giorno);
+  return n < 0 && i.tipo === 'azione' && tipoDataDi(i) === 'scadenza' ? `${base}. ${CONSIGLIO_DIVIDI}` : base;
+}
+
+function testoBase(i: Item, giorno: string): string {
   const due = dueDate(i)!;
   const n = diffDays(due, giorno); // giorni alla data (negativo = passata)
   if (tipoDataDi(i) === 'fissa') {

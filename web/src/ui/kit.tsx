@@ -458,7 +458,7 @@ interface VoceScelta<T extends string> { id: T; nome: string; icona: ReactNode |
  * "indietro" lo chiude senza lasciare la schermata; chiude anche un tocco fuori o Esc.
  */
 /** `pillola`: la tendina senza riga di campo, come pillola (sotto il titolo); `classe` ne tinge lo sfondo (es. lo stato). */
-export function Scelta<T extends string>({ label, valore, voci, onChange, pillola, classe }: { label: string; valore: T; voci: VoceScelta<T>[]; onChange: (v: T) => void; pillola?: boolean; classe?: string }) {
+export function Scelta<T extends string>({ label, valore, voci, onChange, pillola, quadrato, classe }: { label: string; valore: T; voci: VoceScelta<T>[]; onChange: (v: T) => void; pillola?: boolean; quadrato?: boolean; classe?: string }) {
   const [aperto, setAperto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // un livello per ogni tendina: due tendine nella stessa scheda (Tipo e Sezione) non devono chiudersi a vicenda
@@ -474,11 +474,11 @@ export function Scelta<T extends string>({ label, valore, voci, onChange, pillol
   }, [aperto]);
   const corrente = voci.find((v) => v.id === valore) ?? voci[0];
   return (
-    <div className={pillola ? 'scelta-pillola' : 'field scelta-field'} ref={ref}>
-      {!pillola && <span>{label}</span>}
+    <div className={quadrato ? 'scelta-quadrato' : pillola ? 'scelta-pillola' : 'field scelta-field'} ref={ref}>
+      {!pillola && !quadrato && <span>{label}</span>}
       <div className="scelta">
-        <button type="button" className={clsx('scelta-btn', pillola && 'pillola-btn', classe)} aria-haspopup="listbox" aria-expanded={aperto} aria-label={`${label}: ${corrente?.nome}`} onClick={() => setAperto(!aperto)}>
-          {corrente?.icona}<b>{corrente?.nome}</b><span className="scelta-freccia" aria-hidden="true">▾</span>
+        <button type="button" className={clsx('scelta-btn', pillola && 'pillola-btn', quadrato && 'quadrato-btn', classe)} aria-haspopup="listbox" aria-expanded={aperto} aria-label={`${label}: ${corrente?.nome}`} onClick={() => setAperto(!aperto)}>
+          {corrente?.icona}<b>{corrente?.nome}</b>{!quadrato && <span className="scelta-freccia" aria-hidden="true">▾</span>}
         </button>
         {aperto && (
           <ul className="scelta-menu" role="listbox" aria-label={label}>
