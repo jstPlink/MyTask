@@ -29,7 +29,7 @@ export function Curiosita() {
         {lista.length === 0 && filtro && <Empty>Nessun risultato: prova con altre parole.</Empty>}
         {lista.length === 0 && !filtro && <Empty>Niente da approfondire. Scrivi una curiosità con il pulsante +: di tanto in tanto comparirà nella pagina principale.</Empty>}
         {lista.length > 0 && (
-          <Sezione titolo="Da approfondire" dettaglio={lista.length}>
+          <Sezione titolo="Da approfondire" dettaglio={lista.length} senzaTitolo>
           {lista.map((i) => (
             <Row
               key={i.id}

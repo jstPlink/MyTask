@@ -60,7 +60,7 @@ const TIPI_PIATTO = ['Antipasto', 'Primo', 'Secondo', 'Contorno', 'Dolce', 'Piat
 export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }) {
   const nav = useNav();
   const tutte = useItems();
-  const flatStile = useAspetto().stile === 'base';
+  const flatStile = true;
   const iniziale = useMemo<Item>(() => (id && getItem(id)) || nuovaVoce({ tipo: nuovo?.tipo ?? 'azione', titolo: '', ...nuovo }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Una nota non assegnata (Inbox) che si apre diventa di base un'attività da fare; sarà l'utente a convertirla in altro.
   const [d, setD] = useState<Item>(() => (iniziale.tipo === 'nota' ? { ...iniziale, tipo: 'azione', inbox: undefined, importanza: iniziale.importanza ?? 3 } : iniziale));
@@ -313,6 +313,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
                 <Row key={c.id} voce={c} titolo={c.titolo} tipo={c.tipo} maniglia rank={classifica.get(c.id)}
                   level={livelloPriorita(withTemp(c), oggi)}
                   meta={[c.sforzoMin ? nomeTempo(c.sforzoMin) : undefined, dueDate(c) ? formatShortYear(dueDate(c)!, oggi) : undefined].filter(Boolean).join(' · ') || undefined}
+                  dettagli={null}
                   classe={ordPassi.preso === c.id ? 'sollevata' : undefined}
                   extra={ordPassi.presa(c.id)}
                   onOpen={() => nav.push({ k: 'item', id: c.id })} />
@@ -568,8 +569,8 @@ function TitoloNota({ valore, onChange, autoFocus }: { valore: string; onChange:
 }
 
 /**
- * Barra in fondo alla scheda: «Fatta» (verde) a sinistra; a destra «Inizia» (blu) se la nota non è mai partita, «Riprendi» (giallo)
- * se è già stata iniziata. La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
+ * Barra in fondo alla scheda: «Fatta» (verde pieno) a sinistra; a destra «Inizia» se la nota non è mai partita, «Riprendi»
+ * se è già stata iniziata (tutti e due solo con il contorno nel colore d'accento). La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
  * stati (in pausa, archiviata, da fare). Una nota fatta o archiviata ha solo «Riapri».
  */
 function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: number; prima: () => void }) {
@@ -587,7 +588,7 @@ function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: numbe
   const iniziata = s === 'in_pausa' || s === 'in_corso' || lavoratoMs >= 1000;
   // con il timer (attività e curiosità) «Riprendi» su una nota già in corso riapre la schermata a tutto schermo; per gli altri tipi non serve
   const destra = s === 'in_corso' && voce.tipo !== 'azione' && voce.tipo !== 'curiosita' ? null : (
-    <button type="button" className={clsx('bs-btn', iniziata ? 'riprendi' : 'inizia')} onClick={() => vai('in_corso')}>▶ {iniziata ? 'Riprendi' : 'Inizia'}</button>
+    <button type="button" className={clsx('bs-btn', iniziata ? 'riprendi' : 'inizia')} onClick={() => vai('in_corso')}>{iniziata ? '↻ Riprendi' : '▶ Inizia'}</button>
   );
   return (
     <div className="barra-stato">

@@ -11,7 +11,7 @@ import { useLayer, useNav } from './nav.tsx';
 export function AvanzamentoProgetto() {
   const nav = useNav();
   const a = useSyncExternalStore(subscribeAvanzamento, getAvanzamento);
-  const flat = useAspetto().stile === 'base';
+  const flat = true;
   useLayer('avanzamento', !!a, chiudiAvanzamento);
 
   useEffect(() => {

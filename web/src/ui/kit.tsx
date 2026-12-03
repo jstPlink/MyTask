@@ -158,7 +158,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   // la nota non si legge nella riga: se ha del testo si vede solo un'icona (pallino grigio) sopra la data, a destra
   const haNote = conNote ?? !!voce?.note?.trim();
   // Stile Flat: riga a altezza fissa, senza casella di stato; sotto il titolo scadenza e note, a destra stima, tempo (senza secondi) e barra in una colonna di larghezza fissa
-  const piatto = useAspetto().stile === 'base' && !!voce;
+  const piatto: boolean = useAspetto().stile.length > 0 && !!voce; // la riga a altezza fissa del Flat vale in tutti gli stili
   const detGrezzo = dettagli !== undefined ? dettagli : meta;
   const det = Array.isArray(detGrezzo) ? (detGrezzo.length > 0 ? detGrezzo : null) : detGrezzo; // un elenco vuoto non crea la riga dei dettagli (il titolo resta centrato)
   const oggi = useOggi();
@@ -202,7 +202,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
       </div>
       {/* a destra, in una colonna di larghezza fissa: se la nota è cominciata il tempo corrente con la barra orizzontale sotto (intera e tenue se non c'è stima); altrimenti solo la stima */}
       <div className={clsx('r2', vs === 'in_pausa' && 'pausa')}>
-        {conTempo && <span className={clsx('tc', !stimaMin && 'piena', vs === 'in_pausa' && 'pausa')} style={{ ['--p' as string]: `${Math.min(1, quota ?? 0) * 100}%` }}><span>{tempoCompatto(ms / 60_000)}</span></span>}
+        {conTempo && <span className={clsx('tc', !stimaMin && 'piena', vs === 'in_pausa' && 'pausa')} style={{ ['--p' as string]: `${stimaMin ? Math.min(1, quota ?? 0) * 100 : 100}%` }}><span className="tc-n">{tempoCompatto(ms / 60_000)}</span><span className="tc-b" aria-hidden="true"><i /></span></span>}
         {!conTempo && !!stimaMin && <span className="sti2">{tempoCompatto(stimaMin)}</span>}
       </div>
     </>
@@ -522,16 +522,16 @@ export function Tacche({ fatti, totale, anima }: { fatti: number; totale: number
  * «stima del tempo · fatti / totale» e la barra a tacchette (una per attività) solo se il progetto ha passi. Senza icona; con `semplice` (pagina Priorità)
  * la testata ha solo il titolo (niente stima del tempo né conto delle note).
  */
-export function GruppoProgetto({ progetto, fatti, totale, children }: { progetto: Item; fatti: number; totale: number; semplice?: boolean; children: ReactNode }) {
+export function GruppoProgetto({ progetto, fatti, totale, semplice, children }: { progetto: Item; fatti: number; totale: number; semplice?: boolean; children: ReactNode }) {
   const nav = useNav();
-  const flat = useAspetto().stile === 'base';
+  const flat = true; // testata con percentuale, nome e stima in tutti gli stili
   const stima = stimaProgetto(progetto, useItems()); // la stima del progetto è la somma di quelle dei suoi passi ancora da fare
   return (
     <section className="gp">
       <button className="gp-h" onClick={() => nav.push({ k: 'item', id: progetto.id })} aria-label={`Apri il progetto ${progetto.titolo}`}>
-        {flat && <DatiProgetto solo="pc" stima={stima} fatti={fatti} totale={totale} />}
+        {flat && !semplice && <DatiProgetto solo="pc" stima={stima} fatti={fatti} totale={totale} />}
         <b>{progetto.titolo}</b>
-        {flat && <DatiProgetto solo="tt" stima={stima} fatti={fatti} totale={totale} />}
+        {flat && !semplice && <DatiProgetto solo="tt" stima={stima} fatti={fatti} totale={totale} />}
         {!flat && (totale > 0 || stima > 0) && <span>{[totale > 0 && fatti === totale ? 'completato' : undefined, stima > 0 ? nomeTempo(stima) : undefined, totale > 0 ? `${fatti} / ${totale}` : undefined].filter(Boolean).join(' · ')}</span>}
       </button>
       {!flat && totale > 0 && <Tacche fatti={fatti} totale={totale} />}
@@ -548,10 +548,13 @@ export function DatiProgetto({ solo, stima, fatti, totale }: { solo: 'pc' | 'tt'
 }
 
 /** Sezione di una schermata: fascia con titolo grande tra due linee e, a destra, un dettaglio (di solito il conteggio); righe libere sotto, senza riquadro. */
-export function Sezione({ titolo, dettaglio, children }: { titolo: string; dettaglio?: ReactNode; children: ReactNode }) {
+export function Sezione({ titolo, dettaglio, senzaTitolo, children }: { titolo: string; dettaglio?: ReactNode; senzaTitolo?: boolean; children: ReactNode }) {
+  const conDettaglio = dettaglio !== undefined && dettaglio !== null && dettaglio !== false;
   return (
-    <section className="sezione">
-      <h3 className="sz-t"><span>{titolo}</span>{dettaglio !== undefined && dettaglio !== null && dettaglio !== false && <b>{dettaglio}</b>}</h3>
+    <section className={clsx('sezione', senzaTitolo && 'senza-titolo')} aria-label={senzaTitolo ? titolo : undefined}>
+      {senzaTitolo
+        ? conDettaglio && <div className="sz-t sz-solo-dettaglio"><b>{dettaglio}</b></div>
+        : <h3 className="sz-t"><span>{titolo}</span>{conDettaglio && <b>{dettaglio}</b>}</h3>}
       <div className="sz-corpo">{children}</div>
     </section>
   );

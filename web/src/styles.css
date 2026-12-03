@@ -889,6 +889,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
    Note e riquadri come schede poco più chiare dello sfondo, staccate da un'ombra marcata; titolo e contenuto a sinistra, a destra la freccia di
    priorità (punta verso il titolo) e la casella, della stessa misura (28 px); sezioni come titoletti, cartelle dei progetti con testata grigia piccola;
    pulsanti in alto e scheda attiva in basso con lo stesso fondo grigio e lo stesso filetto; barra delle schede staccata dall'ombra. Valgono solo con `data-stile=morbido`: gli stili Vetro e Base non cambiano. */
+html[data-stile=morbido] { --gp-head: var(--head-bg); }
 :root:not([data-stile=vetro]):not([data-stile=base]) { --card: color-mix(in srgb, var(--surface) 35%, var(--bg)); --card-sh: 0 3px 14px rgba(30, 30, 40, .15); --ctl-bg: var(--surface2); --ctl-bd: color-mix(in srgb, var(--ink) 12%, transparent); --head-bg: color-mix(in srgb, var(--ink) 10%, var(--surface2)); --tag: 28px; }
 :root[data-theme=dark]:not([data-stile=vetro]):not([data-stile=base]) { --card: color-mix(in srgb, var(--surface) 60%, var(--bg)); --card-sh: 0 3px 14px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .04); }
 
@@ -970,54 +971,49 @@ html[data-stile=base] body .seg button.on { background: var(--accent-soft) !impo
    Niente casella di stato né icona di tipologia. Sotto il titolo: l'icona delle note in un pallino e, dopo, la scadenza (solo testo, rossa se scaduta).
    A destra: tempo e stima in testo e una barra verticale continua. Senza stima e non avviata: vuoto; avviata senza stima: solo il tempo con una
    barra grigia piena; non avviata con stima: solo il numero della stima. Un solo rosso: la scadenza usa quello della priorità. */
-html[data-stile=base][data-theme] { --warn: var(--p3); --warn-soft: color-mix(in srgb, var(--p3) 12%, transparent); }
-html[data-stile=base] .row.riga-a { height: 56px; padding: 0; box-sizing: border-box; overflow: hidden; align-items: center; gap: 10px; }
-html[data-stile=base] .gp .row.riga-a { padding: 0 8px 0 10px; }
-html[data-stile=base] .riga-a .grow { display: flex; flex-direction: column; justify-content: center; min-width: 0; height: 100%; }
-html[data-stile=base] .riga-a .line, html[data-stile=base] .riga-a .t1 { min-width: 0; }
-html[data-stile=base] .riga-a .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-html[data-stile=base] .riga-a .bd { display: flex; align-items: center; gap: 5px; height: 20px; margin-top: 3px; font-size: 11px; color: var(--mid); white-space: nowrap; overflow: hidden; }
+html[data-righe=piatte][data-theme] { --warn: var(--p3); --warn-soft: color-mix(in srgb, var(--p3) 12%, transparent); }
+html[data-righe=piatte] .row.riga-a { height: 56px; padding: 0; box-sizing: border-box; overflow: hidden; align-items: center; gap: 10px; }
+html[data-righe=piatte] .gp .row.riga-a { padding: 0 8px 0 10px; }
+html[data-righe=piatte] .riga-a .grow { display: flex; flex-direction: column; justify-content: center; min-width: 0; height: 100%; }
+html[data-righe=piatte] .riga-a .line, html[data-righe=piatte] .riga-a .t1 { min-width: 0; }
+html[data-righe=piatte] .riga-a .t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+html[data-righe=piatte] .riga-a .bd { display: flex; align-items: center; gap: 5px; height: 20px; margin-top: 3px; font-size: 11px; color: var(--mid); white-space: nowrap; overflow: hidden; }
 /* note e scadenza sono targhette basse (18 px) con contorno di 1 px; la scadenza in ritardo è rossa */
-html[data-stile=base] .riga-a .tg, html[data-stile=base] .riga-a .data-riga { display: inline-flex; align-items: center; justify-content: center; height: 18px; box-sizing: border-box; border: 1px solid var(--ink); border-radius: 6px; background: var(--surface); color: var(--ink); flex: none; }
-html[data-stile=base] .riga-a .tg-nt { width: 22px; }
-html[data-stile=base] .riga-a .tg-nt svg { width: 11px; height: 11px; }
-html[data-stile=base] .riga-a .data-riga { gap: 3px; padding: 0 6px 0 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-html[data-stile=base] .riga-a .data-riga svg { width: 10px; height: 10px; }
-html[data-stile=base] .riga-a .data-riga.hard { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
-html[data-stile=base] .riga-a .bd-t { overflow: hidden; text-overflow: ellipsis; }
+html[data-righe=piatte] .riga-a .tg, html[data-righe=piatte] .riga-a .data-riga { display: inline-flex; align-items: center; justify-content: center; height: 18px; box-sizing: border-box; border: 1px solid var(--ink); border-radius: 6px; background: var(--surface); color: var(--ink); flex: none; }
+html[data-righe=piatte] .riga-a .tg-nt { width: 22px; }
+html[data-righe=piatte] .riga-a .tg-nt svg { width: 11px; height: 11px; }
+html[data-righe=piatte] .riga-a .data-riga { gap: 3px; padding: 0 6px 0 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+html[data-righe=piatte] .riga-a .data-riga svg { width: 10px; height: 10px; }
+html[data-righe=piatte] .riga-a .data-riga.hard { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+html[data-righe=piatte] .riga-a .bd-t { overflow: hidden; text-overflow: ellipsis; }
 /* colonna destra di larghezza fissa (come «9 h 59 min»): tempo corrente in risalto con la barra orizzontale sotto; non avviata: solo la stima, leggibile */
-html[data-stile=base] .riga-a .r2 { flex: none; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; text-align: right; }
-html[data-stile=base] .riga-a .r2::before { content: "9 h 59 min"; display: block; width: 72px; height: 0; overflow: hidden; visibility: hidden; padding: 0; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html[data-righe=piatte] .riga-a .r2 { flex: none; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; text-align: right; }
+html[data-righe=piatte] .riga-a .r2::before { content: "9 h 59 min"; display: block; width: 72px; height: 0; overflow: hidden; visibility: hidden; padding: 0; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* tempo corrente: targhetta con solo il contorno (colore del testo), in risalto (extra-grassetto) rispetto alla stima */
 /* tempo corrente: targhetta con sfondo grigio «Tenue» (--soft), progresso nel colore più scuro della palette (--ink, da sinistra, quota della stima già usata) e numero nel colore più chiaro (--surface); senza stima è tutta grigia; in pausa più spenta */
-html[data-stile=base] .riga-a .r2 .tc { position: relative; overflow: hidden; display: grid; place-items: center; align-self: flex-end; width: 72px; height: 24px; box-sizing: border-box; padding: 0; border: 1px solid var(--ink); border-radius: var(--r-p); background: var(--soft); font-size: 15px; font-weight: 800; line-height: 1; color: var(--surface); white-space: nowrap; font-variant-numeric: tabular-nums; }
-html[data-stile=base] .riga-a .r2 .tc > span { position: relative; z-index: 1; }
-html[data-stile=base] .riga-a .r2 .tc::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: var(--ink); transition: width .45s cubic-bezier(.2, .8, .2, 1); }
-html[data-stile=base] .riga-a .r2 .tc.piena::before { width: 0; }
-html[data-stile=base] .riga-a .r2 .tc.pausa { opacity: .6; }
 /* barra del tempo: contorno e riempimento dello stesso colore del testo (nero nel tema chiaro, bianco nello scuro), senza trasparenze; senza stima è intera */
 /* progetto: titolo più chiaro, linea tra testata e note, tacche fatte più chiare */
-html[data-stile=base] .gp-h b { color: color-mix(in srgb, var(--ink) 58%, var(--bg)); font-weight: 650; }
-html[data-stile=base] .gp { --gl: color-mix(in srgb, var(--ink) 31%, var(--surface2)); background: var(--gp-head); border-color: color-mix(in srgb, var(--ink) 52%, var(--surface2)); }
+html[data-righe=piatte] .gp-h b { color: color-mix(in srgb, var(--ink) 58%, var(--bg)); font-weight: 650; }
+html[data-righe=piatte] .gp { --gl: color-mix(in srgb, var(--ink) 31%, var(--surface2)); background: var(--gp-head); border-color: color-mix(in srgb, var(--ink) 52%, var(--surface2)); }
 /* linee divisorie tra le note più marcate (+20 punti) */
-html[data-stile=base] .row.riga-a { border-bottom-color: color-mix(in srgb, var(--ink) 28%, var(--bg)); }
+html[data-righe=piatte] .row.riga-a { border-bottom-color: color-mix(in srgb, var(--ink) 28%, var(--bg)); }
 /* se sotto la nota c'è la cartella di un progetto non serve il divisorio (la cartella ha il suo contorno); il colore diventa trasparente per non spostare nulla */
-html[data-stile=base] .row.riga-a:has(+ .gp) { border-bottom-color: transparent; }
-html[data-stile=base] .gp .tacche { border-bottom: 1px solid var(--gl); }
-html[data-stile=base] .gp .tacche i.on { background: color-mix(in srgb, var(--mid) 62%, var(--gp-head)); }
+html[data-righe=piatte] .row.riga-a:has(+ .gp) { border-bottom-color: transparent; }
+html[data-righe=piatte] .gp .tacche { border-bottom: 1px solid var(--gl); }
+html[data-righe=piatte] .gp .tacche i.on { background: color-mix(in srgb, var(--mid) 62%, var(--gp-head)); }
 
 /* ---- Stile Flat: testata di progetto uguale in tutte le schermate (Priorità, Attività, Progetti, pagina del progetto): titolo a sinistra; a destra il tempo totale per
    completare e la percentuale di note completate; niente tacche ---- */
-html[data-stile=base] { --tit-prog: color-mix(in srgb, var(--ink) 58%, var(--bg)); }
-html[data-stile=base] .gp-h b { font-size: 15px; font-weight: 650; color: var(--tit-prog); }
-html[data-stile=base] .gp-dx { display: flex; align-items: center; gap: 6px; flex: none; }
+html[data-righe=piatte] { --tit-prog: color-mix(in srgb, var(--ink) 58%, var(--bg)); }
+html[data-righe=piatte] .gp-h b { font-size: 15px; font-weight: 650; color: var(--tit-prog); }
+html[data-righe=piatte] .gp-dx { display: flex; align-items: center; gap: 6px; flex: none; }
 /* percentuale e tempo residuo: due targhette senza sfondo pieno, prima del nome; stessa dimensione, spessore e colore del nome del progetto */
-html[data-stile=base] .gp-dx .gp-tg, html[data-stile=base] .riga-a .r2 .sti2 { display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--tit-prog); border-radius: 6px; background: transparent; color: var(--tit-prog); font-size: 15px; font-weight: 650; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html[data-righe=piatte] .gp-dx .gp-tg, html[data-righe=piatte] .riga-a .r2 .sti2 { display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--tit-prog); border-radius: 6px; background: transparent; color: var(--tit-prog); font-size: 15px; font-weight: 650; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* le stime di tempo (delle note e dei progetti) hanno la stessa dimensione fissa della targhetta del tempo corrente: 72 px, «59 min» o «9 h 59» al massimo */
-html[data-stile=base] .riga-a .r2 .sti2 { align-self: flex-end; justify-content: center; width: 72px; padding: 0; }
-html[data-stile=base] .gp-dx .gp-tt { justify-content: center; width: 72px; padding: 0; }
-html[data-stile=base] .gp-h.gp-h-passi { background: var(--gp-head); border: 1px solid color-mix(in srgb, var(--ink) 52%, var(--surface2)); border-radius: 14px 14px 0 0; margin: 8px 0 0; cursor: default; }
-html[data-stile=base] .avz-pct { font-size: 28px; font-weight: 800; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
+html[data-righe=piatte] .riga-a .r2 .sti2 { align-self: flex-end; justify-content: center; width: 72px; padding: 0; }
+html[data-righe=piatte] .gp-dx .gp-tt { justify-content: center; width: 72px; padding: 0; }
+html[data-righe=piatte] .gp-h.gp-h-passi { background: var(--gp-head); border: 1px solid color-mix(in srgb, var(--ink) 52%, var(--surface2)); border-radius: 14px 14px 0 0; margin: 8px 0 0; cursor: default; }
+html[data-righe=piatte] .avz-pct { font-size: 28px; font-weight: 800; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
 
 /* ---- Stile Flat, tema chiaro: quattro palette (Altro › Aspetto › Palette Flat, attributo data-tinta): grafite (scala di grigi, la base), menta (verde leggero e freddo),
    panna (più calda e delicata), ghiaccio (celesti e azzurri). Cambiano sfondo, superfici, incavi, filetti, testi e bordo dei campi ---- */
@@ -1026,7 +1022,7 @@ html[data-stile=base][data-theme=light][data-tinta=menta] { --bg: #E6EEE9; --sur
 html[data-stile=base][data-theme=light][data-tinta=panna] { --bg: #F0EBE0; --surface: #FBF8F1; --surface2: #E4DDCE; --line: #D5CCBB; --ink: #453F37; --mid: #70685D; --soft: #9A9184; --bordo-campo: #A89F90; }
 html[data-stile=base][data-theme=light][data-tinta=ghiaccio] { --bg: #E6EEF4; --surface: #F7FAFD; --surface2: #D5E2EE; --line: #BFD0E0; --ink: #36404B; --mid: #5F6E7E; --soft: #8A97A6; --bordo-campo: #96A4B3; }
 /* solo la testata della cartella di un progetto è più scura; le note sotto (e la testata «Passi» della pagina del progetto) restano come prima */
-html[data-stile=base] .gp-h:not(.gp-h-passi) { background: color-mix(in srgb, var(--ink) 9%, var(--surface2)); }
+html[data-righe=piatte] .gp-h:not(.gp-h-passi) { background: color-mix(in srgb, var(--ink) 9%, var(--surface2)); }
 
 /* ---- Stile Flat: anche i colori d'accento seguono la palette (grafite: grigio ardesia; menta: verde; panna: terracotta; ghiaccio: azzurro), in chiaro e in scuro ---- */
 html[data-stile=base][data-tinta=grafite] { --accent-l: #4B5058; --accent-soft-l: #DCDDE0; --accent-d: #C3C7CF; --accent-soft-d: #2B2E34; }
@@ -1037,15 +1033,17 @@ html[data-stile=base][data-tinta=ghiaccio] { --accent-l: #2F6DB0; --accent-soft-
 /* ---- Stile Flat: due sole misure per gli angoli. Piccoli (8 px): targhette del tempo, della stima, delle note e della scadenza, pulsanti di stima del tempo, schede (tab) e chip, segmenti, badge.
    Grandi (14 px): tutto il resto (pulsanti, schede in basso, pulsante nuova nota, campi, schede e riquadri, cartelle dei progetti, fogli, avvisi, menu) ---- */
 html[data-stile=base] { --r-p: 8px; --r-g: 14px; }
+html[data-stile=morbido] { --r-p: 8px; --r-g: 16px; }
 html[data-stile=base] :is(.btn, .back, .tabs button, .tabs button .tab-in, .fab, .scelta-btn, .sb-link, .ic-btn, .lv-vuoto-b, .input, .textarea, .cerca, .login input, .login-server select,
   .sb-cerca input, .sb-nota input, .stato-voce, .altre-avviate, .pill, .scelta-menu button, .rot-banda,
   .card, .gruppo, .gp, .day, .toast, .scelta-menu, .modal-voce, .avz-modale, .shell .sheet, .sheet.cmp-sheet, .acc, .lavoro, .avvia, .prio, .cmp-stima,
   .sm-card, .rot-avviso, .sper-box, .nota-verde, .sper-voce, .stati-seg, .allegato, .sb-nota-simili, .riordinabile .row.sollevata) { border-radius: var(--r-g); }
 html[data-stile=base] :is(.sheet, .avz-foglio) { border-radius: var(--r-g) var(--r-g) 0 0; }
 html[data-stile=base] :is(.shell .sheet, .sheet.cmp-sheet) { border-radius: var(--r-g); }
-html[data-stile=base] .gp-h.gp-h-passi { border-radius: var(--r-g) var(--r-g) 0 0; }
+html[data-righe=piatte] .gp-h.gp-h-passi { border-radius: var(--r-g) var(--r-g) 0 0; }
 html[data-stile=base] :is(.chip, .sb-n, .tempo-passo, .rec-voto, .imp-gradi button, .stati-seg button, .badge, .week i, .sb-nota kbd, .sb-cerca kbd,
   .riga-a .tg, .riga-a .data-riga, .riga-a .r2 .tc, .riga-a .r2 .sti2, .gp-dx .gp-tg) { border-radius: var(--r-p); }
+html[data-stile=morbido] :is(.riga-a .tg, .riga-a .data-riga, .riga-a .r2 .tc, .riga-a .r2 .sti2, .gp-dx .gp-tg) { border-radius: var(--r-p); }
 html[data-stile=base] body .seg button { border-radius: var(--r-p) !important; }
 /* pulsante della nuova nota: l'inverso delle schede del menu (che hanno fondo tenue e contorno d'accento): pieno d'accento, contorno chiaro e icona chiara */
 html[data-stile=base] .fab { background: var(--accent); color: #FFFFFF; border: 2px solid rgba(255, 255, 255, .72); box-sizing: border-box; }
@@ -1053,26 +1051,26 @@ html[data-stile=base][data-theme=dark] .fab { color: #FFFFFF; border-color: rgba
 
 /* ---- Stile Flat: pagina della singola nota (e tutte le sue varianti: attività, progetto, esperienza, routine) ---- */
 /* lista dei passi di un progetto: la maniglia sta nel margine sinistro, la riga ha l'altezza fissa delle altre note; l'intestazione «Passi» è un riquadro a sé */
-html[data-stile=base] .riordinabile .row.riga-a { padding: 0 4px 0 38px; }
-html[data-stile=base] .riordinabile .row.riga-a .maniglia { left: 6px; }
-html[data-stile=base] .gp-h.gp-h-passi { border-radius: var(--r-g); margin: 8px 0 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 52%, var(--surface2)); }
-html[data-stile=base] .passi-progetto > .riordinabile { margin: 0; }
-html[data-stile=base] .riordinabile > .row:last-child { border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, var(--bg)); }
+html[data-righe=piatte] .riordinabile .row.riga-a { padding: 0 4px 0 38px; }
+html[data-righe=piatte] .riordinabile .row.riga-a .maniglia { left: 6px; }
+html[data-righe=piatte] .gp-h.gp-h-passi { border-radius: var(--r-g); margin: 8px 0 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 52%, var(--surface2)); }
+html[data-righe=piatte] .passi-progetto > .riordinabile { margin: 0; }
+html[data-righe=piatte] .riordinabile > .row:last-child { border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, var(--bg)); }
 /* targhetta «Priorità …»: stesso colore della freccetta (contorno e fondo pieno), testo nel colore della priorità */
-html[data-stile=base] .prio-lvl { background: color-mix(in srgb, var(--c) 22%, var(--surface)); border: 1px solid var(--c); border-radius: var(--r-p); padding: 2px 10px; }
-html[data-stile=base] .prio.p1 .prio-lvl { background: var(--surface2); }
+html[data-righe=piatte] .prio-lvl { background: color-mix(in srgb, var(--c) 22%, var(--surface)); border: 1px solid var(--c); border-radius: var(--r-p); padding: 2px 10px; }
+html[data-righe=piatte] .prio.p1 .prio-lvl { background: var(--surface2); }
 /* barre della pagina (parti della priorità, tempo in corso): come la barra del tempo nelle righe, contorno e riempimento nel colore del testo */
-html[data-stile=base] .prio-bar, html[data-stile=base] .lv-barra { height: 8px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; }
-html[data-stile=base] .lv-barra i { background: var(--ink); opacity: 1; border-radius: 0; }
-html[data-stile=base] .prio-bar i { background: var(--c); opacity: 1; border-radius: 0; }
+html[data-righe=piatte] .prio-bar, html[data-righe=piatte] .lv-barra { height: 8px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; }
+html[data-righe=piatte] .lv-barra i { background: var(--ink); opacity: 1; border-radius: 0; }
+html[data-righe=piatte] .prio-bar i { background: var(--c); opacity: 1; border-radius: 0; }
 /* stato della nota: schede piatte come le altre, solo la scelta ha il fondo tenue con il contorno; nessuna icona di stato */
-html[data-stile=base] .stati-seg { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 4px; }
-html[data-stile=base] .stati-seg button { border: 1px solid transparent; background: none; box-shadow: none; color: var(--mid); min-height: 36px; font-weight: 600; }
-html[data-stile=base] .stati-seg button.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); font-weight: 700; }
-html[data-stile=base] .stati-seg button .cb { display: none; }
+html[data-righe=piatte] .stati-seg { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 4px; }
+html[data-righe=piatte] .stati-seg button { border: 1px solid transparent; background: none; box-shadow: none; color: var(--mid); min-height: 36px; font-weight: 600; }
+html[data-righe=piatte] .stati-seg button.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); font-weight: 700; }
+html[data-righe=piatte] .stati-seg button .cb { display: none; }
 
 /* ---- Stile Flat: le stime di tempo (note non avviate e testata dei progetti) sono solo testo chiaro, centrato, senza contorno; il tempo trascorso resta in targhetta con il riempimento ---- */
-html[data-stile=base] .riga-a .r2 .sti2, html[data-stile=base] .gp-dx .gp-tt { border: 0; font-weight: 600; color: color-mix(in srgb, var(--ink) 52%, var(--bg)); }
+html[data-righe=piatte] .riga-a .r2 .sti2, html[data-righe=piatte] .gp-dx .gp-tt { border: 0; font-weight: 600; color: color-mix(in srgb, var(--ink) 52%, var(--bg)); }
 
 /* ---- Stile Flat, tema scuro: anche i neutri scuri seguono la palette (grafite grigi neutri, menta verdi freddi, panna marroni caldi, ghiaccio blu) ---- */
 html[data-stile=base][data-theme=dark][data-tinta=grafite] { --bg: #0F0F10; --surface: #1E1E20; --surface2: #29292C; --line: #333336; --ink: #F2F2F3; --mid: #A6A6AB; --soft: #75757A; --bordo-campo: #5B5B60; }
@@ -1174,11 +1172,86 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
 .modal-voce .barra-stato { padding: 12px 22px 16px; }
 .bs-btn { flex: 1; min-height: 48px; border-radius: var(--r-g, 14px); font-size: 15px; font-weight: 800; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .bs-btn.fatta { background: #2f7d5b; }
-.bs-btn.inizia { background: #2563eb; }
-.bs-btn.riprendi { background: #d9a400; color: #2b2000; }
+/* Inizia e Riprendi: solo contorno e testo nel colore d'accento della palette; «Fatta» resta pieno verde */
+.bs-btn.inizia, .bs-btn.riprendi { background: var(--card, var(--surface)); color: var(--accent); border: 2px solid var(--accent); }
 .bs-btn.riapri { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
 .bs-btn:active { transform: scale(.98); }
 /* pulsanti «Link» e «Immagine» delle note: sobri, senza contorno colorato */
 .btn.sobrio, html[data-stile] .btn.sobrio { border: 1px solid var(--line); background: var(--surface2); color: var(--ink); box-shadow: none; }
 
 .scelta-btn.quadrato-btn .badge-icona { transform: scale(1.25); margin: 2px 0 3px; }
+
+/* ================= Stile Morbido con la struttura del Flat (0.134.0) =================
+   Le note sono righe a altezza fissa come nel Flat (niente casella di stato: lo stato si cambia scorrendo la riga o dalla scheda), con la
+   posizione a sinistra, sotto il titolo le targhette delle note e della scadenza e a destra la stima o il tempo con il riempimento; le cartelle
+   dei progetti hanno percentuale, nome e stima. Restano le superfici morbide: schede chiare staccate dall'ombra, angoli grandi, testate grigie. */
+html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a:not(:is(.gruppo, .gp, .card, .sheet, .modal-voce, .scelta-menu, .prio-corpo) *) { height: 60px; padding: 0 12px 0 10px; margin-bottom: 8px; border-radius: var(--r-g); }
+html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a > * { order: 0; }
+html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank.et { width: 32px; height: 30px; padding: 0 4px 0 0; }
+html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank.et svg { transform: none; }
+html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank-int, html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank-vuoto { width: 30px; height: 30px; }
+html:not([data-stile=vetro]):not([data-stile=base]) .riga-a .tg, html:not([data-stile=vetro]):not([data-stile=base]) .riga-a .data-riga { border-color: color-mix(in srgb, var(--ink) 40%, var(--card)); background: var(--card); }
+html:not([data-stile=vetro]):not([data-stile=base]) .riga-a .data-riga.hard { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+/* cartella del progetto: la scheda morbida di sempre, con testata più scura (percentuale, nome, stima) e righe con un filetto tra loro */
+html:not([data-stile=vetro]):not([data-stile=base]) .gp { border: 0; }
+html:not([data-stile=vetro]):not([data-stile=base]) .gp-h { padding: 9px 12px 9px 10px; background: var(--head-bg); }
+html:not([data-stile=vetro]):not([data-stile=base]) { --tit-prog: color-mix(in srgb, var(--ink) 75%, var(--head-bg)); }
+html:not([data-stile=vetro]):not([data-stile=base]) .gp-h b { font-size: 14px; }
+html:not([data-stile=vetro]):not([data-stile=base]) .gp .row.riga-a { height: 56px; padding: 0 12px 0 10px; border-top: 1px solid var(--line); border-bottom: 0; }
+html:not([data-stile=vetro]):not([data-stile=base]) .gp-h + .row.riga-a { border-top: 0; }
+html:not([data-stile=vetro]):not([data-stile=base]) .gp-h.gp-h-passi { border: 0; box-shadow: var(--card-sh); background: var(--head-bg); }
+html:not([data-stile=vetro]):not([data-stile=base]) .riordinabile > .row.riga-a { height: 60px; }
+html:not([data-stile=vetro]):not([data-stile=base]) .riordinabile > .row:last-child { border-bottom: 0; }
+/* pulsante della nuova nota come nel Flat: pieno d'accento, contorno chiaro e icona chiara */
+html[data-stile=morbido] .fab { background: var(--accent); color: #FFFFFF; border: 2px solid rgba(255, 255, 255, .72); box-sizing: border-box; }
+html[data-stile=morbido][data-theme=dark] .fab { color: #FFFFFF; border-color: rgba(255, 255, 255, .55); }
+
+
+/* ================= Stile Vetro con la struttura del Flat (0.134.0) =================
+   Righe a altezza fissa senza casella di stato, targhette di note e scadenza, stima in testo e tempo con il riempimento, cartelle con percentuale,
+   nome e stima; restano i colori del Vetro (palette scure e chiare, accento della palette) e le righe separate dal filetto sottile. */
+html[data-stile=vetro] .sz-corpo > .row.riga-a, html[data-stile=vetro] .row.riga-a { padding: 0; }
+html[data-stile=vetro] .gp .row.riga-a { padding: 0 10px; }
+html[data-stile=vetro] .riga-a .tg, html[data-stile=vetro] .riga-a .data-riga { border-color: var(--v-hair-strong, rgba(255, 255, 255, .28)); background: transparent; color: var(--mute); }
+html[data-stile=vetro][data-theme=light] .riga-a .tg, html[data-stile=vetro][data-theme=light] .riga-a .data-riga { border-color: rgba(0, 0, 0, .22); }
+html[data-stile=vetro] .riga-a .data-riga.hard { border-color: var(--bad); color: var(--bad); background: rgba(var(--bad-rgb), .12); }
+html[data-stile=vetro] .riga-a .r2 .sti2, html[data-stile=vetro] .gp-dx .gp-tt { color: var(--mute); }
+html[data-stile=vetro] .gp-h { background: var(--v-headbg, rgba(255, 255, 255, .04)); border-bottom: 1px solid var(--v-hair); }
+html[data-stile=vetro] .gp-h b { color: var(--ink); }
+html[data-stile=vetro] .gp-dx .gp-tg.gp-pc { border-color: var(--v-hair); color: var(--mute); }
+html[data-stile=vetro] .riga-a :is(.tg, .data-riga, .r2 .tc, .r2 .sti2), html[data-stile=vetro] .gp-dx .gp-tg { border-radius: 8px; }
+
+/* sezione senza titolo (il nome è già nella pagina): resta solo il dettaglio, a destra e piccolo */
+.sz-t.sz-solo-dettaglio { justify-content: flex-end; min-height: 0; }
+html[data-stile=vetro] .sezione.senza-titolo .sz-t.sz-solo-dettaglio { margin-bottom: 0; }
+
+/* barra delle schede in basso nel Morbido e nel Vetro: più alta, così non finisce sotto la barra dei gesti di Android */
+html:is([data-stile=morbido], [data-stile=vetro]) .tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 16px); }
+html:is([data-stile=morbido], [data-stile=vetro]) .fab, html:is([data-stile=morbido], [data-stile=vetro]) .toast { bottom: calc(env(safe-area-inset-bottom) + 94px); }
+
+/* ---- Morbido con i colori del Flat: le quattro palette (grafite, menta, panna, ghiaccio) e il loro accento, in chiaro e in scuro ---- */
+html[data-stile=morbido][data-theme=light][data-tinta=grafite] { --bg: #E8E8E9; --surface: #FAFAFA; --surface2: #D9D9DB; --line: #C9C9CC; --ink: #3C3C3F; --mid: #66666B; --soft: #909095; --bordo-campo: #9A9AA0; }
+html[data-stile=morbido][data-theme=light][data-tinta=menta] { --bg: #E6EEE9; --surface: #F7FBF8; --surface2: #D5E4DA; --line: #BFD3C6; --ink: #36403B; --mid: #5F6E66; --soft: #8A9890; --bordo-campo: #95A59B; }
+html[data-stile=morbido][data-theme=light][data-tinta=panna] { --bg: #F0EBE0; --surface: #FBF8F1; --surface2: #E4DDCE; --line: #D5CCBB; --ink: #453F37; --mid: #70685D; --soft: #9A9184; --bordo-campo: #A89F90; }
+html[data-stile=morbido][data-theme=light][data-tinta=ghiaccio] { --bg: #E6EEF4; --surface: #F7FAFD; --surface2: #D5E2EE; --line: #BFD0E0; --ink: #36404B; --mid: #5F6E7E; --soft: #8A97A6; --bordo-campo: #96A4B3; }
+html[data-stile=morbido][data-tinta=grafite] { --accent-l: #4B5058; --accent-soft-l: #DCDDE0; --accent-d: #C3C7CF; --accent-soft-d: #2B2E34; }
+html[data-stile=morbido][data-tinta=menta] { --accent-l: #2E7D63; --accent-soft-l: #D3EBDD; --accent-d: #6FCF9B; --accent-soft-d: #17332A; }
+html[data-stile=morbido][data-tinta=panna] { --accent-l: #B0693A; --accent-soft-l: #F1DFCB; --accent-d: #E6B084; --accent-soft-d: #3A2C20; }
+html[data-stile=morbido][data-tinta=ghiaccio] { --accent-l: #2F6DB0; --accent-soft-l: #D2E4F5; --accent-d: #8DBDF0; --accent-soft-d: #1B2D42; }
+html[data-stile=morbido][data-theme=dark][data-tinta=grafite] { --bg: #0F0F10; --surface: #1E1E20; --surface2: #29292C; --line: #333336; --ink: #F2F2F3; --mid: #A6A6AB; --soft: #75757A; --bordo-campo: #5B5B60; }
+html[data-stile=morbido][data-theme=dark][data-tinta=menta] { --bg: #0D1210; --surface: #1A211E; --surface2: #232C28; --line: #2D3833; --ink: #EDF3EF; --mid: #9FB0A7; --soft: #6C7D74; --bordo-campo: #56655D; }
+html[data-stile=morbido][data-theme=dark][data-tinta=panna] { --bg: #14110D; --surface: #221E18; --surface2: #2D2820; --line: #38322A; --ink: #F5EFE6; --mid: #B3A999; --soft: #80776A; --bordo-campo: #675F53; }
+html[data-stile=morbido][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --surface: #19212A; --surface2: #222C37; --line: #2C3846; --ink: #EBF1F8; --mid: #9DAEC0; --soft: #6B7C8F; --bordo-campo: #546374; }
+
+/* ---- Targhetta del tempo (0.134.0, stile «A2»): riquadro diviso in due parti orizzontali della stessa larghezza (72 px), sopra il numero e sotto
+   una fascia con il riempimento (quota della stima già usata; senza stima o oltre la stima è piena). Numero e barra hanno sempre lo stesso colore
+   (il colore del testo), in tempo, oltre la stima e in pausa. Vale in tutti gli stili. ---- */
+html[data-righe=piatte] .riga-a .r2 .tc { display: flex; flex-direction: column; align-self: flex-end; width: 72px; height: 32px; box-sizing: border-box; padding: 0; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--r-p, 8px); background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+html[data-righe=piatte] .riga-a .r2 .tc .tc-n { flex: 1; display: grid; place-items: center; font-size: 14px; font-weight: 800; line-height: 1; white-space: nowrap; }
+html[data-righe=piatte] .riga-a .r2 .tc .tc-b { position: relative; flex: none; height: 7px; border-top: 1px solid var(--ink); background: color-mix(in srgb, var(--ink) 14%, var(--surface)); }
+html[data-righe=piatte] .riga-a .r2 .tc .tc-b i { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: var(--ink); transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+html[data-stile=morbido] .riga-a .r2 .tc { background: var(--card); }
+html[data-stile=morbido] .riga-a .r2 .tc .tc-b { background: color-mix(in srgb, var(--ink) 14%, var(--card)); }
+html[data-stile=vetro] .riga-a .r2 .tc { background: transparent; border-radius: 8px; }
+html[data-stile=vetro] .riga-a .r2 .tc .tc-b { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+

@@ -98,7 +98,7 @@ function Azioni({ filtro }: { filtro: Filtro }) {
     <>
       {lista.length === 0 && <Empty>{filtro ? NESSUN_RISULTATO : 'Nessuna attività aperta.'}</Empty>}
       {lista.length > 0 && (
-        <Sezione titolo="Tutte le attività" dettaglio={dettaglio}>
+        <Sezione titolo="Tutte le attività" dettaglio={dettaglio} senzaTitolo>
           {gruppi.map((g) => g.progetto
             ? <GruppoProgetto key={g.progetto.id} progetto={g.progetto} fatti={g.fatti} totale={g.totale}>{g.voci.map(riga)}</GruppoProgetto>
             : g.voci.map(riga))}
@@ -145,7 +145,7 @@ function Progetti({ filtro }: { filtro: Filtro }) {
       </GruppoProgetto>
     );
   };
-  return <Sezione titolo="Progetti" dettaglio={lista.length}>{lista.map(gruppo)}</Sezione>;
+  return <Sezione titolo="Progetti" dettaglio={lista.length} senzaTitolo>{lista.map(gruppo)}</Sezione>;
 }
 
 /** Sotto-scheda Esperienze (la lista vera è `RigheEsperienze`). */
@@ -211,7 +211,7 @@ function RigheEsperienze({ titolo, filtro }: { titolo?: boolean; filtro?: Filtro
   // In «Tutte le attività» le esperienze sono una sola sezione, prima quelle con data.
   const conDataF = v.conData.filter((i) => !filtro || filtro.has(i.id));
   const senzaDataF = senzaData.filter((i) => !filtro || filtro.has(i.id));
-  if (titolo) return <Sezione titolo="Esperienze" dettaglio={tutte.length}>{conDataF.map(riga)}{senzaDataF.map(riga)}</Sezione>;
+  if (titolo) return <Sezione titolo="Esperienze" dettaglio={tutte.length} senzaTitolo>{conDataF.map(riga)}{senzaDataF.map(riga)}</Sezione>;
   const perData = (a: Item, b: Item) => (dueDate(a) ?? '9999').localeCompare(dueDate(b) ?? '9999') || (b.interesse ?? 3) - (a.interesse ?? 3);
   let corpo: ReactNode;
   if (ordine === 'luogo') {

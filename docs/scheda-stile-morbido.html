@@ -169,11 +169,52 @@ body.mb { background: color-mix(in srgb, var(--bg) 93%, var(--ink)); }
 .ty small { font-size: 12px; color: var(--mid); text-align: right; }
 .row3 { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .sw { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line); flex: none; }
+
+/* ---- dalla 0.134.0: righe e cartelle con la struttura del Flat, superfici morbide ---- */
+.mbn-row { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 12px 0 10px; margin-bottom: 8px; border-radius: 16px; background: var(--card); box-shadow: var(--card-sh); }
+.mbn-rank { flex: none; width: 32px; height: 30px; display: grid; place-items: center; position: relative; font-weight: 900; font-size: 15px; color: var(--c, #C62828); }
+.mbn-rank svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mbn-rank path { fill: color-mix(in srgb, var(--c, #C62828) 16%, transparent); stroke: var(--c, #C62828); stroke-width: 1; }
+.mbn-rank b { position: relative; padding-right: 4px; }
+.mbn-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.mbn-t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.mbn-bd { display: flex; gap: 5px; margin-top: 3px; }
+.mbn-tg { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--ink) 40%, var(--card)); border-radius: 8px; font-size: 11px; font-weight: 700; color: var(--mid); }
+.mbn-tg.hard { border-color: #C62828; color: #C62828; background: color-mix(in srgb, #C62828 12%, transparent); }
+.mbn-r2 { flex: none; width: 72px; display: flex; justify-content: flex-end; }
+.mbn-sti { font-size: 15px; font-weight: 600; color: color-mix(in srgb, var(--ink) 52%, var(--bg)); }
+.mbn-tc { position: relative; overflow: hidden; display: grid; place-items: center; width: 72px; height: 24px; border: 1px solid var(--ink); border-radius: 8px; background: var(--soft, #8E8E93); color: var(--surface, #fff); font-size: 15px; font-weight: 800; }
+.mbn-tc::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: var(--ink); }
+.mbn-tc span { position: relative; }
+.mbn-proj { border-radius: 18px; background: var(--card); box-shadow: var(--card-sh); overflow: hidden; margin-bottom: 8px; }
+.mbn-proj-h { display: flex; align-items: center; gap: 8px; padding: 9px 12px 9px 10px; background: color-mix(in srgb, var(--ink) 10%, var(--surface2)); }
+.mbn-proj-h b { flex: 1; font-size: 14px; color: color-mix(in srgb, var(--ink) 75%, var(--surface2)); }
+.mbn-proj .mbn-row { margin: 0; border-radius: 0; box-shadow: none; background: none; height: 56px; border-top: 1px solid var(--line); }
+.mbn-proj-h + .mbn-row { border-top: 0; }
+.mbn-pc { height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border: 1px solid currentColor; border-radius: 8px; font-size: 12px; font-weight: 700; color: color-mix(in srgb, var(--ink) 60%, var(--surface2)); }
+.mbn-barra { display: flex; gap: 10px; margin-top: 14px; }
+.mbn-barra span { flex: 1; height: 48px; border-radius: 16px; display: grid; place-items: center; color: #fff; font-weight: 800; }
+.mbn-nota { font-size: 12.5px; color: var(--mid); margin: 6px 0 14px; }
 </style>
 <body class="mb" data-pal="verde">
 <div class="wrap">
 <div class="col">
 <div class="mb-top"><div><h1 class="mb-title">Stile morbido</h1><div class="mb-sub">Schede appena più chiare dello sfondo, staccate dall'ombra: poco rumore, tanta chiarezza.</div></div></div>
+
+<section class="mb-sec" id="righe-0134">
+  <h3 class="mb-sec-t">Righe e cartelle (dalla 0.134.0)</h3>
+  <p class="mbn-nota">Come nel Flat: riga a altezza fissa, niente casella di stato (lo stato si cambia scorrendo la riga o dalla barra in fondo alla scheda), posizione a sinistra, sotto il titolo le targhette delle note e della scadenza, a destra la stima in testo o il tempo con il riempimento. Restano le schede morbide con l’ombra.</p>
+  <div class="mbn-row"><span class="mbn-rank" style="--c:#C62828"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>1</b></span><div class="mbn-grow"><div class="mbn-t1">In scadenza</div><div class=mbn-bd><span class="mbn-tg hard">⚑ oggi</span></div></div><div class="mbn-r2"></div></div>
+  <div class="mbn-row"><span class="mbn-rank" style="--c:#C62828"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>2</b></span><div class="mbn-grow"><div class="mbn-t1">Con note e data</div><div class=mbn-bd><span class="mbn-tg">≡</span><span class="mbn-tg">⚑ entro 5 dic</span></div></div><div class="mbn-r2"><span class="mbn-sti">45 min</span></div></div>
+  <div class="mbn-row"><span class="mbn-rank" style="--c:#C62828"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>3</b></span><div class="mbn-grow"><div class="mbn-t1">Avviata</div></div><div class="mbn-r2"><span class="mbn-tc" style="--p:40%"><span>24 min</span></span></div></div>
+  <div class="mbn-proj">
+    <div class="mbn-proj-h"><span class="mbn-pc">33%</span><b>Progetto trasloco</b><span class="mbn-sti" style="font-size:13px">2 h 30</span></div>
+    <div class="mbn-row"><span class="mbn-rank" style="--c:#D9A400"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>4</b></span><div class="mbn-grow"><div class="mbn-t1">Prenotare il furgone</div></div><div class="mbn-r2"><span class="mbn-sti">30 min</span></div></div>
+    <div class="mbn-row"><span class="mbn-rank" style="--c:#D9A400"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>5</b></span><div class="mbn-grow"><div class="mbn-t1">Scatoloni</div></div><div class="mbn-r2"><span class="mbn-sti">2 h</span></div></div>
+  </div>
+  <p class="mbn-nota">Scheda della nota: in fondo «Fatta» verde e «Inizia» blu o «Riprendi» giallo; accanto al titolo il tasto quadrato del tipo.</p>
+  <div class="mbn-barra"><span style="background:#2f7d5b">✓ Fatta</span><span style="background:#2563eb">▶ Inizia</span></div>
+</section>
 
 <div class="ph"><span class="mb-label">Aspetto · palette e ruoli dei colori</span>
 <div class="mb-card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Aspetto</b><b id="palname" style="font-size:12px;color:var(--accent)">Verde</b></div>

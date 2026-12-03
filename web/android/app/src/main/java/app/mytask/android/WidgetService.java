@@ -157,9 +157,9 @@ public class WidgetService extends RemoteViewsService {
                 if (inLavoro && lavoro != null && "lavoro".equals(lavoro.optString("stato"))) ms = lavoro.optLong("base", ms) + Math.max(0, System.currentTimeMillis() - lavoro.optLong("ref", 0));
                 v.setViewVisibility(R.id.tempo_box, View.VISIBLE);
                 v.setTextViewText(R.id.tc, RigaFlat.tempoCompatto(ms / 60000));
-                v.setTextColor(R.id.tc, Color.parseColor(s ? "#1D1F23" : "#FAFAFA"));
+                v.setTextColor(R.id.tc, ink);
                 float quota = previsto > 0 ? ms / (previsto * 60000f) : 0f;
-                v.setImageViewBitmap(R.id.barra_img, RigaFlat.targhettaTempo(c, ink, Color.parseColor(s ? "#72737D" : "#909095"), quota, previsto <= 0, inPausa));
+                v.setImageViewBitmap(R.id.barra_img, RigaFlat.targhettaTempo(c, ink, Color.parseColor(s ? "#1D1F23" : "#FAFAFA"), quota, previsto <= 0 || quota > 1f));
                 v.setViewVisibility(R.id.su, View.GONE);
             } else if (previsto > 0 && !fatto) {
                 v.setViewVisibility(R.id.tempo_box, View.GONE);

@@ -16,7 +16,7 @@ import { apiBase, codiceOrologioAttivo, creaCodiceOrologio, logout, revocaCodice
 import { VERSIONE } from '../version.ts';
 import { aggiornaApp, piuNuova, versioneServer } from '../lib/aggiornamento.ts';
 import { isNative } from '../lib/native.ts';
-import { impostaAspetto, PALETTE, TINTE, type Colore, type Palette, type Stile, type Tema, type Tinta } from '../lib/theme.ts';
+import { impostaAspetto, PALETTE, TINTE, type Palette, type Stile, type Tema, type Tinta } from '../lib/theme.ts';
 import { impostaPromemoriaTimer } from '../lib/promemoriaTimer.ts';
 import { chiediPermessoSito, permessoSito, type PermessoSito } from '../lib/notificaTimerSito.ts';
 import { INTERVALLI_PROMEMORIA_MIN } from '../../../shared/sessione.ts';
@@ -217,7 +217,6 @@ const NOMI_TINTE: Record<Tinta, { nome: string; colore: string; desc: string }> 
   panna: { nome: 'Panna', colore: '#E4DDCE', desc: 'calda e delicata' }, ghiaccio: { nome: 'Ghiaccio', colore: '#D5E2EE', desc: 'celesti e azzurri' },
 };
 
-const COLORI: { id: Colore; nome: string }[] = [{ id: 'verde', nome: 'Verde' }, { id: 'petrolio', nome: 'Petrolio' }, { id: 'indaco', nome: 'Indaco' }];
 
 /** Tema (sistema, chiaro, scuro) e colore d'accento: si applicano subito e restano salvati sul dispositivo. */
 export function Aspetto() {
@@ -247,9 +246,9 @@ export function Aspetto() {
             <RuoliPalette chiave={`${a.palette}-${a.tema}-${a.stile}`} />
           </>
         )}
-        {a.stile === 'base' && (
+        {(a.stile === 'base' || a.stile === 'morbido') && (
           <>
-            <Sec a={`Palette Flat · ${NOMI_TINTE[a.tinta].nome}`} />
+            <Sec a={`Palette · ${NOMI_TINTE[a.tinta].nome}`} />
             {TINTE.map((t) => (
               <button key={t} className={clsx('opt', a.tinta === t && 'sel')} onClick={() => impostaAspetto({ tinta: t })} aria-pressed={a.tinta === t}>
                 <span className="sw2" style={{ background: NOMI_TINTE[t].colore, border: '1px solid rgba(128,128,128,.4)' }} />
@@ -261,14 +260,6 @@ export function Aspetto() {
             <div className="t2">Cambia sfondi, filetti, testi e colore d’accento (pulsanti, scheda scelta, pulsante nuova nota), sia nel tema chiaro sia nello scuro.</div>
           </>
         )}
-        {a.stile === 'morbido' && <Sec a="Colore" />}
-        {a.stile === 'morbido' && COLORI.map((c) => (
-          <button key={c.id} className={clsx('opt', a.colore === c.id && 'sel')} onClick={() => impostaAspetto({ colore: c.id })} aria-pressed={a.colore === c.id}>
-            <span className="sw2" style={{ background: `var(--o-${c.id})` }} />
-            <span className="grow t1">{c.nome}</span>
-            {a.colore === c.id && <span className="ok">✓</span>}
-          </button>
-        ))}
         <Sec a="Anteprima" />
         <div className="card strong">
           <Row titolo="Rinnovare l’abbonamento" meta="Casa · 20 min" level={3} right={<span className="hard rigida">21 ott</span>} />

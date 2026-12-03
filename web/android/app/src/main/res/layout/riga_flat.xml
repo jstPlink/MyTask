@@ -78,20 +78,20 @@
             <FrameLayout
                 android:id="@+id/tempo_box"
                 android:layout_width="72dp"
-                android:layout_height="24dp"
+                android:layout_height="30dp"
                 android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/barra_img"
                     android:layout_width="72dp"
-                    android:layout_height="24dp"
+                    android:layout_height="30dp"
                     android:contentDescription="@null"
                     android:scaleType="fitXY" />
 
                 <TextView
                     android:id="@+id/tc"
                     android:layout_width="72dp"
-                    android:layout_height="24dp"
+                    android:layout_height="23dp"
                     android:fontFamily="sans-serif-black"
                     android:gravity="center"
                     android:maxLines="1"
