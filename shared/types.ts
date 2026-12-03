@@ -129,13 +129,15 @@ export interface Item {
   completatoIl?: string;
   /** Quando è stata completata (millisecondi), oltre al giorno: serve per mostrare l'ora. */
   completatoTs?: number;
+  /** Completata in un momento passato che non si ricorda (es. un film visto anni fa): niente giorno né ora. */
+  completatoInPassato?: boolean;
   /** Quando la nota è passata allo stato «in corso» (millisecondi). */
   inCorsoTs?: number;
   /** Millisecondi realmente lavorati sul task con il cronometro «Inizia» (shared/sessione.ts): diventano il tempo reale al completamento. */
   lavoratoMs?: number;
   /** Quando si è cercata una descrizione su internet (millisecondi). */
   descrittoIl?: number;
-  /** Posizione di un passo dentro il suo progetto (0 = il primo, il più prioritario). */
+  /** Posizione di un passo dentro il suo progetto (0 = il primo, il più prioritario) o di un'opera già vista tra le preferite del suo tipo (0 = la preferita). */
   ordine?: number;
 
   // routine

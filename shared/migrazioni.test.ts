@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
-import { checklistInPassi, eliminaPersone } from './migrazioni.ts';
+import { checklistInPassi, eliminaPersone, senzaDataSvago } from './migrazioni.ts';
 
 const mk = (p: Partial<Item>): Item => ({ id: 'x', tipo: 'azione', titolo: 'T', stato: 'da_fare', creato: 1, aggiornato: 1, ...p });
 
@@ -26,4 +26,14 @@ test('migrazioni: le righe della checklist di un progetto diventano passi veri, 
   // senza checklist non c'è niente da fare (la conversione non si ripete)
   assert.equal(checklistInPassi({ ...progetto, checklist: undefined }, [progetto], () => 'x', '2026-10-24', 1000), undefined);
   assert.equal(checklistInPassi({ ...esistente, checklist: [{ id: 'c', testo: 'x', fatto: false }] }, [esistente], () => 'x', '2026-10-24', 1000), undefined, 'solo i progetti');
+});
+
+test('migrazioni: film e ricette perdono data, scadenza e promemoria; le attività li tengono', () => {
+  const base = { stato: 'fatto' as const, creato: 1, aggiornato: 1 };
+  const film = senzaDataSvago({ ...base, id: 'f', tipo: 'film', titolo: 'Film', fine: '2026-01-01', inizio: '2025-12-01', promemoriaGiornaliero: { giorniPrima: 7, ora: '07:00' } });
+  assert.equal(film?.fine, undefined);
+  assert.equal(film?.inizio, undefined);
+  assert.equal(film?.promemoriaGiornaliero, undefined);
+  assert.equal(senzaDataSvago({ ...base, id: 'r', tipo: 'ricetta', titolo: 'Ricetta' }), undefined, 'niente da togliere');
+  assert.equal(senzaDataSvago({ ...base, id: 'a', tipo: 'azione', titolo: 'Attività', fine: '2026-01-01' }), undefined);
 });

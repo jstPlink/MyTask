@@ -68,9 +68,9 @@ test('widget: archivio compatto con testo di ricerca normalizzato, senza contatt
   assert.equal(archivioWidget([mk({ stato: 'fatto' })])[0].c, 1);
 });
 
-test('widget: come Priorità, 5 attività e solo 3 con una scadenza entro 7 giorni', () => {
+test('widget: come Priorità, 3 attività con quella in scadenza sempre presente', () => {
   const libere = Array.from({ length: 8 }, (_, i) => mk({ titolo: `Libera ${i}`, importanza: 3 }));
-  assert.equal(righeWidget(libere, OGGI).filter((x) => x.k !== 'c').length, 5);
+  assert.equal(righeWidget(libere, OGGI).filter((x) => x.k !== 'c').length, 3);
   const urgente = mk({ titolo: 'Urgente', importanza: 1, fine: OGGI });
   const r = righeWidget([...libere, urgente], OGGI).filter((x) => x.k !== 'c');
   assert.equal(r.length, 3);

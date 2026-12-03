@@ -1,6 +1,6 @@
 /**
  * Schermate secondarie, raggiunte da «Impostazioni» (telefono: pulsante tondo con i tre puntini in cima alle schede; sito largo: barra laterale).
- * Impostazioni, Inbox, Archiviate, Completato, Aspetto, Stasera (dal gruppo Intrattenimento) e Account.
+ * Impostazioni, Inbox, Archiviate, Completato, Aspetto, Stasera (da Svago) e Account.
  * Sono tutte colonne semplici con «Indietro» in cima, uguali su telefono e sito largo.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -140,8 +140,9 @@ const FILTRI_ARCHIVIO: Record<string, Tipo[] | undefined> = {
 };
 
 /**
- * Diario di ciò che è fatto o saltato (non le routine né i passi dei progetti), dal più recente, con una sezione per mese.
- * Il segno di spunta di una riga riapre la nota. Il voto, se c'è, compare a destra.
+ * Diario di ciò che è fatto o saltato (non le routine né i passi dei progetti), dal più recente, con una sezione per mese
+ * (e in fondo «In passato» per quelle completate senza data).
+ * Il segno di spunta di una riga riapre la nota.
  */
 export function Archivio() {
   const nav = useNav();
@@ -150,7 +151,7 @@ export function Archivio() {
   const lista = useMemo(() => archivio(items).filter((i) => !FILTRI_ARCHIVIO[filtro] || FILTRI_ARCHIVIO[filtro]!.includes(i.tipo)), [items, filtro]);
   const mesi = useMemo(() => {
     const m = new Map<string, Item[]>();
-    for (const i of lista) { const k = monthKey(dataChiusura(i)); m.set(k, [...(m.get(k) ?? []), i]); }
+    for (const i of lista) { const k = i.completatoInPassato ? 'passato' : monthKey(dataChiusura(i)); m.set(k, [...(m.get(k) ?? []), i]); }
     return [...m.entries()];
   }, [lista]);
   return (
@@ -162,11 +163,10 @@ export function Archivio() {
         {lista.length === 0 && <Empty>Ancora niente qui.</Empty>}
         {mesi.map(([k, voci]) => (
           <div key={k}>
-            <Sec a={monthLabel(`${k}-01`)} />
+            <Sec a={k === 'passato' ? 'In passato' : monthLabel(`${k}-01`)} />
             {voci.map((i) => (
               <Row key={i.id} titolo={i.titolo} tipo={i.tipo} done={i.stato === 'fatto'} light={i.stato === 'saltato'}
-                meta={[NOMI_TIPO[i.tipo], i.stato === 'saltato' ? 'saltata' : undefined, formatShortYear(dataChiusura(i))].filter(Boolean).join(' · ')}
-                right={i.voto ? `${i.voto}/10` : undefined}
+                meta={[NOMI_TIPO[i.tipo], i.stato === 'saltato' ? 'saltata' : undefined, i.completatoInPassato ? 'in passato' : formatShortYear(dataChiusura(i))].filter(Boolean).join(' · ')}
                 onCheck={() => saveItem(riapri(i, Date.now()))}
                 selected={nav.openId === i.id} onOpen={() => nav.push({ k: 'item', id: i.id })} />
             ))}
@@ -344,7 +344,7 @@ export function Stasera() {
   useEffect(() => setSalta(0), [filtri]);
   return (
     <>
-      <Back label="Intrattenimento" />
+      <Back label="Svago" />
       <Top title="Stasera" />
       <div className="scroll">
         <Sec a="Con chi?" />

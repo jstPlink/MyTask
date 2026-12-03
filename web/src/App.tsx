@@ -5,7 +5,7 @@ import { App as CapApp } from '@capacitor/app';
 import { useMediaQuery } from './lib/media.ts';
 import { isNative } from './lib/native.ts';
 import { chiudiToast } from './lib/toast.ts';
-import { NavContext, ROUTINE_VISIBILI, type Nav, type Screen, type SubFare, type SubScoprire, type Tab } from './ui/nav.tsx';
+import { NavContext, ROUTINE_VISIBILI, type Nav, type Screen, type SubScoprire, type Tab } from './ui/nav.tsx';
 import { TabBar } from './ui/kit.tsx';
 import { Sidebar } from './ui/Sidebar.tsx';
 import { Oggi } from './screens/Oggi.tsx';
@@ -35,11 +35,11 @@ import { Account, Altro, Archivio, Aspetto, DaParte, Inbox, NotificaTimer, Stase
 // La navigazione è una pila di «istantanee» (scheda, pila di schermate, finestre aperte): `indietro` le ripercorre
 // al contrario. Sul sito la pila è agganciata alla cronologia del browser; nell'app Android è gestita a mano.
 
-/** Scheda corrente e sottoschede scelte in «Da fare» e «Da scoprire». */
-interface Posizione { tab: Tab; fareSub: SubFare; scoprireSub: SubScoprire }
+/** Scheda corrente e sotto-sezione scelta in Svago. */
+interface Posizione { tab: Tab; scoprireSub: SubScoprire }
 /** Una voce della cronologia: dove si è (scheda, pila di schermate) e quali finestre sono aperte. */
 interface Istantanea { pos: Posizione; stack: Screen[]; layers: string[] }
-const INIZIO: Istantanea = { pos: { tab: 'oggi', fareSub: 'azioni', scoprireSub: 'film' }, stack: [], layers: [] };
+const INIZIO: Istantanea = { pos: { tab: 'oggi', scoprireSub: 'film' }, stack: [], layers: [] };
 
 /** Disegna una schermata della pila. */
 function Schermata({ s }: { s: Screen }) {
@@ -163,15 +163,14 @@ export function App() {
     if (open) { setCaptureText(testo); openLayer('capture'); } else { setCaptureText(''); closeLayer('capture'); }
   }, [openLayer, closeLayer]);
 
-  const vaTab = useCallback((tab: Tab, sub?: { fare?: SubFare; scoprire?: SubScoprire }) => {
+  const vaTab = useCallback((tab: Tab, sub?: { scoprire?: SubScoprire }) => {
     const cur = snapRef.current;
-    const next: Posizione = { tab, fareSub: sub?.fare ?? cur.pos.fareSub, scoprireSub: sub?.scoprire ?? cur.pos.scoprireSub };
-    const uguale = next.tab === cur.pos.tab && next.fareSub === cur.pos.fareSub && next.scoprireSub === cur.pos.scoprireSub;
+    const next: Posizione = { tab, scoprireSub: sub?.scoprire ?? cur.pos.scoprireSub };
+    const uguale = next.tab === cur.pos.tab && next.scoprireSub === cur.pos.scoprireSub;
     if (uguale && cur.stack.length === 0 && cur.layers.length === 0) return;
     vaA(() => ({ pos: next, stack: [], layers: [] }));
   }, [vaA]);
   const setTab = useCallback((t: Tab) => vaTab(t), [vaTab]);
-  const setFareSub = useCallback((s: SubFare) => vaTab('fare', { fare: s }), [vaTab]);
   const setScoprireSub = useCallback((s: SubScoprire) => vaTab('scoprire', { scoprire: s }), [vaTab]);
 
   // push: apre una schermata sopra le altre; vai: la sostituisce come unica della pila; nuova: apre una voce da creare
@@ -180,16 +179,16 @@ export function App() {
   const vai = useCallback((s: Screen) => vaA((cur) => ({ ...cur, stack: [s] })), [vaA]);
   const nuova = useCallback((p: Partial<Item>) => push({ k: 'item', nuovo: p }), [push]);
 
-  const { tab, fareSub, scoprireSub } = snap.pos;
+  const { tab, scoprireSub } = snap.pos;
   const { stack, layers } = snap;
   const capture = layers.includes('capture');
   const top = stack[stack.length - 1];
   const openId = top?.k === 'item' ? top.id : undefined;
 
   const nav = useMemo<Nav>(() => ({
-    tab, setTab, vaTab, stack, push, pop, fareSub, setFareSub, scoprireSub, setScoprireSub,
+    tab, setTab, vaTab, stack, push, pop, scoprireSub, setScoprireSub,
     capture, layers, openLayer, closeLayer, captureText, openCapture, wide, xl, vai, openId, query, setQuery, nuova,
-  }), [tab, setTab, vaTab, stack, push, pop, fareSub, setFareSub, scoprireSub, setScoprireSub, capture, layers, openLayer, closeLayer, captureText, openCapture, wide, xl, vai, openId, query, nuova]);
+  }), [tab, setTab, vaTab, stack, push, pop, scoprireSub, setScoprireSub, capture, layers, openLayer, closeLayer, captureText, openCapture, wide, xl, vai, openId, query, nuova]);
 
   // un tocco sul widget della Home apre la pagina Priorità (anche se l'app era già aperta su un'altra schermata)
   useEffect(() => {

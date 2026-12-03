@@ -4,8 +4,8 @@
  * schermata corrente (il contenuto è lo stesso).
  *
  * Il salvataggio è automatico (mezzo secondo dopo l'ultima modifica e all'uscita). Dall'alto in basso:
- * blocco della priorità (barre nel colore del livello), poi i gruppi di campi del tipo
- * scelto (vedi sotto), note e allegati, cronologia, riepilogo di ciò che è stato completato, Elimina.
+ * blocco della priorità (barre nel colore del livello) o, per un'opera già vista, la barra della stellina; poi i gruppi di campi
+ * del tipo scelto (vedi sotto; non per le opere già viste), note e allegati, cronologia (con i dati del completamento), Elimina.
  * Titolo, tipo e stato stanno nella barra in alto (titolo da scrivere, tipo e stato come pillole con menu); una nota dell'Inbox aperta diventa di base un'attività.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +13,7 @@ import { NOMI_FASCIA, NOMI_TIPO, TIPI_INTRATTENIMENTO, type Fascia, type Item, t
 import { formatLong, formatShortYear, relativeDays, today } from '../../../shared/dates.ts';
 import { inizioPromemoria, tipoDataDi } from '../../../shared/dataNota.ts';
 import { livelloPriorita, dueDate, componentiPunteggio, score } from '../../../shared/priority.ts';
-import { avanzamento, classificaPriorita, figli, luoghiUsati, nomiUsati, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
+import { avanzamento, cambiaCompletamento, classificaPriorita, figli, luoghiUsati, nomiUsati, posizioneCompletato, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
 import { useAdesso, useItems, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
 import { cambiaStato, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
@@ -23,7 +23,7 @@ import { apriStatoMenu } from '../lib/statoMenu.ts';
 import { cercaPagine } from '../lib/libri.ts';
 import { ENERGIE, MOOD, PIATTAFORME_BASE, TIPOLOGIE } from '../../../shared/stasera.ts';
 import { useRiordino } from '../ui/riordina.tsx';
-import { Back, DatiProgetto, ETICHETTA, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
+import { Back, DatiProgetto, ETICHETTA, STELLA, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
 import { BadgeTipo } from '../ui/Icone.tsx';
 import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
@@ -40,7 +40,7 @@ import { stimaBloccata } from '../../../shared/sessione.ts';
 // finché la voce lo ha, così la tendina mostra sempre il valore reale.
 type GruppoTipo = Tipo | 'intrattenimento';
 const GRUPPI_TIPO: GruppoTipo[] = (['azione', 'progetto', 'esperienza', 'routine', 'intrattenimento', 'ricetta', 'curiosita'] as GruppoTipo[]).filter((g) => ROUTINE_VISIBILI || g !== 'routine');
-const NOMI_GRUPPO: Record<string, string> = { ...NOMI_TIPO, intrattenimento: 'Intrattenimento' };
+const NOMI_GRUPPO: Record<string, string> = { ...NOMI_TIPO, intrattenimento: 'Svago' };
 const IS_INTRATT = (t: Tipo) => TIPI_INTRATTENIMENTO.includes(t);
 const gruppoDi = (t: Tipo): GruppoTipo => (IS_INTRATT(t) ? 'intrattenimento' : t);
 
@@ -53,6 +53,9 @@ const HA_INTERESSE = (t: Tipo) => IS_COLLEZIONE(t) || t === 'esperienza' || t ==
 
 /** Quanti giorni prima della scadenza parte la notifica quotidiana. */
 const GIORNI_PRIMA = [1, 2, 3, 5, 7, 14, 30];
+
+/** Come si chiamano, nella barra della stellina, le opere completate di ciascun tipo. */
+const NOMI_COMPLETATI: Partial<Record<Tipo, string>> = { film: 'film già visti', serie: 'serie già viste', anime: 'anime già visti', gioco: 'giochi già giocati', libro: 'libri già letti', ricetta: 'ricette già fatte' };
 
 const TIPI_PIATTO = ['Antipasto', 'Primo', 'Secondo', 'Contorno', 'Dolce', 'Piatto unico', 'Zuppa', 'Pane e lievitati', 'Bevanda'];
 
@@ -95,14 +98,14 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   const salvataOra = tutte.find((i) => i.id === d.id);
   useEffect(() => {
     if (!salvataOra) return;
-    const { stato, completatoIl, completatoTs, inCorsoTs, voto, commento, durataRealeMin } = salvataOra;
-    setD((x) => (x.stato === stato && x.completatoIl === completatoIl && x.completatoTs === completatoTs && x.inCorsoTs === inCorsoTs && x.voto === voto && x.commento === commento && x.durataRealeMin === durataRealeMin
+    const { stato, completatoIl, completatoTs, completatoInPassato, inCorsoTs, voto, commento, durataRealeMin } = salvataOra;
+    setD((x) => (x.stato === stato && x.completatoIl === completatoIl && x.completatoTs === completatoTs && x.completatoInPassato === completatoInPassato && x.inCorsoTs === inCorsoTs && x.voto === voto && x.commento === commento && x.durataRealeMin === durataRealeMin
       ? x
-      : { ...x, stato, completatoIl, completatoTs, inCorsoTs, voto, commento, durataRealeMin }));
+      : { ...x, stato, completatoIl, completatoTs, completatoInPassato, inCorsoTs, voto, commento, durataRealeMin }));
     if (ultimoSalvato.current) {
-      try { ultimoSalvato.current = JSON.stringify({ ...JSON.parse(ultimoSalvato.current), stato, completatoIl, completatoTs, inCorsoTs, voto, commento, durataRealeMin }); } catch { /* ignora */ }
+      try { ultimoSalvato.current = JSON.stringify({ ...JSON.parse(ultimoSalvato.current), stato, completatoIl, completatoTs, completatoInPassato, inCorsoTs, voto, commento, durataRealeMin }); } catch { /* ignora */ }
     }
-  }, [salvataOra?.stato, salvataOra?.completatoIl, salvataOra?.completatoTs, salvataOra?.inCorsoTs, salvataOra?.voto, salvataOra?.commento, salvataOra?.durataRealeMin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [salvataOra?.stato, salvataOra?.completatoIl, salvataOra?.completatoTs, salvataOra?.completatoInPassato, salvataOra?.inCorsoTs, salvataOra?.voto, salvataOra?.commento, salvataOra?.durataRealeMin]); // eslint-disable-line react-hooks/exhaustive-deps
   const t = d.tipo;
   const oggi = today();
   const persone = useMemo(() => nomiUsati(tutte), [tutte]);
@@ -136,6 +139,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   const passi = useMemo(() => (t === 'progetto' ? figli(tutte, d.id).filter((c) => c.stato !== 'parcheggiato') : []), [tutte, t, d.id]);
   const checklist = d.checklist ?? [];
   // Blocco della priorità in cima: chiuso di base, ricorda l'ultima scelta (solo su questo dispositivo).
+  const [modCompletata, setModCompletata] = useState(false);
   const [prioAperta, setPrioAperta] = useState(() => { try { return localStorage.getItem('mytask.prio.aperta') === '1'; } catch { return false; } });
   const alternaPrio = () => setPrioAperta((v) => { try { localStorage.setItem('mytask.prio.aperta', v ? '0' : '1'); } catch { /* ignora */ } return !v; });
   const setCheck = (c: VoceChecklist[]) => up({ checklist: c.length ? c : undefined });
@@ -187,6 +191,10 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
     return posizionePriorita(tutte, withTemp(d), oggi);
   }, [tutte, oggi, d, puntegg]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Opera già vista (svago completato): posizione tra le preferite del suo tipo, scelta trascinando le righe in «Già visti»
+  const giaVista = IS_COLLEZIONE(t) && (d.stato === 'fatto' || d.stato === 'saltato') ? posizioneCompletato(tutte, d) : undefined;
+  // fine della nota per il «Tempo trascorso»: il momento esatto, o mezzogiorno del giorno scelto a mano; niente se «in passato»
+  const fineMs = d.completatoInPassato ? undefined : d.completatoTs ?? (d.completatoIl ? new Date(`${d.completatoIl}T12:00:00`).getTime() : undefined);
   const comp = componentiPunteggio(withTemp(d), oggi); // le quattro componenti del punteggio (scadenza, importanza, tempo stimato, età), 0-100
   const livello = puntegg !== undefined ? livelloPriorita(withTemp(d), oggi) : 1;
 
@@ -231,6 +239,18 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
     <>
       <Back label={nuovo && !id ? 'Annulla' : 'Indietro'} />
       <div className="prio-alto">
+        {/* Opera già vista: barra nel colore primario con la stellina e la posizione tra le preferite */}
+        {giaVista && (
+          <div className="prio pstella" aria-label={`${giaVista.pos}ª preferita su ${giaVista.tot}`}>
+            <div className="prio-testa">
+              <span className="prio-n stella"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={STELLA} /></svg><b>{giaVista.pos}</b></span>
+              <div className="prio-t">
+                <b>{giaVista.pos}ª preferita</b>
+                <span>su {giaVista.tot} {NOMI_COMPLETATI[t] ?? 'già completate'}</span>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Blocco della priorità: posizione in classifica, livello e, se aperto, il peso di ciascun parametro */}
         {puntegg !== undefined && d.stato !== 'fatto' && (
           <div className={clsx('prio', `p${livello}`, prioAperta && 'aperta')} aria-label={`Priorità ${['', 'bassa', 'media', 'alta'][livello]}, ${posizione.pos}ª da fare su ${posizione.tot}`}>
@@ -262,20 +282,21 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
         )}
       </div>
       <div className="scroll">
-        {/* Titolo e, a destra, il tasto quadrato del tipo; lo stato si cambia con la barra in fondo alla scheda */}
+        {/* Titolo (al centro in altezza) e, a destra, il tasto quadrato del tipo con sotto, per lo svago, la pillola della sezione
+            (film, serie…); lo stato si cambia con la barra in fondo alla scheda */}
         <section className="gruppo blocco-titolo">
           <div className="titolo-riga">
             <TitoloNota valore={d.titolo} autoFocus={!id} onChange={(v) => up({ titolo: v })} />
-            <Scelta quadrato label="Tipo" valore={gruppoDi(t)}
-              onChange={(g) => cambiaTipo(g === 'intrattenimento' ? (IS_INTRATT(t) ? t : 'film') : (g as Tipo))}
-              voci={(GRUPPI_TIPO.includes(gruppoDi(t)) ? GRUPPI_TIPO : [...GRUPPI_TIPO, gruppoDi(t)]).map((g) => ({ id: g, nome: NOMI_GRUPPO[g], icona: <BadgeTipo tipo={g === 'intrattenimento' ? 'film' : (g as Tipo)} /> }))} />
-          </div>
-          {IS_INTRATT(t) && (
-            <div className="sub-pillole">
-              <Scelta pillola label="Sezione" valore={t} onChange={cambiaTipo}
-                voci={TIPI_INTRATTENIMENTO.map((x) => ({ id: x, nome: NOMI_TIPO[x], icona: <BadgeTipo tipo={x} /> }))} />
+            <div className="tipo-col">
+              <Scelta quadrato label="Tipo" valore={gruppoDi(t)}
+                onChange={(g) => cambiaTipo(g === 'intrattenimento' ? (IS_INTRATT(t) ? t : 'film') : (g as Tipo))}
+                voci={(GRUPPI_TIPO.includes(gruppoDi(t)) ? GRUPPI_TIPO : [...GRUPPI_TIPO, gruppoDi(t)]).map((g) => ({ id: g, nome: NOMI_GRUPPO[g], icona: <BadgeTipo tipo={g === 'intrattenimento' ? 'film' : (g as Tipo)} /> }))} />
+              {IS_INTRATT(t) && (
+                <Scelta pillola label="Sezione" valore={t} onChange={cambiaTipo}
+                  voci={TIPI_INTRATTENIMENTO.map((x) => ({ id: x, nome: NOMI_TIPO[x], icona: <BadgeTipo tipo={x} /> }))} />
+              )}
             </div>
-          )}
+          </div>
         </section>
         {/* Attività, progetto, esperienza: progetto di appartenenza, data e scadenza fissa, importanza o interesse, tempo stimato, luogo, promemoria */}
         {IS_DATATO(t) && (
@@ -393,8 +414,8 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
 
         {/* Intrattenimento e ricette: interesse e, secondo il tipo, piattaforma, consigliato da, con chi, durata,
             pagine, genere o tipologia, mood ed energia (genere, mood ed energia li compila anche l'arricchimento) */}
-        {IS_COLLEZIONE(t) && (
-          <Gruppo titolo={IS_INTRATT(t) ? 'Intrattenimento' : NOMI_TIPO[t]}>
+        {IS_COLLEZIONE(t) && !giaVista && (
+          <Gruppo titolo={IS_INTRATT(t) ? 'Svago' : NOMI_TIPO[t]}>
             <Field label="Interesse"><SliderImportanza verde label="Interesse" valore={d.interesse} onChange={(v) => up({ interesse: v })} /></Field>
             {IS_VIDEO(t) && <Field label="Piattaforma"><input list="piattaforme" value={d.piattaforma ?? ''} placeholder="es. Netflix" onChange={(e) => up({ piattaforma: e.target.value || undefined })} /></Field>}
             {IS_VIDEO(t) && piattaforme.length > 0 && (
@@ -480,7 +501,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
           <AreaNote valore={d.note ?? ''} onChange={(v) => up({ note: v || undefined })} />
         </AllegatiNote>
 
-        {/* Cronologia: creata, in corso dal, completata e tempo trascorso */}
+        {/* Cronologia: creata, tempo lavorato, in corso dal e, per una nota fatta, quando, quanto è passato, tempo impiegato e commento */}
         {getItem(d.id) && (
           <Gruppo titolo="Cronologia">
             <div className="field"><span>Creata</span><b style={{ fontWeight: 650 }}>{scriviQuando(d.creato)}</b></div>
@@ -497,22 +518,27 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
             {d.inCorsoTs && d.stato !== 'parcheggiato' && (
               <div className="field"><span>In corso dal</span><b style={{ fontWeight: 650 }}>{scriviQuando(d.inCorsoTs)}</b></div>
             )}
-            {d.stato === 'fatto' && (d.completatoTs || d.completatoIl) && (
-              <div className="field"><span>Completata</span><b style={{ fontWeight: 650 }}>{d.completatoTs ? scriviQuando(d.completatoTs) : scriviQuando(new Date(`${d.completatoIl}T12:00:00`).getTime(), true)}</b></div>
+            {/* Completata: toccandola si sceglie un altro giorno oppure «In passato» (per esempio un film visto anni fa) */}
+            {(d.stato === 'fatto' || d.stato === 'saltato') && (
+              <button type="button" className="field link cron-completata" aria-expanded={modCompletata} onClick={() => setModCompletata(!modCompletata)}>
+                <span>Completata</span>
+                <span><b style={{ fontWeight: 650 }}>{d.completatoInPassato ? 'In passato' : d.completatoTs ? scriviQuando(d.completatoTs) : d.completatoIl ? formatShortYear(d.completatoIl, oggi) : '—'}</b> <span className="muted">{modCompletata ? '▴' : '›'}</span></span>
+              </button>
             )}
-            {d.stato === 'fatto' && d.completatoTs && d.completatoTs >= d.creato && (
-              <div className="field"><span>Tempo trascorso</span><span className="cron-trascorso">{scriviTrascorso(d.completatoTs - d.creato)}</span></div>
+            {(d.stato === 'fatto' || d.stato === 'saltato') && modCompletata && (
+              <div className="cron-modifica">
+                <Field label="Giorno"><input type="date" max={oggi} value={d.completatoInPassato ? '' : d.completatoIl ?? ''} onChange={(e) => { if (e.target.value) up(cambiaCompletamento(d, e.target.value)); }} /></Field>
+                <div className="chips">
+                  <button type="button" className={clsx('chip', d.completatoInPassato && 'on')} aria-pressed={!!d.completatoInPassato} onClick={() => { up(cambiaCompletamento(d, 'passato')); setModCompletata(false); }}>In passato</button>
+                  <button type="button" className={clsx('chip', !d.completatoInPassato && d.completatoIl === oggi && 'on')} onClick={() => { up(cambiaCompletamento(d, oggi)); setModCompletata(false); }}>Oggi</button>
+                </div>
+              </div>
             )}
-          </Gruppo>
-        )}
-
-        {/* Riepilogo di una nota fatta: giorno, tempo impiegato rispetto alla stima, voto e commento */}
-        {d.stato === 'fatto' && (
-          <Gruppo titolo="Completata">
-            <div className="field"><span>Fatta il</span><span>{d.completatoIl ? formatShortYear(d.completatoIl, oggi) : '—'}</span></div>
-            {d.durataRealeMin !== undefined && <div className="field"><span>Tempo impiegato</span><span>{nomeTempo(d.durataRealeMin)}{d.sforzoMin ? ` (stimato ${nomeTempo(d.sforzoMin)})` : ''}</span></div>}
-            {d.voto !== undefined && <div className="field"><span>Voto</span><span>{d.voto} / 10</span></div>}
-            {d.commento && <div className="t2" style={{ padding: '10px 0 12px', whiteSpace: 'pre-wrap' }}>{d.commento}</div>}
+            {d.stato === 'fatto' && fineMs !== undefined && fineMs >= d.creato && (
+              <div className="field"><span>Tempo trascorso</span><span className="cron-trascorso">{scriviTrascorso(fineMs - d.creato)}</span></div>
+            )}
+            {d.stato === 'fatto' && d.durataRealeMin !== undefined && <div className="field"><span>Tempo impiegato</span><span>{nomeTempo(d.durataRealeMin)}{d.sforzoMin ? ` (stimato ${nomeTempo(d.sforzoMin)})` : ''}</span></div>}
+            {d.stato === 'fatto' && d.commento && <div className="t2" style={{ padding: '10px 0 12px', whiteSpace: 'pre-wrap' }}>{d.commento}</div>}
           </Gruppo>
         )}
 

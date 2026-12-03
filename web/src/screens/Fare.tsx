@@ -1,11 +1,11 @@
 /**
- * Attività (scheda «Fare»): tre sotto-schede scelte dal selettore in cima (sul sito largo le sostituisce
- * la barra laterale, che porta alla stessa sotto-scheda) e, sul telefono, una ricerca che vale per tutte (sul sito c'è la ricerca generale).
+ * Attività (scheda «Fare»): in cima tre pulsanti che si accendono e si spengono (Attività, Progetti, Esperienze, ricordati sul
+ * dispositivo) e, sul telefono, una ricerca (sul sito c'è la ricerca generale). Cosa si vede:
  *
- * - Tutte le attività: tutte le attività aperte in ordine di priorità, con i passi di uno stesso progetto
- *   riuniti sotto la sua testata; sotto, le esperienze.
- * - Progetti: un gruppo per progetto con tutti i suoi passi (aperti per priorità, poi i chiusi barrati).
- * - Esperienze: un'unica lista con quattro ordini (Data, Luogo, Interesse, Per te).
+ * - Attività e/o Progetti: le attività aperte in ordine di priorità (le singole con «Attività», i passi riuniti sotto la cartella del
+ *   progetto con «Progetti»), in fondo quelle con la data fissa futura, senza numero. Con solo «Progetti» un gruppo per progetto con
+ *   tutti i suoi passi (aperti per priorità, poi i chiusi barrati).
+ * - Esperienze: sotto le attività come una sola lista; da sole con i quattro ordini (Data, Luogo, Interesse, Per te).
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatShortYear } from '../../../shared/dates.ts';
@@ -17,14 +17,21 @@ import { chiediPosizione, posizioneRecente, posizioneSalvata, type EsitoPosizion
 import { cercaLuoghi, coordinateNote, leggiCacheLuoghi, luoghiDaCercare } from '../lib/luoghi.ts';
 import { useItems, useOggi } from '../lib/hooks.ts';
 import { Cerca, DataRiga, Empty, Fab, GruppoProgetto, Row, Seg, Sezione, Top, unisciMeta } from '../ui/kit.tsx';
+import { clsx } from '../lib/util.ts';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
-import { useNav, type SubFare } from '../ui/nav.tsx';
-import { mapsUrl, nomeGiorniOre, nomeTempo } from '../lib/util.ts';
+import { useNav } from '../ui/nav.tsx';
+import { mapsUrl, nomeTempo } from '../lib/util.ts';
 
-const SUB: { id: SubFare; nome: string }[] = [
-  { id: 'azioni', nome: 'Tutte le attività' }, { id: 'progetti', nome: 'Progetti' }, { id: 'esperienze', nome: 'Esperienze' }];
+/** Cosa mostra la scheda: attività singole, progetti (con i loro passi), esperienze. */
+type Mostra = { attivita: boolean; progetti: boolean; esperienze: boolean };
+const CHIAVE_MOSTRA = 'mytask.attivita.mostra';
+const TUTTO: Mostra = { attivita: true, progetti: true, esperienze: true };
+function leggiMostra(): Mostra {
+  try { const v = JSON.parse(localStorage.getItem(CHIAVE_MOSTRA) ?? 'null') as Partial<Mostra> | null; return v ? { ...TUTTO, ...v } : TUTTO; } catch { return TUTTO; }
+}
+const PULSANTI: { id: keyof Mostra; nome: string }[] = [{ id: 'attivita', nome: 'Attività' }, { id: 'progetti', nome: 'Progetti' }, { id: 'esperienze', nome: 'Esperienze' }];
 
-/** Scheda Attività: intestazione con i conteggi, selettore delle sotto-schede, ricerca e la lista scelta. */
+/** Scheda Attività: intestazione con i conteggi, i tre pulsanti per scegliere cosa vedere, ricerca e la lista. */
 export function Fare() {
   const nav = useNav();
   const items = useItems();
@@ -37,18 +44,27 @@ export function Fare() {
   const filtro = useMemo(() => (q.trim() ? new Set(cercaVoci(items, q, 5000).map((i) => i.id)) : null), [items, q]);
   // Esperienze aperte: con data più quelle senza data (raggruppate per luogo da `listaEsperienze`).
   const nEsperienze = useMemo(() => { const v = listaEsperienze(items); return v.conData.length + v.perZona.reduce((n, [, l]) => n + l.length, 0); }, [items]);
+  const [mostra, setMostra] = useState<Mostra>(leggiMostra);
+  const alterna = (k: keyof Mostra) => setMostra((m) => ({ ...m, [k]: !m[k] }));
+  useEffect(() => { try { localStorage.setItem(CHIAVE_MOSTRA, JSON.stringify(mostra)); } catch { /* ignora */ } }, [mostra]);
+  const conAttivita = mostra.attivita || mostra.progetti;
 
   return (
     <>
       <Top senzaTitolo={!nav.wide} title="Attività" sub={`${nAttivita} attività · ${nProgetti} ${nProgetti === 1 ? 'progetto' : 'progetti'} · ${nEsperienze} ${nEsperienze === 1 ? 'esperienza' : 'esperienze'}`} right={<PulsanteAspetto />} />
       <div className="fisso">
-        <Seg nav uguali compatto voci={SUB} attivo={nav.fareSub} onChange={nav.setFareSub} />
         {!nav.wide && <Cerca valore={q} onChange={setQ} placeholder="Cerca nelle attività" />}
+        <div className="filtri-fare" role="group" aria-label="Cosa mostrare">
+          {PULSANTI.map((p) => (
+            <button key={p.id} type="button" className={clsx('chip', mostra[p.id] && 'on')} aria-pressed={mostra[p.id]} onClick={() => alterna(p.id)}>{p.nome}</button>
+          ))}
+        </div>
       </div>
       <div className="scroll">
-        {(nav.fareSub === 'azioni' || nav.fareSub === 'gamedesign') && <Azioni filtro={filtro} />}
-        {nav.fareSub === 'progetti' && <Progetti filtro={filtro} />}
-        {nav.fareSub === 'esperienze' && <Esperienze filtro={filtro} />}
+        {mostra.progetti && !mostra.attivita && <Progetti filtro={filtro} />}
+        {mostra.attivita && <Azioni filtro={filtro} conProgetti={mostra.progetti} />}
+        {mostra.esperienze && (conAttivita ? <RigheEsperienze titolo filtro={filtro} /> : <Esperienze filtro={filtro} />)}
+        {!conAttivita && !mostra.esperienze && <Empty>Accendi almeno un pulsante per vedere le note.</Empty>}
       </div>
       <Fab />
     </>
@@ -59,22 +75,18 @@ export function Fare() {
 type Filtro = Set<string> | null;
 const NESSUN_RISULTATO = 'Nessun risultato: prova con altre parole.';
 
-/** Tutte le attività aperte in ordine di priorità; il numero nel pallino è la posizione nella classifica completa, anche con la ricerca attiva. */
-function Azioni({ filtro }: { filtro: Filtro }) {
+/**
+ * Le attività aperte in ordine di priorità (con `conProgetti` anche i passi, sotto la cartella del progetto), poi quelle con la data
+ * fissa futura senza numero; il numero è la posizione nella classifica completa, anche con la ricerca attiva.
+ */
+function Azioni({ filtro, conProgetti }: { filtro: Filtro; conProgetti: boolean }) {
   const nav = useNav();
   const items = useItems();
   const oggi = useOggi();
   const completa = useMemo(() => listaAzioni(items, oggi), [items, oggi]);
   const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]);
-  const lista = useMemo(() => (filtro ? completa.filter((e) => filtro.has(e.item.id)) : completa), [completa, filtro]);
+  const lista = useMemo(() => completa.filter((e) => (!filtro || filtro.has(e.item.id)) && (conProgetti || !e.padre)), [completa, filtro, conProgetti]);
   const gruppi = useMemo(() => raggruppaPerProgetto(lista, items), [lista, items]);
-  // a destra del titolo, quanto tempo (in giorni e ore) serve per completare tutte le attività mostrate (somma dei tempi stimati, passi dei progetti compresi)
-  const dettaglio = useMemo(() => {
-    const minuti = lista.reduce((s, e) => s + (e.item.sforzoMin ?? 0), 0);
-    const senza = lista.filter((e) => !e.item.sforzoMin).length;
-    if (minuti <= 0) return undefined; // il numero delle attività è già nell'intestazione della scheda
-    return `${nomeGiorniOre(minuti)}${senza ? `, ${senza} senza stima` : ''}`;
-  }, [lista]);
   const riga = ({ item }: (typeof lista)[number]) => {
     const d = dueDate(item);
     return (
@@ -85,6 +97,7 @@ function Azioni({ filtro }: { filtro: Filtro }) {
         right={d ? <DataRiga item={item} oggi={oggi} /> : null}
         level={item.stato === 'parcheggiato' ? 1 : livelloPriorita(item, oggi)}
         rank={classifica.get(item.id)}
+        segnaposto
         light={item.stato === 'parcheggiato'}
         voce={item}
         selected={nav.openId === item.id} onOpen={() => nav.push({ k: 'item', id: item.id })}
@@ -95,13 +108,12 @@ function Azioni({ filtro }: { filtro: Filtro }) {
     <>
       {lista.length === 0 && <Empty>{filtro ? NESSUN_RISULTATO : 'Nessuna attività aperta.'}</Empty>}
       {lista.length > 0 && (
-        <Sezione titolo="Tutte le attività" dettaglio={dettaglio} senzaTitolo>
+        <Sezione titolo="Tutte le attività" senzaTitolo>
           {gruppi.map((g) => g.progetto
             ? <GruppoProgetto key={g.progetto.id} progetto={g.progetto} fatti={g.fatti} totale={g.totale}>{g.voci.map(riga)}</GruppoProgetto>
             : g.voci.map(riga))}
         </Sezione>
       )}
-      <RigheEsperienze titolo filtro={filtro} />
     </>
   );
 }

@@ -62,6 +62,12 @@ interface RowProps {
   rank?: number;
   /** Interesse 1-5 (Intrattenimento, Esperienze): numero in un pallino verde che si riempie con l'interesse, fermo; con `rank` il numero è la posizione. */
   interesse?: number;
+  /** Opera già vista (Svago): stellina con la posizione scelta dall'utente al posto del pallino. */
+  stella?: number;
+  /** Ricetta: cappello da chef al posto del pallino, senza numero. */
+  cappello?: boolean;
+  /** Titolo normale anche se la nota è fatta (le opere già viste non si barrano). */
+  senzaBarra?: boolean;
   /** La nota della riga: con `voce` la riga è quella a altezza fissa (stile Flat, valido in tutti gli stili), senza casella; si scorre per cambiare stato. */
   voce?: Item;
   /** Riga riordinabile: a sinistra c'è la maniglia di trascinamento. */
@@ -94,6 +100,30 @@ export function ClasseCasella(s: Stato): string {
   return v === 'in_corso' ? 'viva' : v === 'in_pausa' ? 'pausa' : v === 'fatto' ? 'done' : v === 'parcheggiato' ? 'arch' : 'dafare';
 }
 
+/** Lampadina con il punto interrogativo nel bulbo: icona delle curiosità (righe, barra delle schede, badge del tipo). */
+export const LAMPADINA = <><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /><path d="M10.3 7.9a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7" /><path d="M12 13.4v.1" /></>;
+/** Stella a cinque punte (24 × 24): opere già viste, nella riga e nella barra della scheda. */
+export const STELLA = 'M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z';
+
+/** Targhetta di un'opera già vista: stellina nel colore primario con la posizione scelta dall'utente. */
+export function TargaStella({ n }: { n: number }) {
+  return (
+    <span className="rank rank-stella" role="img" aria-label={`${n}ª tra le preferite`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STELLA} /></svg>
+      <b>{n}</b>
+    </span>
+  );
+}
+
+/** Targhetta di una ricetta: cappello da chef, senza numero. */
+function TargaCappello() {
+  return (
+    <span className="rank rank-int g3 rank-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 15v-1.6A3.6 3.6 0 0 1 8.3 6.6a4 4 0 0 1 7.4 0A3.6 3.6 0 0 1 17 13.4V15" /><path d="M7 15h10v4.5H7z" /></svg>
+    </span>
+  );
+}
+
 /** Contorno dell'etichetta intera (40 × 32, punta a destra): lo usa il numero di posizione nella scheda di una nota. */
 export const ETICHETTA = 'M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z';
 
@@ -105,7 +135,7 @@ export const ETICHETTA = 'M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q
  * - **senza `voce`** (anteprime, classifiche, liste semplici): titolo con `meta` sotto, parte destra libera (`right`) e casella
  *   semplice comandata da `done`/`onCheck`.
  */
-export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, interesse, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
+export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, interesse, stella, cappello, senzaBarra, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
   // una nota «in corso» o «in pausa» mostra a destra il tempo lavorato con la barra della quota di stima
   const sessione = useSessione();
   const vs = voce ? statoVisto(voce.stato) : undefined;
@@ -113,7 +143,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   // le curiosità non hanno stima, interesse né posizione: la targhetta con «?» è la stessa per tutte
   const domanda = (voce?.tipo ?? tipo) === 'curiosita';
   const stimaMin = domanda ? undefined : voce?.sforzoMin;
-  const targaDomanda = <span className="rank rank-int g3" aria-hidden="true">?</span>;
+  const targaDomanda = <span className="rank rank-int g3 rank-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{LAMPADINA}</svg></span>;
   const adesso = useAdesso(conTempo && sessione.stato === 'lavoro' && sessione.taskId === voce?.id);
   const ms = conTempo ? tempoDi(voce, adesso) : 0;
   const quota = conTempo && stimaMin ? ms / (stimaMin * 60_000) : undefined;
@@ -122,18 +152,17 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const detGrezzo = dettagli !== undefined ? dettagli : meta;
   const det = Array.isArray(detGrezzo) ? (detGrezzo.length > 0 ? detGrezzo : null) : detGrezzo; // un elenco vuoto non crea la riga dei dettagli (il titolo resta centrato)
   const oggi = useOggi();
-  // Scorrimento della riga (attività e curiosità ancora aperte): a destra parte o va in pausa, a sinistra si completa
-  const azioni: AzioniScorrimento | undefined = voce && (voce.tipo === 'azione' || voce.tipo === 'curiosita') && (vs === 'da_fare' || vs === 'in_corso' || vs === 'in_pausa')
-    ? {
-      destra: vs === 'in_corso' ? { testo: 'Pausa', tipo: 'pausa', esegui: () => cambiaStato(voce, 'in_pausa') } : { testo: 'In corso', tipo: 'corso', esegui: () => cambiaStato(voce, 'in_corso') },
-      sinistra: { testo: 'Fatta', tipo: 'fatta', esegui: () => cambiaStato(voce, 'fatto') },
-    }
+  // Scorrimento della riga (attività e curiosità da fare o in pausa): in tutte e due le direzioni la mette «in corso». Per segnarla
+  // fatta bisogna aprirla o metterla prima in corso (dalla schermata a tutto schermo), così un gesto sbagliato non chiude niente.
+  const inCorso = voce ? { testo: 'In corso', tipo: 'corso' as const, esegui: () => cambiaStato(voce, 'in_corso') } : undefined;
+  const azioni: AzioniScorrimento | undefined = voce && inCorso && (voce.tipo === 'azione' || voce.tipo === 'curiosita') && (vs === 'da_fare' || vs === 'in_pausa')
+    ? { destra: inCorso, sinistra: inCorso }
     : undefined;
   const scorri = useScorri(azioni, !!maniglia);
   const body = voce ? (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
-      {domanda ? targaDomanda : <>
+      {domanda ? targaDomanda : stella !== undefined ? <TargaStella n={stella} /> : cappello ? <TargaCappello /> : <>
         {rank !== undefined && interesse !== undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} aria-label={`Posizione ${rank}, interesse ${Math.round(interesse)} su 5`}>{rank}</span>}
         {rank !== undefined && interesse === undefined && (
           <span className="rank et" aria-label={`Posizione ${rank}`}>
@@ -146,7 +175,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
       </>}
       <div className="grow">
         <div className="line">
-          <div className={clsx('t1', (light || (statoVisto(voce.stato) !== 'da_fare' && statoVisto(voce.stato) !== 'in_corso' && statoVisto(voce.stato) !== 'in_pausa')) && 'light', (struck || statoVisto(voce.stato) === 'fatto') && 'struck')}>{titolo}</div>
+          <div className={clsx('t1', !senzaBarra && (light || (statoVisto(voce.stato) !== 'da_fare' && statoVisto(voce.stato) !== 'in_corso' && statoVisto(voce.stato) !== 'in_pausa')) && 'light', !senzaBarra && (struck || statoVisto(voce.stato) === 'fatto') && 'struck')}>{titolo}</div>
         </div>
         {(etichettaData(voce, oggi, (iso) => formatShortYear(iso, oggi)) || haNote || det) && (
           <div className="bd">
@@ -233,17 +262,6 @@ export function Cerca({ valore, onChange, placeholder }: { valore: string; onCha
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
       <input type="search" value={valore} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange(e.target.value)} />
       {valore && <button type="button" className="cerca-x" aria-label="Svuota la ricerca" onClick={() => onChange('')}>×</button>}
-    </div>
-  );
-}
-
-/** Chip a scelta multipla: «Tutte» (nessun filtro) e le altre voci si accendono e si spengono una per una; più voci scelte insieme valgono come «una o l'altra». */
-export function ChipsMulti({ voci, scelte, onChange, tutte = 'Tutte' }: { voci: string[]; scelte: string[]; onChange: (v: string[]) => void; tutte?: string }) {
-  const alterna = (v: string) => onChange(scelte.includes(v) ? scelte.filter((x) => x !== v) : [...scelte, v]);
-  return (
-    <div className="chips scroll-x" role="group" aria-label="Filtri">
-      <button type="button" className={clsx('chip', scelte.length === 0 && 'on')} aria-pressed={scelte.length === 0} onClick={() => onChange([])}>{tutte}</button>
-      {voci.map((v) => <button key={v} type="button" className={clsx('chip', scelte.includes(v) && 'on')} aria-pressed={scelte.includes(v)} onClick={() => alterna(v)}>{v}</button>)}
     </div>
   );
 }
@@ -360,7 +378,7 @@ export function Icona({ nome, size = 24 }: { nome: NomeIcona; size?: number }) {
       {nome === 'oggi' && <g {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></g>}
       {nome === 'fare' && <g {...p}><rect x="3.5" y="4" width="17" height="16" rx="4.5" /><path d="M8 12.2l3 3 5-6" /></g>}
       {nome === 'scoprire' && <g {...p}><circle cx="12" cy="12" r="9" /><path d="M15.8 8.2l-2.1 5.5-5.5 2.1 2.1-5.5z" /></g>}
-      {nome === 'curiosita' && <g {...p}><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /></g>}
+      {nome === 'curiosita' && <g {...p}>{LAMPADINA}</g>}
       {nome === 'aspetto' && <g {...p}><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" /><circle cx="7.5" cy="11" r="1" fill="currentColor" /><circle cx="10" cy="7.2" r="1" fill="currentColor" /><circle cx="14.5" cy="7.2" r="1" fill="currentColor" /></g>}
       {nome === 'routine' && <g {...p}><path d="M17 2.5l3.5 3.5L17 9.5" /><path d="M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5" /><path d="M7 21.5L3.5 18 7 14.5" /><path d="M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5" /></g>}
       {nome === 'inbox' && <g {...p}><path d="M3.5 13.5L6.2 5.6A1.5 1.5 0 0 1 7.6 4.5h8.8a1.5 1.5 0 0 1 1.4 1.1l2.7 7.9" /><path d="M3.5 13.5v4.2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4.2h-5.2l-1 2.2H9.7l-1-2.2z" /></g>}
@@ -374,9 +392,9 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
-/** Nomi delle cinque schede; `breve` è il nome che sta nella barra del telefono, dove «Intrattenimento» non entra. */
+/** Nomi delle cinque schede; `breve` è il nome che sta nella barra del telefono, se quello intero non entra. */
 const TAB_NOMI: { id: Tab; nome: string; breve?: string }[] = ([
-  { id: 'oggi', nome: 'Priorità' }, { id: 'fare', nome: 'Attività' }, { id: 'scoprire', nome: 'Intrattenimento', breve: 'Intratt.' }, { id: 'curiosita', nome: 'Curiosità' }, { id: 'routine', nome: 'Routine' },
+  { id: 'oggi', nome: 'Priorità' }, { id: 'fare', nome: 'Attività' }, { id: 'scoprire', nome: 'Svago' }, { id: 'curiosita', nome: 'Curiosità' }, { id: 'routine', nome: 'Routine' },
 ] as { id: Tab; nome: string; breve?: string }[]).filter((t) => ROUTINE_VISIBILI || t.id !== 'routine');
 
 /** Barra delle cinque schede in basso (solo telefono, con le icone: sul sito la barra laterale è senza). Nessuna scheda risulta attiva mentre è aperta una schermata sopra la pila. */

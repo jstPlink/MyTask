@@ -10,7 +10,6 @@ export type Tab = 'oggi' | 'fare' | 'scoprire' | 'curiosita' | 'routine';
 
 /** Routine per ora nascoste in tutta l'app (scheda, tipo della nota, sezione in Priorità, promemoria): `true` le rimette. I dati restano. */
 export const ROUTINE_VISIBILI = false;
-export type SubFare = 'azioni' | 'progetti' | 'esperienze' | 'gamedesign';
 export type SubScoprire = 'film' | 'serie' | 'anime' | 'gioco' | 'libro' | 'ricetta';
 
 /** Schermate che si aprono sopra una scheda. `item` senza `id` è una voce nuova (precompilata da `nuovo`). */
@@ -25,15 +24,12 @@ export interface Nav {
   tab: Tab;
   setTab: (t: Tab) => void;
   /** Apre una scheda (e, se serve, una sua sotto-sezione) tenendo la cronologia per "indietro". */
-  vaTab: (t: Tab, sub?: { fare?: SubFare; scoprire?: SubScoprire }) => void;
+  vaTab: (t: Tab, sub?: { scoprire?: SubScoprire }) => void;
   /** Pila delle schermate aperte sopra la scheda corrente (vuota = si vede la scheda). */
   stack: Screen[];
   push: (s: Screen) => void;
   pop: () => void;
-  /** Sotto-sezione scelta in Attività. */
-  fareSub: SubFare;
-  setFareSub: (s: SubFare) => void;
-  /** Sotto-sezione scelta in Intrattenimento. */
+  /** Sotto-sezione scelta in Svago. */
   scoprireSub: SubScoprire;
   setScoprireSub: (s: SubScoprire) => void;
   /** La cattura rapida è aperta. */

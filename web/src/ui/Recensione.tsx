@@ -5,18 +5,15 @@ import { NOMI_TIPO } from '../../../shared/types.ts';
 import { chiudiRecensione, getRecensione, subscribeRecensione } from '../lib/recensione.ts';
 import { saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
-import { clsx } from '../lib/util.ts';
 import { BadgeTipo } from './Icone.tsx';
 import { useLayer } from './nav.tsx';
 
-/** Si apre al segno di fatto su film, serie, anime, giochi, libri e ricette: voto e commento, poi la voce risulta fatta oggi. */
+/** Si apre al segno di fatto su film, serie, anime, giochi, libri e ricette: un commento facoltativo, poi la voce risulta fatta oggi. Niente voto: conta l'ordine delle preferite. */
 export function RecensioneSheet() {
   const item = useSyncExternalStore(subscribeRecensione, getRecensione);
-  const [voto, setVoto] = useState<number | undefined>();
   const [commento, setCommento] = useState('');
 
   useEffect(() => {
-    setVoto(item?.voto);
     setCommento(item?.commento ?? '');
   }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -33,7 +30,7 @@ export function RecensioneSheet() {
 
   const conferma = () => {
     const prima = item;
-    const dopo = { ...completa(item, today(), Date.now()), voto, commento: commento.trim() || undefined };
+    const dopo = { ...completa(item, today(), Date.now()), commento: commento.trim() || undefined };
     saveItem(dopo);
     chiudiRecensione();
     mostraToast('Segnato come fatto', { label: 'Annulla', fn: () => saveItem(prima) });
@@ -50,12 +47,6 @@ export function RecensioneSheet() {
             <div className="t1" style={{ fontSize: 18 }}>{item.titolo}</div>
             <div className="t2">{NOMI_TIPO[item.tipo]} · lo segno come fatto oggi</div>
           </div>
-        </div>
-        <div className="t2" style={{ margin: '14px 0 6px' }}>Voto</div>
-        <div className="rec-voti" role="group" aria-label="Voto da 1 a 10">
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-            <button key={n} type="button" className={clsx('rec-voto', voto === n && 'on')} aria-pressed={voto === n} onClick={() => setVoto(voto === n ? undefined : n)}>{n}</button>
-          ))}
         </div>
         <textarea className="textarea" style={{ marginTop: 14 }} value={commento} placeholder="Un commento (facoltativo)" onChange={(e) => setCommento(e.target.value)} />
         <div className="btns">

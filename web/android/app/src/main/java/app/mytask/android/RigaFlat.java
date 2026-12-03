@@ -4,11 +4,13 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.util.TypedValue;
+import androidx.core.graphics.PathParser;
 
 /**
  * Disegni della riga del widget con lo stile Flat (come le righe dell'app): freccetta o pallino della posizione, pallino delle note e barra
@@ -55,6 +57,14 @@ final class RigaFlat {
     }
 
     /** Targhetta di posizione: attività = freccetta 32 x 30 dp, curiosità = pallino; fondo appena colorato (16%), contorno 1 dp, numero nel colore. */
+    /** Tracciati della lampadina col «?» (coordinate 24 x 24, come `LAMPADINA` in web/src/ui/kit.tsx). */
+    private static final String[] LAMPADINA = {
+        "M9 18h6M10 21h4",
+        "M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z",
+        "M10.3 7.9a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7",
+        "M12 13.4v.1",
+    };
+
     static Bitmap targhetta(Context c, boolean curiosita, int colore, String numero) {
         float d = dp(c, 1);
         Bitmap b = Bitmap.createBitmap(Math.round(32 * d), Math.round(30 * d), Bitmap.Config.ARGB_8888);
@@ -74,14 +84,32 @@ final class RigaFlat {
             f.quadTo(1.2f * d, 1.5f * d, 4.5f * d, 1.5f * d);
             f.close();
         }
-        cv.drawPath(f, p(Color.argb(0x29, Color.red(colore), Color.green(colore), Color.blue(colore)), Paint.Style.FILL, 0));
-        cv.drawPath(f, p(colore, Paint.Style.STROKE, d));
+        if (!curiosita) {
+            cv.drawPath(f, p(Color.argb(0x29, Color.red(colore), Color.green(colore), Color.blue(colore)), Paint.Style.FILL, 0));
+            cv.drawPath(f, p(colore, Paint.Style.STROKE, d));
+        }
         Paint t = p(colore, Paint.Style.FILL, 0);
         t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         t.setTextAlign(Paint.Align.CENTER);
         t.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15.5f, c.getResources().getDisplayMetrics()));
+        if (curiosita) {
+            // lampadina con il punto interrogativo nel bulbo (stessa icona dell'app) al posto del pallino, grande quanto lui
+            float lato = 29 * d;
+            Matrix m = new Matrix();
+            m.setScale(lato / 24f, lato / 24f);
+            m.postTranslate(16 * d - lato / 2, 15 * d - lato / 2);
+            Paint l = p(colore, Paint.Style.STROKE, 1.5f * lato / 24f);
+            l.setStrokeCap(Paint.Cap.ROUND);
+            l.setStrokeJoin(Paint.Join.ROUND);
+            for (String dati : LAMPADINA) {
+                Path q = PathParser.createPathFromPathData(dati);
+                q.transform(m);
+                cv.drawPath(q, l);
+            }
+            return b;
+        }
         float y = 15 * d - (t.ascent() + t.descent()) / 2;
-        cv.drawText(numero, (curiosita ? 16 : 14) * d, y, t);
+        cv.drawText(numero, 14 * d, y, t);
         return b;
     }
 

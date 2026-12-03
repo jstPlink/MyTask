@@ -22,7 +22,7 @@ export function nuovaVoce(p: Partial<Item> & { tipo: Tipo; titolo: string }): It
   return { id: newId(), stato: 'da_fare', creato: now, aggiornato: now, ...p };
 }
 
-/** Tipi per cui, prima di segnarli fatti, si chiede voto e commento (foglio «Com'è andata?»). */
+/** Tipi per cui, prima di segnarli fatti, si chiede un commento (foglio «Com'è andata?»). */
 const TIPI_CON_VOTO = new Set<Tipo>(['film', 'serie', 'anime', 'gioco', 'libro', 'ricetta']);
 
 /** Il progetto com'è adesso: passi (checklist e voci figlie) e avanzamento; il passo `idTarget` risulta ancora da fare. */
@@ -42,7 +42,7 @@ function fotografaProgetto(progetto: Item, idTarget: string) {
  * lo passa quando l'azione è stata fatta mentre l'app era chiusa.
  */
 export function completaVoce(item: Item, ora = Date.now(), opzioni: { sempreFoglio?: boolean } = {}) {
-  // film, serie, libri, giochi…: prima si chiede il voto e un commento, poi si segna come fatto
+  // film, serie, libri, giochi…: prima si chiede un commento, poi si segna come fatto
   if (TIPI_CON_VOTO.has(item.tipo) && !item.ricorrenza) { chiediRecensione(item); return; }
   const oggi = today();
   const prima = item;
@@ -96,6 +96,11 @@ export function ordinaPassi(padreId: string, idsNuovi: string[]) {
   const coda = idsNuovi.filter((i) => visibili.has(i));
   const nuovo = lista.map((c) => (visibili.has(c.id) ? per.get(coda.shift() ?? c.id)! : c));
   nuovo.forEach((c, n) => { if (c.ordine !== n) saveItem({ ...c, ordine: n }); });
+}
+
+/** Imposta l'ordine delle opere già viste di un tipo (`ids`, dalla preferita in giù): ognuna riceve la sua posizione in `ordine`. */
+export function ordinaCompletati(ids: string[]) {
+  ids.forEach((id, n) => { const c = getItem(id); if (c && c.ordine !== n) saveItem({ ...c, ordine: n }); });
 }
 
 /** Gli stati che l'utente può scegliere (menu «Stato»): da fare, in corso, in pausa, fatta, archiviata. */

@@ -75,7 +75,7 @@ export function Oggi() {
   );
   const prime = (
     <Sezione titolo="Attività" senzaTitolo>
-      {v.fare.length === 0 && <div className="t2" style={{ padding: '14px 0' }}>Niente di urgente. Puoi pescare qualcosa da «Attività» o «Intrattenimento».</div>}
+      {v.fare.length === 0 && <div className="t2" style={{ padding: '14px 0' }}>Niente di urgente. Puoi pescare qualcosa da «Attività» o «Svago».</div>}
       {raggruppaPerProgetto(v.fare, items).map((g) => g.progetto
         ? <GruppoProgetto semplice key={g.progetto.id} progetto={g.progetto} fatti={g.fatti} totale={g.totale}>{g.voci.map(riga)}</GruppoProgetto>
         : g.voci.map(riga))}

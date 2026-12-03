@@ -6,7 +6,7 @@ import { impostaAspetto } from '../lib/theme.ts';
 import { clsx } from '../lib/util.ts';
 import { VERSIONE } from '../version.ts';
 import { CampoNuovaNota } from './CampoNuovaNota.tsx';
-import { ROUTINE_VISIBILI, useNav, type Screen, type SubFare, type SubScoprire, type Tab } from './nav.tsx';
+import { ROUTINE_VISIBILI, useNav, type Screen, type SubScoprire, type Tab } from './nav.tsx';
 
 /** Voce della barra laterale: `main` = categoria principale (senza icona), `sub` = sotto-voce rientrata, `n` = conteggio (in arancio con `warn`). */
 function Link({ nome, on, sub, main, n, warn, onClick }: { nome: string; on?: boolean; sub?: boolean; main?: boolean; n?: number; warn?: boolean; onClick: () => void }) {
@@ -29,7 +29,6 @@ function CambiaTema() {
   );
 }
 
-const SUB_FARE: { id: SubFare; nome: string }[] = [{ id: 'azioni', nome: 'Tutte le attività' }, { id: 'progetti', nome: 'Progetti' }, { id: 'esperienze', nome: 'Esperienze' }];
 const SUB_SCOPRIRE: { id: SubScoprire; nome: string }[] = [
   { id: 'film', nome: 'Film' }, { id: 'serie', nome: 'Serie' }, { id: 'anime', nome: 'Anime' }, { id: 'gioco', nome: 'Giochi' },
   { id: 'libro', nome: 'Libri' }, { id: 'ricetta', nome: 'Ricette' },
@@ -40,7 +39,7 @@ const IN_IMPOSTAZIONI: Screen['k'][] = ['altro', 'daparte', 'archivio', 'aspetto
 
 /**
  * Barra laterale per schermi larghi (≥900px): sostituisce le schede in basso e il menu «Altro». Contiene il campo «Nuova nota» (tasto N),
- * la ricerca (tasto /), le cinque sezioni con i conteggi (le sotto-sezioni di Attività e Intrattenimento si aprono sotto la sezione attiva),
+ * la ricerca (tasto /), le cinque sezioni con i conteggi (le sotto-sezioni di Svago si aprono sotto la sezione attiva),
  * Inbox (voce principale come le altre, sopra le cinque sezioni e subito sotto il campo nota), in fondo «Impostazioni» (la stessa pagina del pallino con i tre puntini sul telefono), la versione e lo stato offline.
  */
 export function Sidebar() {
@@ -68,11 +67,10 @@ export function Sidebar() {
   const schermata = top && top.k !== 'item' ? top.k : undefined;
   const inTab = (t: Tab) => nav.tab === t && !schermata && !nav.query;
   const apriTab = (t: Tab) => { nav.setQuery(''); nav.setTab(t); };
-  const apriFare = (s: SubFare) => { nav.setQuery(''); nav.vaTab('fare', { fare: s }); };
   const apriScoprire = (s: SubScoprire) => { nav.setQuery(''); nav.vaTab('scoprire', { scoprire: s }); };
   const vai = (s: Screen) => { nav.setQuery(''); nav.vai(s); };
   // con le sotto-sezioni aperte è la sotto-sezione a risultare attiva, non la categoria
-  const subVisibili = (t: Tab) => nav.tab === t && !schermata && (t === 'fare' || t === 'scoprire');
+  const subVisibili = (t: Tab) => nav.tab === t && !schermata && t === 'scoprire';
   const scr = (k: Screen['k']) => schermata === k && !nav.query;
 
   return (
@@ -92,14 +90,9 @@ export function Sidebar() {
 
       <Link main nome="Priorità" on={inTab('oggi')} onClick={() => apriTab('oggi')} />
 
-      <Link main nome="Attività" n={n.azioni + n.progetti + n.esperienze} on={inTab('fare') && !subVisibili('fare')} onClick={() => apriTab('fare')} />
-      {nav.tab === 'fare' && !schermata && (
-        <div className="sb-subs">
-          {SUB_FARE.map((s) => <Link key={s.id} sub nome={s.nome} n={n[s.id]} on={inTab('fare') && nav.fareSub === s.id} onClick={() => apriFare(s.id)} />)}
-        </div>
-      )}
+      <Link main nome="Attività" n={n.azioni + n.progetti + n.esperienze} on={inTab('fare')} onClick={() => apriTab('fare')} />
 
-      <Link main nome="Intrattenimento" n={n.intrattenimento} on={inTab('scoprire') && !subVisibili('scoprire')} onClick={() => apriTab('scoprire')} />
+      <Link main nome="Svago" n={n.intrattenimento} on={inTab('scoprire') && !subVisibili('scoprire')} onClick={() => apriTab('scoprire')} />
       {nav.tab === 'scoprire' && !schermata && (
         <div className="sb-subs">
           {SUB_SCOPRIRE.map((s) => <Link key={s.id} sub nome={s.nome} n={n[s.id]} on={inTab('scoprire') && nav.scoprireSub === s.id} onClick={() => apriScoprire(s.id)} />)}

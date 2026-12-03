@@ -17,14 +17,13 @@ export function scriviQuando(ms: number, senzaOra = false): string {
   return senzaOra ? giorno : `${giorno} · ${due(d.getHours())}:${due(d.getMinutes())}`;
 }
 
-/** Tempo trascorso in forma breve: "12 min", "18 h 38 min", "2 g 3 h". */
+/** Tempo trascorso con una sola unità, la più grande: "12 min", "18 ore", "33 giorni" (arrotondato per difetto). */
 export function scriviTrascorso(ms: number): string {
   const min = Math.max(0, Math.round(ms / 60000));
   if (min < 1) return 'meno di un minuto';
   const g = Math.floor(min / 1440);
-  const h = Math.floor((min % 1440) / 60);
-  const m = min % 60;
-  if (g) return h ? `${g} g ${h} h` : `${g} g`;
-  if (h) return m ? `${h} h ${m} min` : `${h} h`;
-  return `${m} min`;
+  const h = Math.floor(min / 60);
+  if (g) return g === 1 ? '1 giorno' : `${g} giorni`;
+  if (h) return h === 1 ? '1 ora' : `${h} ore`;
+  return `${min} min`;
 }

@@ -47,10 +47,10 @@ export function completa(i: Item, today: string, now: number): Item {
       aggiornato: now,
     };
   }
-  return { ...i, stato: 'fatto', completatoIl: today, completatoTs: now, aggiornato: now };
+  return { ...i, stato: 'fatto', completatoIl: today, completatoTs: now, completatoInPassato: undefined, aggiornato: now };
 }
 
 /** Riapre una voce completata: torna "da fare" e perde la data di completamento. */
 export function riapri(i: Item, now: number): Item {
-  return { ...i, stato: 'da_fare', completatoIl: undefined, completatoTs: undefined, aggiornato: now };
+  return { ...i, stato: 'da_fare', completatoIl: undefined, completatoTs: undefined, completatoInPassato: undefined, aggiornato: now };
 }

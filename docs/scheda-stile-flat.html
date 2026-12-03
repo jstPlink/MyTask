@@ -5,7 +5,7 @@
 <div class="sel-tinte"><button class="on" onclick="tinta('grafite',this)">Grafite</button><button onclick="tinta('menta',this)">Menta</button><button onclick="tinta('panna',this)">Panna</button><button onclick="tinta('ghiaccio',this)">Ghiaccio</button></div>
 <script>function tinta(n, b) { document.body.classList.remove('t-menta', 't-panna', 't-ghiaccio'); if (n !== 'grafite') document.body.classList.add('t-' + n); document.querySelectorAll('.sel-tinte button').forEach(x => x.classList.toggle('on', x === b)); }</script> (palette in quest'ordine: verde, petrolio, indaco); per il tema scuro aggiungi la classe «dark» al body (<body class="bs dark" data-pal="indaco">).
    Tutto sta in variabili: per cambiare i colori basta cambiare quelle della palette (--acc-l, --acc-soft-l, --acc-d, --acc-soft-d) o dei ruoli (--bg, --surface, --ink…).
-   Classi pronte: bs-page, bs-top, bs-title, bs-label, bs-muted, bs-section, bs-card, bs-group, bs-row, bs-t1, bs-t2, bs-right, bs-badge, bs-btn, bs-btns, bs-field, bs-toggle, bs-input, bs-textarea, bs-chips, bs-chip, bs-seg, bs-tabs, bs-fab, bs-circ, bs-tag, bs-int, bs-acc, bs-proj, bs-sheet, bs-toast, bs-empty, bs-sync, bs-num.
+   Classi pronte: bs-page, bs-top, bs-title, bs-label, bs-muted, bs-section, bs-card, bs-group, bs-row, bs-t1, bs-t2, bs-right, bs-badge, bs-btn, bs-btns, bs-field, bs-toggle, bs-input, bs-textarea, bs-chips, bs-chip, bs-seg, bs-tabs, bs-fab, bs-circ, bs-tag, bs-int, bs-acc, bs-gia, bs-filtri, bs-stella, bs-ico, bs-proj, bs-sheet, bs-toast, bs-empty, bs-sync, bs-num.
    Carattere: quello del sistema (system-ui, Segoe UI, Roboto), niente file di font. Scala del testo: 11 / 12 / 13 / 14 / 15 / 16 / 18 px, più 20 / 26 / 34 per cifre e titoli grandi (non usarne altre; 12,5 solo per chip, segmenti e sottotitoli, 15,5 solo per i numeri delle targhette, 10,5 solo per i nomi della barra delle schede). */
 
 /* ---- palette d'accento (la prima è la predefinita): ogni palette ha un accento chiaro e uno scuro, con la sua tinta tenue ---- */
@@ -99,6 +99,23 @@
 /* chip e controllo a segmenti */
 .bs-chips { display: flex; gap: 6px; margin: 11px 0 2px; flex-wrap: wrap; }
 .bs-chip { background: var(--surface2); border: 1px solid transparent; border-radius: var(--r-chip); padding: 5px 12px; font-size: 12.5px; color: var(--mid); white-space: nowrap; transition: background .15s, color .15s; }
+/* filtri a tutta larghezza in tre colonne uguali (Attività: Attività, Progetti, Esperienze), sotto la ricerca */
+.bs-chips.bs-filtri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 10px; }
+.bs-chips.bs-filtri .bs-chip { display: flex; justify-content: center; align-items: center; min-height: 34px; padding: 0 6px; font-size: 13px; }
+/* targhette a icona: lampadina col «?» (curiosità) e cappello da chef (ricette) al posto del pallino, grandi quanto lui (tratto 1,5
+   su 24, nel verde dell'interesse); stellina delle opere già viste nel colore primario (fondo accent-soft, contorno sottile di 1 px
+   come pallini e targhette) con la posizione 12,5 px, che sborda di 5 px dal quadrato */
+.bs-int.bs-ico { border: 0; border-radius: 0; background: none; }
+.bs-int.bs-ico svg { width: 100%; height: 100%; }
+.bs-stella { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }
+.bs-stella svg { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.bs-stella b { position: relative; margin-top: 3px; font-size: 12.5px; font-weight: 850; color: var(--accent); }
+/* gruppo «Già visti»: chiuso = targhetta bs-acc con il numero e «Mostra ›» (12,5 px, accent); aperto = riquadro con fondo accent al 9%,
+   bordo accent al 40%, angoli 18 px, padding 6 px, che contiene la targhetta senza fondo («Nascondi», freccia in giù) e le righe */
+.bs-gia { margin: 11px 0 18px; }
+.bs-gia.aperta { background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 18px; padding: 6px; }
+.bs-gia.aperta > .bs-acc { background: transparent; border: 0; margin: 0 0 6px; }
+/* scheda di un'opera già vista: barra della priorità nel colore primario (--c: accent), stellina 50 px con la posizione 17 px */
 .bs-chip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 650; }
 /* schede in alto come quelle in basso: tutte piatte, solo la scelta ha il fondo verdino con il contorno d'accento */
 .bs-seg { display: flex; gap: 4px; margin: 10px 0; }
@@ -136,6 +153,8 @@
 
 /* targhetta di riepilogo con cifra grande (es. margine di stima): colore della cifra = quanto va bene */
 .bs-acc { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 11px 14px; margin: 0 0 8px; text-align: left; }
+.bs-acc-freccia { color: var(--soft); font-size: 20px; line-height: 1; transition: transform .15s; } .bs-acc-freccia.aperta { transform: rotate(90deg); } /* gruppo collassabile (es. «Già visti» in Intrattenimento) */
+.bs-acc-n { font-size: 13px; font-weight: 700; color: var(--mid); }
 .bs-acc-t { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--soft); font-weight: 700; }
 .bs-acc-s { font-size: 11.5px; color: var(--mid); margin-top: 2px; }
 .bs-acc .fig { font: 800 26px/1.1 ui-monospace, Consolas, monospace; }

@@ -5,7 +5,7 @@ import { diffDays, addDays, addMonths, startOfWeek, formatShort } from './dates.
 import { chiavePriorita, daysOverdue, livelloPriorita, impostaPesi, normalizzaPesi, PESI_PREDEFINITI, score } from './priority.ts';
 import { completa, nextOccurrence } from './recurrence.ts';
 import { dueToday, toggleOggi, weekCount } from './routine.ts';
-import { curiositaDaSmaltire, turnoCuriosita, classificaPriorita, posizionePriorita, stimaProgetto, vistaOggi, avanzamento, listaProgetti, listaAzioni, raggruppaPerProgetto, cercaSimili } from './views.ts';
+import { curiositaDaSmaltire, turnoCuriosita, classificaPriorita, posizionePriorita, stimaProgetto, vistaOggi, avanzamento, listaProgetti, listaAzioni, cambiaCompletamento, completatiCollezione, posizioneCompletato, raggruppaPerProgetto, cercaSimili } from './views.ts';
 import { suggerisciStasera } from './stasera.ts';
 import { listaGameDesign, punteggioGameDesign } from './gamedesign.ts';
 
@@ -139,15 +139,15 @@ test('Classifica unica: la stessa posizione in Oggi, in Attività, nel progetto 
   assert.equal(posizionePriorita(tutte, x, OGGI, NOW).tot, 4);
 });
 
-test('Priorità: le 5 note con la posizione migliore in assoluto, anche con scadenza futura, e i numeri partono da 1', () => {
-  const futura = mk({ titolo: 'Futura', importanza: 5, fine: addDays(OGGI, 10) }); // oltre 7 giorni: niente modalità concentrazione
+test('Priorità: le 3 note con la posizione migliore in assoluto, anche con scadenza futura, e i numeri partono da 1', () => {
+  const futura = mk({ titolo: 'Futura', importanza: 5, fine: addDays(OGGI, 10) });
   const libere = [1, 2, 3, 4, 5, 6].map((k) => mk({ titolo: `Libera ${k}`, importanza: 2 }));
   const tutte = [...libere, futura];
   const classifica = classificaPriorita(tutte, OGGI, NOW);
   const fare = vistaOggi(tutte, OGGI, NOW).fare;
-  assert.equal(fare.length, 5);
+  assert.equal(fare.length, 3);
   assert.equal(fare[0].item.titolo, 'Futura', 'la nota con scadenza futura è la prima');
-  assert.deepEqual(fare.map((e) => classifica.get(e.item.id)), [1, 2, 3, 4, 5]);
+  assert.deepEqual(fare.map((e) => classifica.get(e.item.id)), [1, 2, 3]);
 });
 
 test('Oggi: prossimi 7 giorni e voci parcheggiate', () => {
@@ -290,26 +290,30 @@ test('curiosità: quelle iniziate restano sempre, le archiviate mai', () => {
   }
 });
 
-test('Priorità: al massimo cinque attività; con scadute solo tre', () => {
+test('Priorità: sempre al massimo tre attività, con o senza scadute', () => {
   const scadute = Array.from({ length: 8 }, (_, k) => mk({ titolo: `Scaduta ${k}`, fine: '2000-01-01', sforzoMin: 20 }));
   const inPausa = mk({ titolo: 'In pausa', stato: 'in_pausa', importanza: 1 });
-  const v = vistaOggi([...scadute, inPausa], OGGI, NOW);
-  assert.equal(v.fare.length, 3);
-  assert.equal(v.concentrato, true);
+  assert.equal(vistaOggi([...scadute, inPausa], OGGI, NOW).fare.length, 3);
   const senza = Array.from({ length: 8 }, (_, k) => mk({ titolo: `Libera ${k}`, sforzoMin: 20 }));
-  const w = vistaOggi(senza, OGGI, NOW);
-  assert.equal(w.fare.length, 5);
-  assert.equal(w.concentrato, false);
+  assert.equal(vistaOggi(senza, OGGI, NOW).fare.length, 3);
 });
 
-test('Priorità: una scadenza entro 7 giorni porta a 3 attività e quella in scadenza c è sempre; oltre 7 giorni no', () => {
+test("Priorità: un'attività in scadenza entro 7 giorni c'è sempre tra le tre; oltre 7 giorni no", () => {
   const importanti = Array.from({ length: 6 }, (_, k) => mk({ titolo: `Importante ${k}`, importanza: 5, sforzoMin: 10 }));
   const tra7 = mk({ titolo: 'Tra 7 giorni', importanza: 1, fine: addDays(OGGI, 7) });
   const v = vistaOggi([...importanti, tra7], OGGI, NOW);
   assert.equal(v.fare.length, 3);
   assert.ok(v.fare.some((e) => e.item.id === tra7.id), 'la nota in scadenza è tra le tre');
   const tra8 = mk({ titolo: 'Tra 8 giorni', importanza: 1, fine: addDays(OGGI, 8) });
-  assert.equal(vistaOggi([...importanti, tra8], OGGI, NOW).fare.length, 5);
+  assert.ok(!vistaOggi([...importanti, tra8], OGGI, NOW).fare.some((e) => e.item.id === tra8.id));
+});
+
+test("Attività: le note con la data fissa futura sono in fondo all'elenco, senza posizione", () => {
+  const normale = mk({ titolo: 'Normale', importanza: 3 });
+  const dal = mk({ titolo: 'Dal giorno', importanza: 5, fine: addDays(OGGI, 20), tipoData: 'fissa' });
+  const lista = listaAzioni([dal, normale], OGGI, NOW);
+  assert.deepEqual(lista.map((e) => e.item.titolo), ['Normale', 'Dal giorno']);
+  assert.equal(classificaPriorita([dal, normale], OGGI, NOW).get(dal.id), undefined);
 });
 
 test('Priorità: un progetto è solo un contenitore, senza passi non compare; con passi compare il suo prossimo passo', () => {
@@ -425,4 +429,32 @@ test('notifiche: dopo la scadenza un attività propone di dividerla, prima no', 
   assert.ok(!testoPromemoria(n, '2026-10-10').includes(CONSIGLIO_DIVIDI), 'il giorno stesso non ancora');
   assert.ok(!testoPromemoria({ ...n, tipo: 'esperienza' }, '2026-10-12').includes(CONSIGLIO_DIVIDI), 'solo le attività');
   assert.ok(!testoPromemoria({ ...n, tipoData: 'fissa' }, '2026-10-12').includes(CONSIGLIO_DIVIDI), 'non con una data fissa (un appuntamento)');
+});
+
+test("Svago: il gruppo «Già visti» ha solo le voci completate del tipo, nell'ordine scelto e poi le più recenti", () => {
+  const base = { creato: 1, aggiornato: 1 };
+  const vecchio: Item = { ...base, id: 'f1', tipo: 'film', titolo: 'Vecchio', stato: 'fatto', completatoTs: 100 };
+  const recente: Item = { ...base, id: 'f2', tipo: 'film', titolo: 'Recente', stato: 'saltato', completatoTs: 200 };
+  const daVedere: Item = { ...base, id: 'f3', tipo: 'film', titolo: 'Da vedere', stato: 'da_fare' };
+  const serie: Item = { ...base, id: 's1', tipo: 'serie', titolo: 'Serie vista', stato: 'fatto', completatoTs: 300 };
+  const tolto: Item = { ...base, id: 'f4', tipo: 'film', titolo: 'Eliminato', stato: 'fatto', eliminato: true };
+  assert.deepEqual(completatiCollezione([vecchio, recente, daVedere, serie, tolto], ['film']).map((i) => i.id), ['f2', 'f1']);
+  // l'ordine scelto dall'utente vince sulla data; le opere mai spostate vengono dopo
+  const spostato = { ...vecchio, ordine: 0 };
+  assert.deepEqual(completatiCollezione([spostato, recente], ['film']).map((i) => i.id), ['f1', 'f2']);
+  assert.deepEqual(posizioneCompletato([spostato, recente, daVedere], recente), { pos: 2, tot: 2 });
+  assert.equal(posizioneCompletato([spostato, recente, daVedere], daVedere), undefined);
+});
+
+test("Completamento: si può spostare a un altro giorno o «in passato», e riaprendo o completando di nuovo si azzera", () => {
+  const f: Item = { id: 'c1', tipo: 'film', titolo: 'Visto anni fa', stato: 'fatto', creato: 1, aggiornato: 1, completatoIl: '2026-12-03', completatoTs: 5 };
+  const passato = cambiaCompletamento(f, 'passato');
+  assert.equal(passato.completatoInPassato, true);
+  assert.equal(passato.completatoIl, undefined);
+  assert.equal(passato.completatoTs, undefined);
+  const giorno = cambiaCompletamento(passato, '2019-05-10');
+  assert.equal(giorno.completatoIl, '2019-05-10');
+  assert.equal(giorno.completatoInPassato, undefined);
+  const altro: Item = { ...f, id: 'c2', titolo: 'Visto ieri', completatoTs: 10 };
+  assert.deepEqual(completatiCollezione([passato, altro], ['film']).map((i) => i.id), ['c2', 'c1'], 'le opere «in passato» vengono dopo le altre');
 });

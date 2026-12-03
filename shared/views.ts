@@ -160,10 +160,8 @@ export interface VistaOggi {
   /** Le curiosità del turno (scelta casuale che cambia ogni 6 ore), in un gruppo separato dalle attività. */
   curiosita: Item[];
   prossimi: Entry[];
-  /** Attività già avviate (in pausa o in corso) che non rientrano nelle prime 5: la pagina Priorità le mostra a richiesta sotto la quinta. */
+  /** Attività già avviate (in pausa o in corso) che non rientrano nelle prime 3: la pagina Priorità le mostra a richiesta sotto. */
   avviate: Entry[];
-  /** Modalità concentrazione: c'è un'attività in scadenza entro 7 giorni (o già scaduta), quindi le attività mostrate sono solo 3. */
-  concentrato: boolean;
   /** Note con la data fissa nei prossimi giorni (`inArrivo`): fuori dalla classifica, in una sezione a parte sotto le attività. */
   inArrivo: Entry[];
   inbox: number;
@@ -203,15 +201,13 @@ export function curiositaDaSmaltire(items: Item[], now: number = Date.now(), max
     .slice(0, max);
 }
 
-/** Quante attività mostra Priorità al massimo: le 5 con la posizione migliore, e basta (niente scadute o «in pausa» oltre la quinta). */
-export const MAX_OGGI = 5;
-/** Con un'attività in scadenza entro questi giorni (o già scaduta) Priorità passa in «modalità concentrazione»… */
-export const GIORNI_CONCENTRAZIONE = 7;
-/** …e mostra solo queste attività, per concentrare le energie su poche cose. */
-export const MAX_OGGI_CONCENTRATO = 3;
+/** Quante attività mostra Priorità: le 3 con la posizione migliore, e basta (niente scadute o «in pausa» oltre la terza). */
+export const MAX_OGGI = 3;
+/** Un'attività in scadenza entro questi giorni (o già scaduta) è sempre tra quelle mostrate in Priorità. */
+export const GIORNI_SCADENZA_VICINA = 7;
 
 /**
- * Cosa compare in Priorità: le routine del giorno, le 5 note (3 con una scadenza entro 7 giorni o già passata) con la posizione migliore nella classifica unica (anche con una scadenza futura;
+ * Cosa compare in Priorità: le routine del giorno, le 3 note con la posizione migliore nella classifica unica (anche con una scadenza futura;
  * un progetto con il suo prossimo passo; le esperienze solo se scadute o in scadenza oggi), mai di più, poi le scadenze dei prossimi 7 giorni
  * e il numero di note in Inbox. Il numero che ogni nota porta è la sua posizione nella classifica unica.
  */
@@ -223,12 +219,11 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
   const perClassifica = (a: Entry, b: Entry) => b.punteggio - a.punteggio || posizione(a) - posizione(b) || a.item.id.localeCompare(b.item.id);
   const dovuta = (e: Entry) => { const d = due(e); return d !== undefined && diffDays(d, today) <= 0; };
 
-  // al massimo 5 attività, le migliori della classifica; con una scadenza vicina (entro 7 giorni) o già passata solo 3, e quella in scadenza
-  // più importante c'è sempre (se non è tra le prime 3 prende il posto della terza). Finita, si torna a 5.
+  // 3 attività, le migliori della classifica; quella in scadenza (entro 7 giorni o già passata) più importante c'è sempre:
+  // se non è tra le prime 3 prende il posto della terza
   const attivita = cand.filter((e) => e.item.tipo !== 'esperienza' || dovuta(e)).sort(perClassifica);
-  const urgente = attivita.find((e) => { const d = due(e); return d !== undefined && diffDays(d, today) <= GIORNI_CONCENTRAZIONE; });
-  const concentrato = !!urgente;
-  const fare = attivita.slice(0, concentrato ? MAX_OGGI_CONCENTRATO : MAX_OGGI);
+  const urgente = attivita.find((e) => { const d = due(e); return d !== undefined && diffDays(d, today) <= GIORNI_SCADENZA_VICINA; });
+  const fare = attivita.slice(0, MAX_OGGI);
   if (urgente && !fare.includes(urgente)) fare[fare.length - 1] = urgente;
 
   const limite = addDays(today, 7);
@@ -247,7 +242,6 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
     routine: routineDueToday(items, today),
     fare,
     avviate,
-    concentrato,
     curiosita: curiositaDaSmaltire(items, now),
     prossimi,
     inArrivo: candidatiOggi(items, today, now, true)
@@ -258,9 +252,20 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
   };
 }
 
-/** Tutte le attività aperte (comprese le scadute), nell'ordine della classifica unica di priorità (`elencoPriorita`). */
+/**
+ * Tutte le attività aperte (comprese le scadute), nell'ordine della classifica unica di priorità (`elencoPriorita`), e in fondo, per data,
+ * quelle con la data fissa ancora futura («in arrivo»), che non hanno posizione.
+ */
 export function listaAzioni(items: Item[], today: string, now: number = Date.now()): Entry[] {
-  return elencoPriorita(items, today, now);
+  // in fondo, senza posizione, le attività con la data fissa («dal giorno») ancora nel futuro: non sono in classifica ma si vedono lo stesso
+  const tutte = live(items);
+  const progetti = new Map(tutte.filter((x) => x.tipo === 'progetto').map((p) => [p.id, p]));
+  const future = tutte
+    .filter((i) => i.tipo === 'azione' && !i.inbox && isOpen(i) && !parcheggiata(i))
+    .map((i): Entry => { const padre = i.padreId ? progetti.get(i.padreId) : undefined; return { item: i, padre, punteggio: 0 }; })
+    .filter((e) => (!e.padre || (isOpen(e.padre) && !parcheggiata(e.padre))) && inArrivo(withInheritance(e.item, e.padre), today))
+    .sort((a, b) => (dueDate(withInheritance(a.item, a.padre)) ?? '').localeCompare(dueDate(withInheritance(b.item, b.padre)) ?? '') || a.item.creato - b.item.creato);
+  return [...elencoPriorita(items, today, now), ...future];
 }
 
 /** Raggruppa le voci per progetto: il gruppo sta dove sta la sua voce più prioritaria; le attività senza progetto restano singole. */
@@ -312,31 +317,39 @@ export function listaEsperienze(items: Item[]): VistaEsperienze {
   return { conData, perZona };
 }
 
-/** Voci di collezione (film, serie, libri…) ancora da fare o in corso, per interesse, opzionalmente di una piattaforma. */
-/** Voce speciale dei filtri per piattaforma: le opere che non hanno nessuna piattaforma. */
-export const SENZA_PIATTAFORMA = 'Senza piattaforma';
-
-/** Vero se l'opera passa il filtro: nessun filtro, oppure la sua piattaforma è tra quelle scelte (o non ne ha e «Senza piattaforma» è scelta). */
-export const passaPiattaforme = (i: Item, scelte: string[]): boolean =>
-  scelte.length === 0 || (i.piattaforma ? scelte.includes(i.piattaforma) : scelte.includes(SENZA_PIATTAFORMA));
-
-/** Opere in lista (da fare o in corso) senza piattaforma, per sapere se proporre il filtro «Senza piattaforma». */
-export const opereSenzaPiattaforma = (items: Item[], tipi: Item['tipo'][]): number =>
-  live(items).filter((i) => tipi.includes(i.tipo) && (i.stato === 'da_fare' || i.stato === 'in_corso' || i.stato === 'in_pausa') && !i.inbox && !i.piattaforma?.trim()).length;
-
-/** Opere da fare di questi tipi, filtrate (se serve) per una o più piattaforme scelte insieme. */
-export function collezione(items: Item[], tipi: Item['tipo'][], piattaforme: string[] = []): Item[] {
+/** Voci di collezione (film, serie, libri…) di questi tipi ancora da fare, in corso o in pausa, per interesse. */
+export function collezione(items: Item[], tipi: Item['tipo'][]): Item[] {
   return live(items)
     .filter((i) => tipi.includes(i.tipo) && (i.stato === 'da_fare' || i.stato === 'in_corso' || i.stato === 'in_pausa') && !i.inbox)
-    .filter((i) => passaPiattaforme(i, piattaforme))
     .sort((a, b) => (b.interesse ?? 3) - (a.interesse ?? 3) || a.titolo.localeCompare(b.titolo, 'it'));
 }
 
-/** Le piattaforme già scritte nelle voci di questi tipi (escluse quelle completate), in ordine alfabetico. */
-export function piattformeUsate(items: Item[], tipi: Item['tipo'][]): string[] {
-  const set = new Set<string>();
-  for (const i of live(items)) if (tipi.includes(i.tipo) && i.piattaforma && i.stato !== 'fatto') set.add(i.piattaforma);
-  return [...set].sort((a, b) => a.localeCompare(b));
+/**
+ * Cambia quando una voce è stata completata: `giorno` (AAAA-MM-GG) imposta quel giorno senza ora, `'passato'` la segna completata
+ * in un momento passato che non si ricorda (né giorno né ora).
+ */
+export function cambiaCompletamento(i: Item, giorno: string | 'passato'): Item {
+  return giorno === 'passato'
+    ? { ...i, completatoIl: undefined, completatoTs: undefined, completatoInPassato: true }
+    : { ...i, completatoIl: giorno, completatoTs: undefined, completatoInPassato: undefined };
+}
+
+/**
+ * Le voci di questi tipi già completate (fatte o saltate): il gruppo «Già visti» di Svago. L'ordine è quello scelto dall'utente
+ * trascinando le righe (`ordine`, 0 = la preferita); quelle mai spostate vengono dopo, le più recenti prima.
+ */
+export function completatiCollezione(items: Item[], tipi: Item['tipo'][]): Item[] {
+  const quando = (i: Item) => i.completatoTs ?? ((i.completatoIl && Date.parse(i.completatoIl)) || 0);
+  return live(items)
+    .filter((i) => tipi.includes(i.tipo) && (i.stato === 'fatto' || i.stato === 'saltato') && !i.inbox)
+    .sort((a, b) => (a.ordine ?? 1e9) - (b.ordine ?? 1e9) || quando(b) - quando(a) || a.titolo.localeCompare(b.titolo, 'it'));
+}
+
+/** Posizione di un'opera già vista tra le completate del suo tipo (1 = la preferita) e quante sono; undefined se non è completata. */
+export function posizioneCompletato(items: Item[], voce: Item): { pos: number; tot: number } | undefined {
+  const lista = completatiCollezione(items, [voce.tipo]);
+  const k = lista.findIndex((i) => i.id === voce.id);
+  return k < 0 ? undefined : { pos: k + 1, tot: lista.length };
 }
 
 /** Curiosità non ancora chiuse, le più recenti prima. */
@@ -351,8 +364,9 @@ export function inbox(items: Item[]): Item[] {
   return live(items).filter(inInbox).sort((a, b) => b.creato - a.creato);
 }
 
-/** Data usata per ordinare l'archivio. */
+/** Data usata per ordinare l'archivio; le voci completate «in passato» (senza data) vengono per ultime. */
 export function dataChiusura(i: Item): string {
+  if (i.completatoInPassato) return '0000-01-01';
   return i.completatoIl ?? i.fine ?? i.inizio ?? new Date(i.aggiornato).toISOString().slice(0, 10);
 }
 

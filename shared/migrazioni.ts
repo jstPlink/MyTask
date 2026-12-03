@@ -1,6 +1,6 @@
 // Migrazioni dei dati già salvati: funzioni pure (stesso input, stesso output) che l'app applica a ogni voce all'avvio
 // (web/src/lib/migrazioni.ts). Ognuna restituisce la voce corretta, oppure undefined se non c'è nulla da cambiare.
-import type { Item, VoceChecklist } from './types.ts';
+import { TIPI_INTRATTENIMENTO, type Item, type VoceChecklist } from './types.ts';
 import { figli } from './views.ts';
 
 const BLOCCO_CHECKLIST = /(?:^|\n\n)Checklist:\n((?:- \[[ xX]\] .*(?:\n|$))+)/;
@@ -43,6 +43,16 @@ export function ripristinaChecklistProgetto(i: Item, nuovoId: () => string): Ite
 export function inboxNonAssegnata(i: Item): Item | undefined {
   if (!i.inbox || i.tipo !== 'azione' || i.aggiornato !== i.creato || i.eliminato) return undefined;
   return { ...i, tipo: 'nota' };
+}
+
+/**
+ * Le opere dello svago (film, serie, anime, giochi, libri) e le ricette non hanno date: quelle rimaste (per esempio dalla vecchia
+ * importazione) le facevano risultare scadute senza che si potessero togliere. Si tolgono data, scadenza e promemoria.
+ */
+export function senzaDataSvago(i: Item): Item | undefined {
+  if (!TIPI_INTRATTENIMENTO.includes(i.tipo) && i.tipo !== 'ricetta') return undefined;
+  if (!i.inizio && !i.fine && !i.tipoData && !i.promemoriaGiornaliero && !i.insisti && !i.oraInizio && !i.oraFine && !i.rigida) return undefined;
+  return { ...i, inizio: undefined, fine: undefined, rigida: undefined, oraInizio: undefined, oraFine: undefined, tipoData: undefined, promemoriaGiornaliero: undefined, insisti: undefined };
 }
 
 /**
