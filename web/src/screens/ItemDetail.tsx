@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NOMI_FASCIA, NOMI_TIPO, TIPI_INTRATTENIMENTO, type Fascia, type Item, type Stato, type TipoData, type Tipo, type VoceChecklist } from '../../../shared/types.ts';
 import { formatLong, formatShortYear, relativeDays, today } from '../../../shared/dates.ts';
 import { inizioPromemoria, tipoDataDi } from '../../../shared/dataNota.ts';
-import { livelloPriorita, dueDate, componentiPunteggio, score } from '../../../shared/priority.ts';
+import { livelloPriorita, dueDate, componentiPunteggio, score, withInheritance } from '../../../shared/priority.ts';
 import { avanzamento, cambiaCompletamento, classificaPriorita, figli, luoghiUsati, posizioneCompletato, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
 import { useAdesso, useItems, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
@@ -21,7 +21,7 @@ import { getItem, removeItem, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { apriStatoMenu } from '../lib/statoMenu.ts';
 import { useRiordino } from '../ui/riordina.tsx';
-import { Back, DatiProgetto, ETICHETTA, STELLA, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
+import { Back, DatiProgetto, ETICHETTA, ICONA_SVAGO, TargaSvago, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
 import { BadgeTipo } from '../ui/Icone.tsx';
 import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
@@ -173,7 +173,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
 
   /** La voce con importanza e scadenza prese dal progetto, se non le ha proprie. */
   function withTemp(x: Item): Item {
-    return x.padreId ? { ...x, importanza: x.importanza ?? getItem(x.padreId)?.importanza, fine: x.fine ?? (x.inizio ? undefined : getItem(x.padreId)?.fine) } : x;
+    return x.padreId ? withInheritance(x, getItem(x.padreId)) : x; // stessa eredità usata nelle liste: colori e posizione uguali ovunque
   }
 
   // Cambiando tipo la voce esce dall'Inbox e riceve i valori di base dei campi del nuovo tipo.
@@ -212,11 +212,11 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
     <>
       <Back label={nuovo && !id ? 'Annulla' : 'Indietro'} />
       <div className="prio-alto">
-        {/* Opera già vista: barra nel colore primario con la stellina e la posizione tra le preferite */}
+        {/* Opera già vista: barra grigia con l'icona del tipo e dentro la posizione tra le preferite */}
         {giaVista && (
-          <div className="prio pstella" aria-label={`${giaVista.pos}ª preferita su ${giaVista.tot}`}>
+          <div className="prio psvago" aria-label={`${giaVista.pos}ª preferita su ${giaVista.tot}`}>
             <div className="prio-testa">
-              <span className="prio-n stella"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={STELLA} /></svg><b>{giaVista.pos}</b></span>
+              <span className="prio-svago"><TargaSvago icona={ICONA_SVAGO[t] ?? 'pellicola'} n={giaVista.pos} /></span>
               <div className="prio-t">
                 <b>{giaVista.pos}ª preferita</b>
                 <span>su {giaVista.tot} {NOMI_COMPLETATI[t] ?? 'già completate'}</span>

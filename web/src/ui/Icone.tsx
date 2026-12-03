@@ -4,14 +4,25 @@ import type { Tipo } from '../../../shared/types.ts';
 // Icone dei tipi di nota: il badge colorato (scheda, tendina del tipo, foglio di recensione) e il glifo semplice
 // della riga grigia sotto il titolo. I colori vengono dalla tavolozza c1..c5 del tema.
 
-/** Disegni (24 × 24, solo tratto) delle icone dello svago, usati sia nei badge del tipo sia come targhetta nelle righe di Svago. */
+/**
+ * Disegni (24 × 24, solo tratto) delle icone dello svago, usati nei badge del tipo e come targhetta nelle righe di Svago. Un solo disegno
+ * per tipo, uguale per le voci da fare e per quelle già fatte (che hanno il numero dentro): niente decori interni. `riemp` = corpo
+ * riempito di grigio chiaro nelle righe; `centro` = dove va il numero, in percentuale del quadrato.
+ */
 export const DISEGNI_SVAGO = {
-  /** Diapositiva di pellicola: quadrata, con le tacchette ai lati e la finestra al centro (lì va il numero delle opere già viste). */
-  pellicola: <><rect x="2.5" y="2.5" width="19" height="19" rx="2.5" /><rect x="7" y="5.5" width="10" height="13" rx="1" /><path d="M4.3 5.5h.8M4.3 9.8h.8M4.3 14.2h.8M4.3 18.5h.8M18.9 5.5h.8M18.9 9.8h.8M18.9 14.2h.8M18.9 18.5h.8" /></>,
-  /** Gamepad: corpo con le due impugnature, croce direzionale a sinistra e due tasti a destra. */
-  gamepad: <><path d="M7.2 7h9.6a4.4 4.4 0 0 1 4.3 3.5l1 5a2.5 2.5 0 0 1-4.4 2.1L16 16H8l-1.7 1.6a2.5 2.5 0 0 1-4.4-2.1l1-5A4.4 4.4 0 0 1 7.2 7z" /><path d="M7.5 10.3v3.4M5.8 12h3.4" /><path d="M15.6 11h.1M17.8 13.2h.1" /></>,
-  /** Libro: due pagine sovrapposte, quella dietro un po' ruotata e spostata. */
-  libro: <><path d="M9.2 4.6l.2-1a1.4 1.4 0 0 1 1.7-1.1l8.2 1.8a1.4 1.4 0 0 1 1.1 1.7l-3 13.5a1.4 1.4 0 0 1-1.7 1.1l-.6-.1" /><rect x="3.5" y="5.5" width="12" height="16" rx="1.4" /><path d="M6.5 10h6M6.5 13.5h6M6.5 17h3.5" /></>,
+  /** Fotogramma di pellicola orizzontale: tacchette sopra e sotto, finestra larga al centro (ci stanno tre cifre). */
+  pellicola: <><rect className="riemp" x="1.5" y="4" width="21" height="16" rx="2.5" /><rect className="finestra" x="3.5" y="7" width="17" height="10" rx="1" /><path className="segno" d="M4.5 5.5h1M8.5 5.5h1M12.5 5.5h1M16.5 5.5h1M4.5 18.5h1M8.5 18.5h1M12.5 18.5h1M16.5 18.5h1" /></>,
+  /** Gamepad grande, solo il corpo con le due impugnature. */
+  gamepad: <path className="riemp" d="M6.5 5.5h11a5 5 0 0 1 4.9 4l1 5.6a2.8 2.8 0 0 1-4.9 2.3L16.5 15.5h-9l-2 1.9a2.8 2.8 0 0 1-4.9-2.3l1-5.6a5 5 0 0 1 4.9-4z" />,
+  /** Libro: due pagine sovrapposte, quella dietro un po' ruotata e spostata; la pagina davanti è vuota. */
+  libro: <><path className="riemp" d="M9.2 4.6l.2-1a1.4 1.4 0 0 1 1.7-1.1l8.2 1.8a1.4 1.4 0 0 1 1.1 1.7l-3 13.5a1.4 1.4 0 0 1-1.7 1.1l-.6-.1" /><rect className="riemp" x="3" y="5" width="15" height="16.5" rx="1.4" /></>,
+  /** Cappello da chef. */
+  cappello: <><path className="riemp" d="M7 15v-1.6A3.6 3.6 0 0 1 8.3 6.6a4 4 0 0 1 7.4 0A3.6 3.6 0 0 1 17 13.4V15" /><path className="riemp" d="M7 15h10v4.5H7z" /></>,
+};
+
+/** Dove va il numero (centro, in percentuale del quadrato 24 × 24) in ciascuna icona dello svago. */
+export const CENTRO_SVAGO: Record<keyof typeof DISEGNI_SVAGO, [number, number]> = {
+  pellicola: [50, 50], gamepad: [50, 44], libro: [43.75, 55], cappello: [50, 42],
 };
 
 const tratto = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -26,7 +37,7 @@ const GLIFI: Record<Tipo, ReactNode> = {
   anime: <g {...tratto}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></g>,
   gioco: <g {...tratto}>{DISEGNI_SVAGO.gamepad}</g>,
   libro: <g {...tratto}>{DISEGNI_SVAGO.libro}</g>,
-  ricetta: <g {...tratto}><path d="M7 15v-1.6A3.6 3.6 0 0 1 8.3 6.6a4 4 0 0 1 7.4 0A3.6 3.6 0 0 1 17 13.4V15" /><path d="M7 15h10v4.5H7z" /></g>,
+  ricetta: <g {...tratto}>{DISEGNI_SVAGO.cappello}</g>,
   curiosita: <g {...tratto}><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /><path d="M10.3 7.9a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7" /><path d="M12 13.4v.1" /></g>,
   gamedesign: <g {...tratto}><path d='M4 20l1.2-4.2L16 5l3 3L8.2 18.8z' /><path d='M14 7l3 3' /><path d='M5.2 15.8l3 3' /></g>,
   persona: <g {...tratto}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></g>,

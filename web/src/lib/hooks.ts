@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import type { Item } from '../../../shared/types.ts';
 import { today } from '../../../shared/dates.ts';
-import { turnoCuriosita } from '../../../shared/views.ts';
+import { getSemeCuriosita, subscribeSemeCuriosita } from './semeCuriosita.ts';
 import { getAuth, getItems, subscribe, subscribeAuth } from './store.ts';
 import { getStatoSync, subscribeSync } from './sync.ts';
 import { getToast, subscribeToast } from './toast.ts';
@@ -51,11 +51,9 @@ export function useOggi(): string {
   return d;
 }
 
-/** Il turno delle curiosità (cambia ogni 6 ore), aggiornato anche se l'app resta aperta. */
-export function useTurnoCuriosita(): number {
-  const [t, setT] = useState(() => turnoCuriosita(Date.now()));
-  usaAggiornamento(() => setT(turnoCuriosita(Date.now())), 30_000);
-  return t;
+/** Il seme delle curiosità proposte: cambia a ogni apertura dell'app (vedi lib/semeCuriosita.ts). */
+export function useSemeCuriosita(): number {
+  return useSyncExternalStore(subscribeSemeCuriosita, getSemeCuriosita);
 }
 
 /** L'istante corrente (millisecondi), aggiornato ogni secondo finché `attivo`: per far scorrere il cronometro. */

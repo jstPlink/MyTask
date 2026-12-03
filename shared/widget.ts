@@ -42,11 +42,11 @@ function notaEData(i: Item, oggi: string): Pick<RigaWidget, 'n' | 'd' | 'dl'> {
 
 /**
  * Le cose da fare oggi per il widget, come in Priorità: prima le attività (`vistaOggi().fare`, con posizione in classifica
- * e priorità), poi le curiosità del turno (`k: 'c'`, senza posizione né stima). Nessuna è tagliata: il widget scorre.
+ * e priorità), poi le curiosità proposte (`k: 'c'`, le stesse dell'app grazie al `seme`, senza posizione né stima). Nessuna è tagliata: il widget scorre.
  */
-export function righeWidget(items: Item[], oggi: string, max = 20): RigaWidget[] {
+export function righeWidget(items: Item[], oggi: string, max = 20, seme = 0): RigaWidget[] {
   const classifica = classificaPriorita(items, oggi); // la stessa posizione che si legge nell'app
-  const v = vistaOggi(items, oggi);
+  const v = vistaOggi(items, oggi, Date.now(), seme);
   const attivita: RigaWidget[] = v.fare.slice(0, max).map((e) => ({
     id: e.item.id, t: e.item.titolo, r: classifica.get(e.item.id), l: livelloPriorita(e.item, oggi), w: e.item.lavoratoMs || undefined, c: e.item.stato === 'in_corso' ? 1 : undefined, z: e.item.stato === 'in_pausa' ? 1 : undefined, p: e.item.sforzoMin || undefined, ...notaEData(e.item, oggi),
   }));

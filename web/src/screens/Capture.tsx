@@ -74,7 +74,7 @@ export function Capture() {
               <Row
                 key={i.id}
                 titolo={i.titolo}
-                meta={[NOMI_TIPO[i.tipo], i.piattaforma, i.stato === 'fatto' ? 'completata' : i.stato === 'saltato' ? 'saltata' : i.stato === 'parcheggiato' ? 'archiviata' : i.inbox ? 'in Inbox' : undefined].filter(Boolean).join(' · ')}
+                meta={[NOMI_TIPO[i.tipo], i.stato === 'fatto' ? 'completata' : i.stato === 'saltato' ? 'saltata' : i.stato === 'parcheggiato' ? 'archiviata' : i.inbox ? 'in Inbox' : undefined].filter(Boolean).join(' · ')}
                 check="none"
                 classe={i.stato === 'fatto' ? 'simile-fatta' : undefined}
                 light={i.stato === 'fatto' || i.stato === 'saltato'}

@@ -103,7 +103,7 @@ export function Inbox() {
         {lista.length === 0 && <Empty>Tutto smistato. Le idee catturate al volo arrivano qui.</Empty>}
         {lista.map((i) => (
           <Row key={i.id} titolo={i.titolo} check="none" conNote={!!i.note?.trim()} onOpen={() => nav.push({ k: 'item', id: i.id })}
-            meta={[i.piattaforma, i.consigliatoDa && `consigliato da ${i.consigliatoDa}`].filter(Boolean).join(' · ') || 'Apri per smistare'} />
+            meta="Apri per smistare" />
         ))}
       </div>
     </>

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
-import { checklistInPassi, eliminaPersone, senzaDataSvago } from './migrazioni.ts';
+import { checklistInPassi, eliminaPersone, senzaCampiSvago, senzaDataSvago } from './migrazioni.ts';
 
 const mk = (p: Partial<Item>): Item => ({ id: 'x', tipo: 'azione', titolo: 'T', stato: 'da_fare', creato: 1, aggiornato: 1, ...p });
 
@@ -36,4 +36,14 @@ test('migrazioni: film e ricette perdono data, scadenza e promemoria; le attivit
   assert.equal(film?.promemoriaGiornaliero, undefined);
   assert.equal(senzaDataSvago({ ...base, id: 'r', tipo: 'ricetta', titolo: 'Ricetta' }), undefined, 'niente da togliere');
   assert.equal(senzaDataSvago({ ...base, id: 'a', tipo: 'azione', titolo: 'Attività', fine: '2026-01-01' }), undefined);
+});
+
+test('migrazioni: le note dello svago perdono i campi che non hanno più', () => {
+  const base = { stato: 'da_fare' as const, creato: 1, aggiornato: 1 };
+  const film = senzaCampiSvago({ ...base, id: 'f', tipo: 'film', titolo: 'Film', note: 'trama', interesse: 4, piattaforma: 'Netflix', genere: 'Comico', mood: 'Intenso', energia: 'alta', durataMin: 120 })!;
+  assert.equal(film.note, 'trama');
+  for (const k of ['interesse', 'piattaforma', 'genere', 'mood', 'energia', 'durataMin'] as const) assert.equal(film[k], undefined, k);
+  assert.ok(!('piattaforma' in film));
+  assert.equal(senzaCampiSvago({ ...base, id: 'l', tipo: 'libro', titolo: 'Libro' }), undefined, 'niente da togliere');
+  assert.equal(senzaCampiSvago({ ...base, id: 'e', tipo: 'esperienza', titolo: 'Concerto', interesse: 5 }), undefined, "le esperienze tengono l'interesse");
 });

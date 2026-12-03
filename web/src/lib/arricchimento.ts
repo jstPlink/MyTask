@@ -1,12 +1,9 @@
-// Arricchimento in background delle voci di intrattenimento: genere, mood, impegno mentale, durata e pagine
-// vengono cercati su Wikidata (e Open Library per le pagine dei libri), servizi gratuiti e senza chiave.
-// Al servizio esterno va solo il titolo. I dati trovati si salvano nella voce, quindi si sincronizzano e
-// i filtri di "Cosa guardo stasera" li usano. Vale per le voci nuove e per quelle già inserite.
+// Arricchimento in background delle voci dello svago: una breve descrizione da Wikipedia (trovata tramite Wikidata, servizi gratuiti e
+// senza chiave) va nelle note se sono ancora vuote. Al servizio esterno va solo il titolo. Vale per le voci nuove e per quelle già inserite.
 import type { Item, Tipo } from '../../../shared/types.ts';
 import { accorciaDescrizione, campiDaDati, daArricchire, descrizioneCompatibile, type DatiTrovati } from '../../../shared/arricchimento.ts';
 import { chiaveTitolo } from '../../../shared/testo.ts';
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
-import { cercaPagine } from './libri.ts';
 
 const WIKIDATA = 'https://www.wikidata.org/w/api.php?format=json&origin=*&';
 /** Pausa tra una voce e l'altra: i servizi gratuiti rispondono 429 se si va troppo veloci. */
@@ -27,26 +24,9 @@ async function json<T>(url: string): Promise<T> {
 
 /** Risultato di `wbsearchentities` (ricerca per nome su Wikidata). */
 interface RisultatoRicerca { id: string; label?: string; description?: string }
-interface Affermazione { mainsnak?: { datavalue?: { value?: { id?: string; amount?: string; unit?: string } } } }
-type Claims = Record<string, Affermazione[] | undefined>;
-
-/** Valori delle affermazioni (claims) di una proprietà di Wikidata. */
-const valori = (c: Claims, p: string) => (c[p] ?? []).map((a) => a.mainsnak?.datavalue?.value).filter((v): v is NonNullable<typeof v> => !!v);
-
-/** Durata in minuti da una quantità di Wikidata (minuti, ore o secondi). */
-function minutiDa(v: { amount?: string; unit?: string } | undefined): number | undefined {
-  const n = Number(v?.amount);
-  if (!Number.isFinite(n) || n <= 0) return undefined;
-  const unita = v?.unit?.split('/').pop();
-  if (unita === 'Q25235') return n * 60; // ore
-  if (unita === 'Q11574') return n / 60; // secondi
-  return n; // minuti (Q7727)
-}
-
 /**
- * Cerca la voce su Wikidata (prima in italiano, poi in inglese, scartando i risultati non compatibili col tipo):
- * generi (P136), durata (P2047), pagine (P1104) e una breve descrizione da Wikipedia. Per i libri senza pagine
- * prova Open Library. `null` = nessun dato trovato; lancia un errore se la rete non risponde.
+ * Cerca la voce su Wikidata (prima in italiano, poi in inglese, scartando i risultati non compatibili col tipo) e ne prende una breve
+ * descrizione da Wikipedia (italiano, altrimenti inglese). `null` = nessun dato trovato; lancia un errore se la rete non risponde.
  */
 async function cercaDati(titolo: string, tipo: Tipo): Promise<DatiTrovati | null> {
   const t = titolo.trim();
@@ -58,33 +38,19 @@ async function cercaDati(titolo: string, tipo: Tipo): Promise<DatiTrovati | null
     trovato = buoni.find((x) => chiaveTitolo(x.label ?? '') === chiaveTitolo(t)) ?? buoni[0];
     if (trovato) break;
   }
-  const dati: DatiTrovati = { generi: [] };
-  if (trovato) {
-    const e = await json<{ entities?: Record<string, { claims?: Claims; sitelinks?: Record<string, { title: string }> }> }>(`${WIKIDATA}action=wbgetentities&props=claims|sitelinks&sitefilter=itwiki|enwiki&ids=${trovato.id}`);
-    const claims = e.entities?.[trovato.id]?.claims ?? {};
-    // breve descrizione dalle prime frasi di Wikipedia (italiano, altrimenti inglese)
-    const link = e.entities?.[trovato.id]?.sitelinks;
-    const voce = link?.itwiki ?? link?.enwiki;
-    if (voce) {
-      try {
-        const r = await json<{ extract?: string }>(`https://${link?.itwiki ? 'it' : 'en'}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(voce.title.replace(/ /g, '_'))}`);
-        dati.descrizione = accorciaDescrizione(r.extract);
-      } catch (err) {
-        if (err instanceof LimiteRichieste) throw err;
-      }
-    }
-    const idGeneri = valori(claims, 'P136').map((v) => v.id).filter((x): x is string => !!x).slice(0, 12);
-    if (idGeneri.length) {
-      const g = await json<{ entities?: Record<string, { labels?: Record<string, { value: string }> }> }>(`${WIKIDATA}action=wbgetentities&props=labels&languages=it|en&ids=${idGeneri.join('|')}`);
-      dati.generi = Object.values(g.entities ?? {}).map((x) => x.labels?.it?.value ?? x.labels?.en?.value).filter((x): x is string => !!x);
-    }
-    dati.durataMin = minutiDa(valori(claims, 'P2047')[0]);
-    const pagine = Number(valori(claims, 'P1104')[0]?.amount);
-    if (Number.isFinite(pagine) && pagine > 0) dati.pagine = pagine;
+  if (!trovato) return null;
+  const e = await json<{ entities?: Record<string, { sitelinks?: Record<string, { title: string }> }> }>(`${WIKIDATA}action=wbgetentities&props=sitelinks&sitefilter=itwiki|enwiki&ids=${trovato.id}`);
+  const link = e.entities?.[trovato.id]?.sitelinks;
+  const voce = link?.itwiki ?? link?.enwiki;
+  if (!voce) return null;
+  try {
+    const r = await json<{ extract?: string }>(`https://${link?.itwiki ? 'it' : 'en'}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(voce.title.replace(/ /g, '_'))}`);
+    const descrizione = accorciaDescrizione(r.extract);
+    return descrizione ? { descrizione } : null;
+  } catch (err) {
+    if (err instanceof LimiteRichieste) throw err;
+    return null;
   }
-  if (tipo === 'libro' && !dati.pagine) dati.pagine = await cercaPagine(t);
-  const nulla = !dati.generi.length && !dati.durataMin && !dati.pagine && !dati.descrizione;
-  return nulla ? null : dati;
 }
 
 /** True mentre un ciclo è in esecuzione (ne gira uno solo). */

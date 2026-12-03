@@ -56,6 +56,19 @@ export function senzaDataSvago(i: Item): Item | undefined {
 }
 
 /**
+ * Le note dello svago (film, serie, anime, giochi, libri, ricette) hanno solo titolo, note e cronologia: interesse, piattaforma,
+ * consigliato da, con chi, durata, pagine, genere, mood ed energia rimasti nei dati si svuotano.
+ */
+export function senzaCampiSvago(i: Item): Item | undefined {
+  if (!TIPI_INTRATTENIMENTO.includes(i.tipo) && i.tipo !== 'ricetta') return undefined;
+  const campi = ['interesse', 'piattaforma', 'consigliatoDa', 'conChi', 'durataMin', 'pagine', 'genere', 'mood', 'energia'] as const;
+  if (!campi.some((k) => i[k] !== undefined)) return undefined;
+  const x: Item = { ...i };
+  for (const k of campi) delete x[k];
+  return x;
+}
+
+/**
  * Le persone non esistono più nell'app: le note di tipo `persona` rimaste dalla vecchia importazione (contatti) vengono
  * eliminate con una cancellazione logica, che arriva anche agli altri dispositivi e al server.
  */

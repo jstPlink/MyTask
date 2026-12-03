@@ -13,7 +13,8 @@ import { cambiaStato, statoVisto } from '../lib/actions.ts';
 import { useScorri, type AzioniScorrimento } from './scorri.ts';
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
 import { etichettaData } from '../../../shared/dataNota.ts';
-import { DISEGNI_SVAGO } from './Icone.tsx';
+import { dueDate } from '../../../shared/priority.ts';
+import { CENTRO_SVAGO, DISEGNI_SVAGO } from './Icone.tsx';
 import { formatShortYear } from '../../../shared/dates.ts';
 
 /** Intestazione di una schermata: titolo, sottotitolo grigio e, a destra, un elemento libero (di solito i pulsanti tondi). */
@@ -63,9 +64,9 @@ interface RowProps {
   rank?: number;
   /** Interesse 1-5 (Intrattenimento, Esperienze): numero in un pallino verde che si riempie con l'interesse, fermo; con `rank` il numero è la posizione. */
   interesse?: number;
-  /** Opera già vista (Svago): stellina con la posizione scelta dall'utente al posto del pallino. */
+  /** Opera già vista (Svago): la posizione scelta dall'utente, scritta dentro l'icona del tipo (`icona`). */
   stella?: number;
-  /** Voce di Svago: icona del tipo al posto del pallino (cappello, gamepad, libro, pellicola); con `stella` e `pellicola` la posizione va dentro la pellicola. */
+  /** Voce di Svago: icona del tipo al posto del pallino (cappello, gamepad, libro, pellicola); con `stella` la posizione va dentro. */
   icona?: IconaSvago;
   /** Titolo normale anche se la nota è fatta (le opere già viste non si barrano). */
   senzaBarra?: boolean;
@@ -101,40 +102,28 @@ export function ClasseCasella(s: Stato): string {
   return v === 'in_corso' ? 'viva' : v === 'in_pausa' ? 'pausa' : v === 'fatto' ? 'done' : v === 'parcheggiato' ? 'arch' : 'dafare';
 }
 
-/** Lampadina con il punto interrogativo nel bulbo: icona delle curiosità (righe, barra delle schede, badge del tipo). */
-export const LAMPADINA = <><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /><path d="M10.3 7.9a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7" /><path d="M12 13.4v.1" /></>;
-/** Stella a cinque punte (24 × 24): opere già viste, nella riga e nella barra della scheda. */
-export const STELLA = 'M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z';
-
-/** Targhetta di un'opera già vista: stellina nel colore primario con la posizione scelta dall'utente. */
-export function TargaStella({ n }: { n: number }) {
-  return (
-    <span className="rank rank-stella" role="img" aria-label={`${n}ª tra le preferite`}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STELLA} /></svg>
-      <b>{n}</b>
-    </span>
-  );
-}
-
+/**
+ * Lampadina con il punto interrogativo nel bulbo: icona delle curiosità (righe, barra delle schede, badge del tipo). Il bulbo scende
+ * fino all'attacco a vite (riempito anche lui), sotto c'è il contatto: la lampadina è intera, non tagliata in basso.
+ */
+export const LAMPADINA = <><path className="riemp" d="M12 2.6a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.6h6c0-1.1.3-1.9 1-2.6A6 6 0 0 0 12 2.6z" /><path className="riemp" d="M9 15.7h6v2.4a1.4 1.4 0 0 1-1.4 1.4h-3.2A1.4 1.4 0 0 1 9 18.1z" /><path d="M10.8 21.4h2.4" /><path className="segno" d="M10.3 7.5a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7" /><path className="segno" d="M12 13v.1" /></>;
 /** Icona dello svago che prende il posto del pallino nelle righe di Svago. */
-export type IconaSvago = 'cappello' | 'gamepad' | 'libro' | 'pellicola';
-const CAPPELLO = <><path d="M7 15v-1.6A3.6 3.6 0 0 1 8.3 6.6a4 4 0 0 1 7.4 0A3.6 3.6 0 0 1 17 13.4V15" /><path d="M7 15h10v4.5H7z" /></>;
+export type IconaSvago = keyof typeof DISEGNI_SVAGO;
+/** Icona di ciascun tipo di Svago: pellicola per film, serie e anime, gamepad, libro, cappello da chef. */
+export const ICONA_SVAGO: Record<string, IconaSvago> = { film: 'pellicola', serie: 'pellicola', anime: 'pellicola', gioco: 'gamepad', libro: 'libro', ricetta: 'cappello' };
 
-/** Targhetta a icona di una voce di Svago (cappello, gamepad, libro, pellicola), grande quanto il pallino, senza numero. */
-function TargaSvago({ icona }: { icona: IconaSvago }) {
+/**
+ * Targhetta di una voce di Svago: l'icona del tipo (pellicola, gamepad, libro, cappello) in grigio, la stessa per le voci da fare e per
+ * quelle già fatte, che hanno dentro il numero della posizione tra le preferite. Stessa misura per tutte.
+ */
+export function TargaSvago({ icona, n, classe }: { icona: IconaSvago; n?: number; classe?: string }) {
+  const [x, y] = CENTRO_SVAGO[icona];
   return (
-    <span className="rank rank-int g3 rank-ico" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{icona === 'cappello' ? CAPPELLO : DISEGNI_SVAGO[icona]}</svg>
-    </span>
-  );
-}
-
-/** Targhetta di un film, una serie o un anime già visto: la diapositiva di pellicola nel colore primario con la posizione dentro. */
-function TargaPellicola({ n }: { n: number }) {
-  return (
-    <span className="rank rank-stella rank-pellicola" role="img" aria-label={`${n}º tra i preferiti`}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">{DISEGNI_SVAGO.pellicola}</svg>
-      <b>{n}</b>
+    <span className={clsx('rank rank-svago', classe)} role={n !== undefined ? 'img' : undefined} aria-hidden={n === undefined ? true : undefined} aria-label={n !== undefined ? `${n}ª tra le preferite` : undefined}>
+      <span className="sv-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{DISEGNI_SVAGO[icona]}</svg>
+        {n !== undefined && <b style={{ left: `${x}%`, top: `${y}%` }}>{n}</b>}
+      </span>
     </span>
   );
 }
@@ -158,7 +147,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   // le curiosità non hanno stima, interesse né posizione: la targhetta con «?» è la stessa per tutte
   const domanda = (voce?.tipo ?? tipo) === 'curiosita';
   const stimaMin = domanda ? undefined : voce?.sforzoMin;
-  const targaDomanda = <span className="rank rank-int g3 rank-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{LAMPADINA}</svg></span>;
+  const targaDomanda = <span className="rank rank-svago" aria-hidden="true"><span className="sv-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{LAMPADINA}</svg></span></span>;
   const adesso = useAdesso(conTempo && sessione.stato === 'lavoro' && sessione.taskId === voce?.id);
   const ms = conTempo ? tempoDi(voce, adesso) : 0;
   const quota = conTempo && stimaMin ? ms / (stimaMin * 60_000) : undefined;
@@ -179,7 +168,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const body = voce ? (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
-      {domanda ? targaDomanda : stella !== undefined ? (icona === 'pellicola' ? <TargaPellicola n={stella} /> : <TargaStella n={stella} />) : icona ? <TargaSvago icona={icona} /> : <>
+      {domanda ? targaDomanda : icona ? <TargaSvago icona={icona} n={stella} /> : <>
         {rank !== undefined && interesse !== undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} aria-label={`Posizione ${rank}, interesse ${Math.round(interesse)} su 5`}>{rank}</span>}
         {rank !== undefined && interesse === undefined && (
           <span className="rank et" aria-label={`Posizione ${rank}`}>
@@ -194,7 +183,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
         <div className="line">
           <div className={clsx('t1', !senzaBarra && (light || (statoVisto(voce.stato) !== 'da_fare' && statoVisto(voce.stato) !== 'in_corso' && statoVisto(voce.stato) !== 'in_pausa')) && 'light', !senzaBarra && (struck || statoVisto(voce.stato) === 'fatto') && 'struck')}>{titolo}</div>
         </div>
-        {(etichettaData(voce, oggi, (iso) => formatShortYear(iso, oggi)) || haNote || det) && (
+        {(etichettaRiga(voce, oggi) || haNote || det) && (
           <div className="bd">
             {haNote && (
               <span className="tg tg-nt" role="img" aria-label="Ha delle note">
@@ -299,11 +288,24 @@ export function Field({ label, children, onClick }: { label: string; children?: 
 }
 
 /**
+ * Etichetta della data di una riga. Per una nota già completata il riferimento non è oggi ma il giorno del completamento («scaduta da
+ * 3 gg» = finita 3 giorni dopo la scadenza; finita in tempo: solo la data, non rossa); completata «in passato»: nessuna data.
+ */
+function etichettaRiga(item: Item, oggi: string) {
+  const chiusa = item.stato === 'fatto' || item.stato === 'saltato';
+  if (chiusa && item.completatoInPassato) return undefined;
+  const rif = chiusa && item.completatoIl ? item.completatoIl : oggi;
+  const e = etichettaData(item, rif, (iso) => formatShortYear(iso, oggi));
+  if (chiusa && e && e.testo === 'oggi') return { ...e, ritardo: false, testo: e.tipo === 'fissa' ? formatShortYear(dueDate(item)!, oggi) : `entro ${formatShortYear(dueDate(item)!, oggi)}` };
+  return e;
+}
+
+/**
  * Data di una voce nelle liste: bandierina per la scadenza («entro 6 nov»), lucchetto per la data fissa («5 nov»); in arancio da oggi in poi
  * («oggi», «scaduta ieri», «era per ieri»). Senza data non mostra nulla.
  */
 export function DataRiga({ item, oggi }: { item: Item; oggi: string }) {
-  const e = etichettaData(item, oggi, (iso) => formatShortYear(iso, oggi));
+  const e = etichettaRiga(item, oggi);
   if (!e) return null;
   return (
     <span className={clsx('data-riga', e.ritardo && 'hard')}>

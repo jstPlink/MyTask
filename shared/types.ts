@@ -108,20 +108,17 @@ export interface Item {
   /** Campo non più usato dalle schermate, resta nei dati già salvati: se contiene un link di Google Maps ne vengono lette le coordinate. */
   linkMaps?: string;
 
-  // collezioni
+  // collezioni: campi non più usati (le note di svago hanno solo titolo, note e cronologia); la migrazione `senzaCampiSvago` li svuota
   piattaforma?: string;
   consigliatoDa?: string;
   conChi?: string;
+  /** Durata in minuti (non più usata dallo svago). */
   durataMin?: number;
-  /** Film, serie e anime: stato d'animo che richiedono (Spensierato, Rilassante…). */
   mood?: string;
-  /** Quando i dati di genere, mood, energia, durata e pagine sono stati cercati su internet (millisecondi). */
+  /** Quando si sono cercati su internet i vecchi dati di genere, mood, energia, durata e pagine (millisecondi). */
   arricchitoIl?: number;
-  /** Film, serie e anime: energia che richiedono per essere seguiti. */
   energia?: 'bassa' | 'media' | 'alta';
-  /** Pagine di un libro (cercate online al momento della creazione). */
   pagine?: number;
-  /** Tipologia: una o più tra quelle di `TIPOLOGIE` separate da virgola (per i giochi e i libri, i generi trovati online). */
   genere?: string;
   voto?: number;
   /** Commento lasciato quando si segna come fatto un film, un libro, un gioco… */

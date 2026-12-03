@@ -113,7 +113,7 @@ public class WidgetService extends RemoteViewsService {
                 int col;
                 String numero;
                 if (curiosita) {
-                    col = Color.parseColor(s ? "#5FAE8D" : "#4E9A78");
+                    col = sec; // lampadina grigia, come nell'app: solo le attività hanno il colore della priorità
                     numero = "?";
                 } else {
                     String[] tc = {"#8A93A0", "#D9A400", "#D32F2F"};

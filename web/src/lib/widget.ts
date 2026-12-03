@@ -12,6 +12,7 @@ import { finisciSessione, getSessione, iniziaLavoro, mettiInPausa, passaA, ripre
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
 import { getAspetto, subscribeAspetto, type Tinta } from './theme.ts';
 import { debounce } from './util.ts';
+import { getSemeCuriosita, subscribeSemeCuriosita } from './semeCuriosita.ts';
 
 /** Azione accodata dal widget mentre l'app era chiusa. `ts` è il momento in cui è stata fatta. */
 type AzioneWidget =
@@ -70,7 +71,7 @@ async function spingiLista() {
   try {
     const items = getItems();
     const lavoro = lavoroWidget(items, getSessione());
-    await Widget.aggiorna({ righe: JSON.stringify(righeWidget(items, today())), archivio: JSON.stringify(archivioWidget(items)), lavoro: lavoro ? JSON.stringify(lavoro) : '', accento: accentoWidget() });
+    await Widget.aggiorna({ righe: JSON.stringify(righeWidget(items, today(), 20, getSemeCuriosita())), archivio: JSON.stringify(archivioWidget(items)), lavoro: lavoro ? JSON.stringify(lavoro) : '', accento: accentoWidget() });
   } catch (e) {
     console.warn('Widget: aggiornamento non riuscito', e);
   }
@@ -83,6 +84,7 @@ export function avviaWidget() {
   const ciclo = async () => { await applicaAzioni(); spingi(); };
   subscribe(spingi);
   subscribeSessione(spingi);
+  subscribeSemeCuriosita(spingi); // curiosità nuove a ogni apertura: anche il widget le mostra
   subscribeAspetto(spingi); // cambio di palette: il «+» del widget prende il nuovo colore
   void CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) void ciclo(); });
   setInterval(spingi, 5 * 60_000);

@@ -185,7 +185,7 @@ export function withInheritance(child: Item, parent: Item | undefined): Item {
   return {
     ...child,
     importanza: parent.importanza ?? child.importanza, // l'importanza di un passo è quella del progetto
-    fine: child.fine ?? (child.inizio ? undefined : parent.fine),
+    fine: child.fine ?? (child.inizio ? undefined : dueDate(parent)), // la data del progetto, anche se è salvata come data d'inizio
     tipoData: child.fine || child.inizio ? child.tipoData : parent.tipoData,
   };
 }

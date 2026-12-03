@@ -5,8 +5,7 @@ import { diffDays, addDays, addMonths, startOfWeek, formatShort } from './dates.
 import { chiavePriorita, daysOverdue, livelloPriorita, impostaPesi, normalizzaPesi, PESI_PREDEFINITI, score } from './priority.ts';
 import { completa, nextOccurrence } from './recurrence.ts';
 import { dueToday, toggleOggi, weekCount } from './routine.ts';
-import { curiositaDaSmaltire, turnoCuriosita, classificaPriorita, posizionePriorita, stimaProgetto, vistaOggi, avanzamento, listaProgetti, listaAzioni, cambiaCompletamento, completatiCollezione, posizioneCompletato, raggruppaPerProgetto, cercaSimili } from './views.ts';
-import { suggerisciStasera } from './stasera.ts';
+import { curiositaDaSmaltire, classificaPriorita, posizionePriorita, stimaProgetto, vistaOggi, avanzamento, listaProgetti, listaAzioni, cambiaCompletamento, completatiCollezione, posizioneCompletato, raggruppaPerProgetto, cercaSimili } from './views.ts';
 import { listaGameDesign, punteggioGameDesign } from './gamedesign.ts';
 
 const NOW = Date.UTC(2026, 9, 15, 10, 0, 0);
@@ -168,16 +167,6 @@ test('Priorità: il gruppo «Curiosità» propone tre curiosità, separate dalle
   assert.deepEqual(vistaOggi([], OGGI, NOW).curiosita, []);
 });
 
-test('stasera: preferisce interesse alto e rispetta la durata', () => {
-  const breve = mk({ tipo: 'film', titolo: 'Film breve', interesse: 4, durataMin: 77 });
-  const lungo = mk({ tipo: 'film', titolo: 'Film lungo', interesse: 4, durataMin: 180 });
-  const basso = mk({ tipo: 'film', titolo: 'Film poco interessante', interesse: 1, durataMin: 100 });
-  const s = suggerisciStasera([lungo, basso, breve], { durata: 'breve' });
-  assert.equal(s[0].item.titolo, 'Film breve');
-  const serie = mk({ tipo: 'serie', titolo: 'Serie interessante', interesse: 5 });
-  assert.equal(suggerisciStasera([breve, serie], { durata: 'serie' })[0].item.titolo, 'Serie interessante');
-});
-
 test('titoli: maiuscole, accenti e apostrofi non contano', async () => {
   const { chiaveTitolo } = await import('./testo.ts');
   assert.equal(chiaveTitolo("L’Èrba  del Vicino!"), "l'erba del vicino");
@@ -271,15 +260,12 @@ test('ordine: segue il punteggio della formula e cambia con i pesi', () => {
   impostaPesi(undefined);
 });
 
-test('curiosità: la scelta resta uguale per 6 ore e poi cambia', () => {
+test("curiosità: la scelta cambia col seme e non dipende dall'ordine dei dati", () => {
   const tutte = Array.from({ length: 30 }, (_, k) => mk({ tipo: 'curiosita', titolo: `C ${k}` }));
-  const alle = (ore: number, minuti = 0) => new Date(2026, 5, 10, ore, minuti).getTime();
-  const scelta = (t: number) => curiositaDaSmaltire(tutte, t).map((c) => c.id);
-  assert.equal(turnoCuriosita(alle(6)), turnoCuriosita(alle(11, 59)));
-  assert.equal(turnoCuriosita(alle(12)), turnoCuriosita(alle(6)) + 1);
-  assert.deepEqual(scelta(alle(6)), scelta(alle(11, 59)));
-  assert.deepEqual(curiositaDaSmaltire([...tutte].reverse(), alle(6)).map((c) => c.id), scelta(alle(6)), 'non dipende dall’ordine dei dati');
-  assert.notDeepEqual(scelta(alle(12)), scelta(alle(6)));
+  const scelta = (seme: number) => curiositaDaSmaltire(tutte, seme).map((c) => c.id);
+  assert.deepEqual(scelta(7), scelta(7));
+  assert.deepEqual(curiositaDaSmaltire([...tutte].reverse(), 7).map((c) => c.id), scelta(7));
+  assert.notDeepEqual(scelta(8), scelta(7));
 });
 
 test('curiosità: quelle iniziate restano sempre, le archiviate mai', () => {
@@ -287,7 +273,7 @@ test('curiosità: quelle iniziate restano sempre, le archiviate mai', () => {
   const avviata = mk({ tipo: 'curiosita', titolo: 'Avviata', stato: 'in_pausa' });
   const archiviata = mk({ tipo: 'curiosita', titolo: 'Archiviata', stato: 'parcheggiato' });
   for (let turno = 0; turno < 8; turno++) {
-    const scelta = curiositaDaSmaltire([...tutte, avviata, archiviata], NOW + turno * 6 * 3_600_000);
+    const scelta = curiositaDaSmaltire([...tutte, avviata, archiviata], turno);
     assert.equal(scelta[0].id, avviata.id);
     assert.ok(!scelta.some((c) => c.id === archiviata.id));
   }
@@ -460,4 +446,23 @@ test("Completamento: si può spostare a un altro giorno o «in passato», e riap
   assert.equal(giorno.completatoInPassato, undefined);
   const altro: Item = { ...f, id: 'c2', titolo: 'Visto ieri', completatoTs: 10 };
   assert.deepEqual(completatiCollezione([passato, altro], ['film']).map((i) => i.id), ['c2', 'c1'], 'le opere «in passato» vengono dopo le altre');
+});
+
+test('priorità: un passo eredita la data del progetto anche se è salvata come data d\'inizio', async () => {
+  const { withInheritance, dueDate } = await import('./priority.ts');
+  const progetto = mk({ tipo: 'progetto', inizio: '2026-10-20' });
+  const passo = mk({ padreId: progetto.id });
+  assert.equal(dueDate(withInheritance(passo, progetto)), '2026-10-20');
+  assert.equal(dueDate(withInheritance(mk({ padreId: progetto.id, inizio: '2026-11-01' }), progetto)), '2026-11-01', 'la data propria vince');
+});
+
+test('priorità: una nota con la data fissa futura non scavalca le prime tre', () => {
+  const alte = [1, 2, 3, 4].map((k) => mk({ titolo: `Alta ${k}`, importanza: 5, creato: NOW - k }));
+  const domani = mk({ titolo: 'Da domani', importanza: 1, inizio: '2026-10-16', tipoData: 'fissa', stato: 'in_pausa' });
+  const v = vistaOggi([...alte, domani], OGGI, NOW);
+  assert.ok(!v.fare.some((e) => e.item.id === domani.id));
+  assert.equal(v.fare.length, 3);
+  // una scadenza vicina («entro») invece entra al posto della terza, come prima
+  const entro = mk({ titolo: 'Entro domani', importanza: 1, inizio: '2026-10-16' });
+  assert.ok(vistaOggi([...alte, entro], OGGI, NOW).fare.some((e) => e.item.id === entro.id));
 });

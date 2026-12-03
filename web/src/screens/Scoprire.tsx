@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { Item } from '../../../shared/types.ts';
 import { cercaVoci, collezione, completatiCollezione } from '../../../shared/views.ts';
-import { clsx } from '../lib/util.ts';
 import { useItems } from '../lib/hooks.ts';
 import { ordinaCompletati } from '../lib/actions.ts';
-import { Cerca, Empty, Fab, Row, Seg, Top, Sezione, type IconaSvago } from '../ui/kit.tsx';
+import { Cerca, Empty, Fab, Row, Seg, Top, Sezione, ICONA_SVAGO } from '../ui/kit.tsx';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
+import { GruppoFatte } from '../ui/GruppoFatte.tsx';
 import { useNav, type SubScoprire } from '../ui/nav.tsx';
 
 const SUB: { id: SubScoprire; nome: string }[] = [
@@ -18,8 +18,8 @@ const SUB: { id: SubScoprire; nome: string }[] = [
  * Scheda Svago: in alto la ricerca, poi i segmenti dei tipi (film, serie, anime, giochi, libri, ricette) e la lista del tipo scelto.
  * Ogni riga ha l'icona del suo tipo al posto del pallino (pellicola per film, serie e anime, gamepad, libro, cappello da chef) e le
  * voci da fare sono in ordine casuale, nuovo a ogni ingresso nella sezione. Sopra c'è il gruppo collassabile delle voci già
- * completate, in un ordine scelto tenendo premuta una riga (la classifica delle preferite): pellicola con il numero dentro per
- * film, serie e anime, stellina con il numero per gli altri tipi.
+ * completate, in un ordine scelto tenendo premuta una riga (la classifica delle preferite): stessa icona del tipo, con il numero
+ * della posizione dentro. Le icone sono grigie e tutte della stessa misura.
  */
 /** Riepilogo in alto: «3 film», «1 serie tv», «2 giochi»… per la sezione aperta. */
 const NOMI_CONTA: Record<SubScoprire, [string, string]> = {
@@ -39,19 +39,16 @@ function mescola(id: string, seme: number): number {
   return (h >>> 0) / 2 ** 32;
 }
 
-/** Icona di ciascun tipo nelle righe di Svago. */
-const ICONA: Record<SubScoprire, IconaSvago> = { film: 'pellicola', serie: 'pellicola', anime: 'pellicola', gioco: 'gamepad', libro: 'libro', ricetta: 'cappello' };
-
-/** Riga di una voce: icona del tipo (con la posizione per le già viste), stato e piattaforma sotto. */
+/** Riga di una voce: icona del tipo (con la posizione per le già viste) e, sotto, lo stato se è in corso o in pausa. */
 function RigaCollezione({ i, stella, classe, extra }: { i: Item; stella?: number; classe?: string; extra?: React.HTMLAttributes<HTMLElement> }) {
   const nav = useNav();
-  const meta = [i.stato === 'in_corso' ? 'In corso' : i.stato === 'in_pausa' ? 'In pausa' : undefined, i.piattaforma, i.consigliatoDa ? `consigliato da ${i.consigliatoDa}` : undefined, i.genere].filter(Boolean).join(' · ');
+  const meta = i.stato === 'in_corso' ? 'In corso' : i.stato === 'in_pausa' ? 'In pausa' : undefined;
   return (
     <Row
       titolo={i.titolo} tipo={i.tipo}
       meta={meta || undefined}
       stella={stella}
-      icona={ICONA[i.tipo as SubScoprire] ?? 'pellicola'}
+      icona={ICONA_SVAGO[i.tipo] ?? 'pellicola'}
       senzaBarra={stella !== undefined}
       centrato
       voce={i}
@@ -63,32 +60,32 @@ function RigaCollezione({ i, stella, classe, extra }: { i: Item; stella?: number
 }
 
 /**
- * Gruppo collassabile delle voci già completate, ognuna con la stellina e la sua posizione; aperto o chiuso resta com'era
+ * Gruppo collassabile delle voci già completate, ognuna con la sua posizione dentro l'icona del tipo; aperto o chiuso resta com'era
  * (salvato sul dispositivo). Tenendo premuta una riga la si sposta: l'ordine è la classifica delle preferite. Durante una
  * ricerca le righe non si spostano (la lista è parziale).
  */
 function GiaFatti({ voci, nome, riordinabile }: { voci: Item[]; nome: string; riordinabile: boolean }) {
-  const [aperto, setAperto] = useState(() => localStorage.getItem(CHIAVE_FATTI) === '1');
-  const ord = useRiordino(voci.map((i) => i.id), ordinaCompletati);
-  if (voci.length === 0) return null;
-  const alterna = () => { localStorage.setItem(CHIAVE_FATTI, aperto ? '0' : '1'); setAperto(!aperto); };
   const posizione = new Map(voci.map((i, k) => [i.id, k + 1]));
   return (
-    <section className={clsx('sezione gia-fatti', aperto && 'aperta')} aria-label={nome}>
-      <button className="acc" aria-expanded={aperto} onClick={alterna}>
-        <span className="acc-t">{nome} <span className="acc-n">{voci.length}</span></span>
-        <span className="acc-dx"><span className="acc-azione">{aperto ? 'Nascondi' : 'Mostra'}</span><span className={clsx('acc-freccia', aperto && 'aperta')} aria-hidden="true">›</span></span>
-      </button>
-      {aperto && (
-        <div ref={ord.cont} className="sz-corpo riordinabile">
-          {ord.ordinati(voci).map((i) => (
-            <RigaCollezione key={i.id} i={i} stella={posizione.get(i.id)}
-              classe={ord.preso === i.id ? 'sollevata' : undefined}
-              extra={riordinabile ? ord.presa(i.id) : undefined} />
-          ))}
-        </div>
-      )}
-    </section>
+    <GruppoFatte nome={nome} n={voci.length} chiave={CHIAVE_FATTI}>
+      {(quante) => <RigheFatte voci={voci} quante={quante} posizione={posizione} riordinabile={riordinabile} />}
+    </GruppoFatte>
+  );
+}
+
+/** Le prime `quante` opere già viste, riordinabili tra loro; il nuovo ordine tiene in coda quelle non ancora mostrate. */
+function RigheFatte({ voci, quante, posizione, riordinabile }: { voci: Item[]; quante: number; posizione: Map<string, number>; riordinabile: boolean }) {
+  const visibili = voci.slice(0, quante);
+  const resto = voci.slice(quante).map((i) => i.id);
+  const ord = useRiordino(visibili.map((i) => i.id), (nuovi) => ordinaCompletati([...nuovi, ...resto]));
+  return (
+    <div ref={ord.cont} className="sz-corpo riordinabile">
+      {ord.ordinati(visibili).map((i) => (
+        <RigaCollezione key={i.id} i={i} stella={posizione.get(i.id)}
+          classe={ord.preso === i.id ? 'sollevata' : undefined}
+          extra={riordinabile ? ord.presa(i.id) : undefined} />
+      ))}
+    </div>
   );
 }
 

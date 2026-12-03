@@ -1,22 +1,28 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { livelloMargine } from '../../../shared/stima.ts';
 import { chiudiCompletamento, DURATA_COMPLETAMENTO_MS, getCompletamento, subscribeCompletamento } from '../lib/completamento.ts';
 import { clsx, durataLavoro, nomeTempo } from '../lib/util.ts';
-import { useLayer } from './nav.tsx';
+import { useLayer, useNav } from './nav.tsx';
 
 /**
  * Dopo «Fatta» su un'attività (da «in corso» a tutto schermo compare sempre): scheda al centro dello schermo (non in basso, così la
  * barra «Annulla» non copre i dati) con il margine di stima che passa al nuovo valore, la barra del tempo (la stima con accanto la
  * coda del tempo da aggiungere o risparmiato) e le barre delle ultime note (scostamento di ognuna, l'ultima è questa nota).
- * Resta aperta circa 8 secondi, poi si chiude da sola (o toccando fuori).
+ * Resta aperta circa 8 secondi, poi si chiude da sola (o toccando fuori, o con «indietro»): chiudendosi riporta sempre alla pagina
+ * Priorità, senza schermate aperte sopra.
  */
 export function CompletamentoSheet() {
   const c = useSyncExternalStore(subscribeCompletamento, getCompletamento);
-  useLayer('completamento', !!c, chiudiCompletamento);
+  const nav = useNav();
+  // chiusura: si torna a Priorità (la scheda e la pila cambiano insieme alla chiusura del foglio, che così non passa dalla cronologia)
+  const fine = () => { nav.setTab('oggi'); chiudiCompletamento(); };
+  const fineRef = useRef(fine);
+  fineRef.current = fine;
+  useLayer('completamento', !!c, () => fineRef.current());
 
   useEffect(() => {
     if (!c) return;
-    const t = setTimeout(chiudiCompletamento, DURATA_COMPLETAMENTO_MS);
+    const t = setTimeout(() => fineRef.current(), DURATA_COMPLETAMENTO_MS);
     return () => clearTimeout(t);
   }, [c]);
 
@@ -55,7 +61,7 @@ export function CompletamentoSheet() {
 
   return (
     <>
-      <div className="dim cmp-dim" onClick={chiudiCompletamento} />
+      <div className="dim cmp-dim" onClick={fine} />
       <div className="sheet cmp-sheet cmp-corto" role="dialog" aria-label="Margine di stima">
         <div className="cmp-fatto">
           <span className="cmp-ok" aria-hidden="true">✓</span>

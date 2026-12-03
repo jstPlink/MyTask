@@ -70,10 +70,11 @@ final class RigaFlat {
     /** Targhetta di posizione: attività = freccetta 32 x 30 dp, curiosità = pallino; fondo appena colorato (16%), contorno 1 dp, numero nel colore. */
     /** Tracciati della lampadina col «?» (coordinate 24 x 24, come `LAMPADINA` in web/src/ui/kit.tsx). */
     private static final String[] LAMPADINA = {
-        "M9 18h6M10 21h4",
-        "M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z",
-        "M10.3 7.9a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7",
-        "M12 13.4v.1",
+        "M12 2.6a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.6h6c0-1.1.3-1.9 1-2.6A6 6 0 0 0 12 2.6z",
+        "M9 15.7h6v2.4a1.4 1.4 0 0 1-1.4 1.4h-3.2A1.4 1.4 0 0 1 9 18.1z",
+        "M10.8 21.4h2.4",
+        "M10.3 7.5a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7",
+        "M12 13v.1",
     };
 
     static Bitmap targhetta(Context c, boolean curiosita, int colore, String numero) {
@@ -109,13 +110,18 @@ final class RigaFlat {
             Matrix m = new Matrix();
             m.setScale(lato / 24f, lato / 24f);
             m.postTranslate(16 * d - lato / 2, 15 * d - lato / 2);
-            Paint l = p(colore, Paint.Style.STROKE, 1.5f * lato / 24f);
+            // contorno sottile (1 dp, come la targhetta di priorità), il «?» un filo più marcato
+            Paint l = p(colore, Paint.Style.STROKE, d);
+            Paint segno = p(colore, Paint.Style.STROKE, 1.6f * d);
             l.setStrokeCap(Paint.Cap.ROUND);
             l.setStrokeJoin(Paint.Join.ROUND);
-            for (String dati : LAMPADINA) {
-                Path q = PathParser.createPathFromPathData(dati);
+            // bulbo riempito di un grigio più chiaro (20%), come nell'app
+            Paint riemp = p(Color.argb(0x33, Color.red(colore), Color.green(colore), Color.blue(colore)), Paint.Style.FILL, 0);
+            for (int k = 0; k < LAMPADINA.length; k++) {
+                Path q = PathParser.createPathFromPathData(LAMPADINA[k]);
                 q.transform(m);
-                cv.drawPath(q, l);
+                if (k <= 1) cv.drawPath(q, riemp); // bulbo e attacco a vite riempiti
+                cv.drawPath(q, k >= 3 ? segno : l);
             }
             return b;
         }

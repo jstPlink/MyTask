@@ -151,11 +151,12 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 
 - **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
   di stato. Da sinistra: **targhetta di posizione** (freccetta col numero in classifica, colore del livello: grigio, ambra, rosso;
-  per le curiosità la lampadina col «?»; nello svago l'icona del tipo al posto del pallino e grande quanto lui, senza numero: pellicola
-  (diapositiva quadrata con le tacchette ai lati) per film, serie e anime, gamepad per i giochi, libro (due pagine sovrapposte un po'
-  disallineate) per i libri, cappello da chef per le ricette; per le esperienze l'interesse 1-5; per le opere già viste, nel colore
-  primario a contorno sottile, la pellicola con dentro la posizione tra le preferite (film, serie, anime) o la stellina con la
-  posizione (gli altri tipi), titolo non barrato), il **titolo** su una riga e sotto la
+  per le curiosità la lampadina col «?»; nello svago l'icona del tipo al posto del pallino: pellicola (fotogramma orizzontale con le
+  tacchette e la finestra larga) per film, serie e anime, gamepad per i giochi, libro (due pagine sovrapposte un po' disallineate) per i
+  libri, cappello da chef per le ricette. Lampadina e icone dello svago sono **grigie** (corpo riempito di grigio chiaro) e tutte della
+  stessa misura; solo le targhette di priorità hanno un colore. Le opere già viste hanno la **stessa icona** con dentro la posizione tra le
+  preferite (`TargaSvago`, disegni in `DISEGNI_SVAGO`). Il contorno è sottile, 1 px come la targhetta di priorità;
+  la lampadina è intera, col bulbo che scende nell'attacco a vite (stesso disegno nel widget); per le esperienze l'interesse 1-5), il **titolo** su una riga e sotto la
   targhetta delle note (se c'è del testo), la **data** (bandierina per la scadenza «entro 6 nov», lucchetto per la data fissa «5
   nov», rossa da oggi in poi; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
   fissa di 72 px: se la nota è cominciata la **targhetta del tempo** (riquadro diviso in due: sopra il tempo lavorato, sotto una
@@ -186,10 +187,10 @@ Non promette un orario né di finire tutto in giornata: mostra le cose più prio
 
 - **Targhetta del margine** (fissa): «Stima più tempo» / «Stima meno tempo» / «Le stime sono corrette» con il margine colorato;
   toccata apre lo **storico del margine** (5.1.2).
-- **Attività:** quelle di `vistaOggi().fare` (7.7), con le note di uno stesso progetto sotto la sua cartella. Il numero è la
+- **Attività** (con il titolo «Attività»): quelle di `vistaOggi().fare` (7.7), con le note di uno stesso progetto sotto la sua cartella. Il numero è la
   posizione nella classifica unica. Le attività già avviate che non rientrano stanno dietro «Mostra N già avviate».
 - **In arrivo:** attività con data fissa nei prossimi giorni, senza numero.
-- **Curiosità:** poche, a caso, cambiate ogni 6 ore (7.13).
+- **Curiosità:** poche, a caso, cambiate a ogni apertura dell'app (7.13).
 - Un tocco su una riga apre la scheda della nota. Sul telefono, solo offline o con modifiche in attesa, lo stato di
   sincronizzazione in fondo.
 
@@ -208,7 +209,8 @@ da un altro dispositivo) una schermata riempie lo schermo, su telefono, sito e a
   `Schermo`, log col tag `MyTaskSchermo`) più lo Screen Wake Lock del browser, richiesto di nuovo ogni 20 secondi.
 - **Uscita solo da Pausa o Fatta** (il tasto indietro del telefono non esce). **Pausa:** la schermata scende via e la nota passa «in
   pausa» (se il cronometro è già in pausa il pulsante è **Riprendi**). **Fatta:** schermo verde con «Fatta!» per 1,5 s, poi la nota
-  è completata e si apre al centro il foglio del margine di stima. Nessun'altra nota parte da sola.
+  è completata e si apre al centro il foglio del margine di stima; quando si chiude (da solo dopo circa 8 secondi, toccando fuori o
+  con «indietro») si torna sempre alla pagina **Priorità**, senza note aperte sopra. Nessun'altra nota parte da sola.
 
 #### 5.1.2 Storico del margine (`screens/StoricoMargine.tsx`)
 
@@ -222,10 +224,14 @@ elenco con «stimato → reale», scostamento e peso della nota nel margine. Dat
 Intestazione con i conteggi («N attività · N progetti · N esperienze»); sotto, solo sul telefono, una ricerca comune (`cercaVoci`:
 tutte le parole devono comparire; filtra anche i passi) e poi tre **pulsanti di filtro** a tutta larghezza, accendibili insieme o
 da soli (**Attività**, **Progetti**, **Esperienze**; ricordati sul dispositivo in `mytask.attivita.mostra`, di base tutti accesi).
-Niente sotto-schede né tempo totale.
+Niente sotto-schede né tempo totale. In cima il gruppo collassabile **«Già fatte»** (`GruppoFatte`, come «Già visti» dello svago;
+`mytask.attivita.fatte`): le note completate dei tipi accesi dai pulsanti, le più recenti prima (`completate`).
+Tutti i gruppi delle già fatte (Attività, Svago, Curiosità) mostrano le righe **a blocchi di 10**, con «Mostra altro (n)» in fondo;
+le righe **non sono barrate** e la loro data si legge rispetto al **giorno del completamento**, non a oggi («entro 5 nov» invece di
+«scaduta da 3 settimane»; `etichettaRiga` in `ui/kit.tsx`).
 
 - **Attività accese:** le attività aperte (scadute comprese) in ordine di priorità (`listaAzioni`); con **Progetti** acceso anche i passi dei progetti
-  sotto la loro cartella, spento solo le attività singole. In fondo, senza numero (cerchio vuoto), le note con **data fissa futura**
+  sotto la loro cartella (con il colore della priorità ereditata dal progetto, come nella pagina del progetto), spento solo le attività singole. In fondo, senza numero (cerchio vuoto), le note con **data fissa futura**
   («a partire da»), dalla più vicina.
 - **Solo Progetti:** una cartella per progetto con tutti i passi (aperti per priorità, poi i chiusi barrati).
 - **Esperienze:** con Attività o Progetti accesi stanno sotto, come elenco; da sole hanno il selettore d'ordine
@@ -242,14 +248,15 @@ ogni riga ha l'icona del suo tipo (4.3).
 **Già visti** («Già letti», «Già giocati», «Già fatte»…): in cima un gruppo
 collassabile con le voci completate del tipo; aperto o chiuso resta com'era (`mytask.intrattenimento.fatti`). Chiuso è una
 targhetta con il numero e «Mostra ›»; aperto è un riquadro tinto nel colore primario con «Nascondi» e le righe. Sotto, la lista
-delle voci da fare ha il suo titolo («Da vedere», «Da giocare», «Da leggere», «Da cucinare»). Ogni riga ha la
-**pellicola** (film, serie, anime) o la **stellina** (gli altri tipi) con la posizione, che è solo quella scelta dall'utente: tenendo premuta una riga (o trascinandola col mouse) la si
+delle voci da fare ha il suo titolo («Da vedere», «Da giocare», «Da leggere», «Da cucinare»). Ogni riga ha l'icona del
+suo tipo con dentro la posizione, che è solo quella scelta dall'utente: tenendo premuta una riga (o trascinandola col mouse) la si
 sposta (`ordinaCompletati`, campo `ordine`, 0 = la preferita). Le opere mai spostate vengono dopo, le più recenti prima (quelle «In passato» per ultime)
 (`completatiCollezione`). Durante una ricerca le righe non si spostano.
 
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 
-Le più recenti prima, le archiviate in fondo; targhetta con la lampadina col «?», uguale per tutte. Le curiosità **non hanno stima né interesse** (dalla
+In cima il gruppo collassabile **«Già approfondite»** (`mytask.curiosita.fatte`) con le curiosità completate, le più recenti prima.
+Poi le aperte, le più recenti prima, le archiviate in fondo; targhetta con la lampadina col «?», uguale per tutte. Le curiosità **non hanno stima né interesse** (dalla
 0.128.0; i valori vecchi restano nei dati ma non si vedono).
 
 ### 5.5 Routine (`screens/Routine.tsx`, oggi nascoste)
@@ -296,7 +303,7 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
 1. **Blocco della priorità** (collassabile, chiuso di base, `mytask.prio.aperta`): posizione in classifica («3° su 28», una sola
    riga della stessa misura; sul sito largo allineato alle schede sotto, 22 px dai bordi della finestra) col livello; aperto, le quattro barre (scadenza, importanza, tempo, età), con il contorno nel colore
    del livello spesso quanto il bordo del blocco, e il punteggio su 100.
-   **Opera già vista** (svago o ricetta completata): al posto della priorità una barra nel colore primario con la stellina e la
+   **Opera già vista** (svago o ricetta completata): al posto della priorità una barra grigia con l'icona del tipo e dentro la
    posizione tra le preferite del tipo («2ª preferita su 14 film già visti», `posizioneCompletato`); sotto solo titolo, note e
    cronologia.
 2. **Titolo** (va a capo da solo, al centro in altezza) con a destra un **tasto quadrato del tipo** (icona e nome; apre il menu dei
@@ -362,7 +369,7 @@ IndexedDB. Obbligatori: `id`, `tipo`, `titolo`, `stato`, `creato`, `aggiornato`.
 | `padreId`, `ordine` | un passo ha il progetto come padre e una posizione (0 = il primo); un'opera già vista ha in `ordine` la posizione tra le preferite |
 | `checklist[]` | solo obiettivi dei giochi (le checklist dei progetti diventano passi) |
 | `zona`, `linkMaps` | esperienze: luogo e link Google Maps |
-| `piattaforma`, `consigliatoDa`, `conChi`, `durataMin`, `genere`, `mood`, `energia`, `pagine` | intrattenimento; alcuni si compilano da soli (7.10) |
+| `piattaforma`, `consigliatoDa`, `conChi`, `durataMin`, `genere`, `mood`, `energia`, `pagine` | non più usati: la migrazione `senzaCampiSvago` li svuota nelle note dello svago |
 | `arricchitoIl`, `descrittoIl` | quando si è cercato su internet |
 | `voto`, `commento`, `completatoIl`, `completatoTs`, `completatoInPassato` | completamento (`completatoInPassato`: completata in un momento passato senza data; il voto non si chiede né si mostra più) |
 | `lavoratoMs`, `inCorsoTs` | tempo lavorato col cronometro; quando è passata «in corso» |
@@ -415,7 +422,7 @@ importanza 3 → 21; importanza 3 e scadenza tra 5 giorni → 43.
 ### 7.5 Progetti e passi
 
 1. Un solo livello: un passo non ha figli.
-2. In Priorità non compare il progetto ma i suoi passi, con importanza e scadenza ereditate (`withInheritance`); un progetto senza
+2. In Priorità non compare il progetto ma i suoi passi, con importanza e data ereditate (`withInheritance`; la data del progetto vale anche se è salvata come data d'inizio); un progetto senza
    passi aperti non compare.
 3. Avanzamento («3 su 8») sempre calcolato dai passi.
 4. **Ordine = priorità e dipendenza:** un passo non ha priorità più bassa dei successivi (`punteggioEffettivo`).
@@ -433,7 +440,7 @@ finché la quota settimanale non è raggiunta); i giorni fatti stanno in `log`. 
 1. **Routine** del giorno (se visibili).
 2. **Attività:** sempre le prime **3** (`MAX_OGGI`) della classifica unica, anche con scadenza futura, mai di più; se c'è
    un'attività in scadenza entro 7 giorni (`GIORNI_SCADENZA_VICINA`) o già scaduta è sempre tra le tre (prende il posto della
-   terza). Le già avviate che restano fuori finiscono in `avviate` (mostrate a richiesta).
+   terza), tranne una nota con la **data fissa** ancora futura («dal giorno»), che oggi non si può fare. Le già avviate che restano fuori finiscono in `avviate` (mostrate a richiesta).
 3. **In arrivo** (`inArrivo` in `shared/dataNota.ts`): attività con **data fissa** nel futuro entro 7 giorni e non iniziate, al
    massimo 3, fuori dalla classifica (nessun numero, anche nel widget). In Attività compaiono tutte, in fondo, a qualsiasi distanza. Dal giorno della data rientrano.
 4. **Curiosità:** **3** (`MAX_CURIOSITA_OGGI`), a caso (7.13).
@@ -448,16 +455,12 @@ luogo interesse e data pesano metà ciascuno. **Posizione:** chiesta al telefono
 **Luoghi:** coordinate dal link Google Maps o cercate per nome su OpenStreetMap (Nominatim, una richiesta al secondo), ricordate in
 `mytask.luoghi` (i «non trovato» si riprovano dopo 7 giorni).
 
-### 7.9 Tipologie dello svago (`shared/stasera.ts`)
-
-Elenchi di tipologie, mood ed energie che l'arricchimento (7.10) assegna a film, serie e anime; non compaiono nell'app.
-
 ### 7.10 Arricchimento da internet (`shared/arricchimento.ts`, `web/src/lib/arricchimento.ts`)
 
-Per film, serie, anime, giochi e libri con dati mancanti l'app cerca in background genere, mood ed energia (dai generi, con regole
-fisse), durata dei film, pagine dei libri e una breve descrizione (nelle note se sono vuote). Fonti: Wikidata, Wikipedia e Open
-Library (solo il titolo va su internet). Non sovrascrive mai ciò che ha scritto l'utente. Una voce alla volta con una pausa;
-`arricchitoIl` ricorda la ricerca (si riprova dopo 30 giorni).
+Per film, serie, anime, giochi e libri con le note vuote l'app cerca in background una breve descrizione (le prime frasi di
+Wikipedia, trovata tramite Wikidata; solo il titolo va su internet) e la mette nelle note. Nessun altro campo: le note dello svago
+hanno solo titolo, note e cronologia, e la migrazione `senzaCampiSvago` svuota interesse, piattaforma, genere, mood, energia, durata e
+pagine rimasti nei dati. Una voce alla volta con una pausa; `descrittoIl` ricorda la ricerca.
 
 ### 7.11 Promemoria e notifiche
 
@@ -488,11 +491,11 @@ tempo reale che affina stima e margine.
 - **Coerenza:** se la nota viene archiviata, eliminata o completata altrove la sessione si chiude.
 - **Sincronizzazione:** la sessione viaggia come impostazione (`sessione`, vince la più recente); `lavoratoMs` con le voci.
 
-### 7.13 Curiosità del turno (`curiositaDaSmaltire` in `shared/views.ts`)
+### 7.13 Curiosità a caso (`curiositaDaSmaltire` in `shared/views.ts`)
 
-Le curiosità non hanno punteggio. In Priorità **3 a caso**, uguali per un turno di 6 ore (cambiano alle 0, 6, 12 e 18 ora locale,
-`turnoCuriosita`); la scelta dipende solo da turno e nota, quindi è la stessa su tutti i dispositivi; completandone una subentra
-un'altra senza rimescolare. Quelle già iniziate restano sempre.
+Le curiosità non hanno punteggio. In Priorità **3 a caso**, scelte di nuovo **a ogni apertura dell'app** (anche al ritorno
+dallo sfondo): un seme casuale (`web/src/lib/semeCuriosita.ts`, `useSemeCuriosita`) che vale per la pagina e per il widget finché
+l'app resta aperta; completandone una subentra un'altra senza rimescolare. Quelle già iniziate restano sempre.
 
 ### 7.14 Sincronizzazione e offline
 
@@ -602,7 +605,7 @@ Windows; **l'APK non lo costruisce più**. Il NAS si aggiorna con `docker compos
 
 Funzioni pure provate con `npm test`: `types` (modello), `dates`, `priority`, `recurrence` (completare una voce ricorrente la
 sposta all'occorrenza successiva e registra il giorno in `log`), `routine`, `views` (liste e ricerche), `dataNota` (date e
-promemoria), `pianifica` (notifiche dei prossimi 14 giorni), `stima`, `sessione`, `stasera`, `esperienze`, `arricchimento`,
+promemoria), `pianifica` (notifiche dei prossimi 14 giorni), `stima`, `sessione`, `esperienze`, `arricchimento`,
 `gamedesign`, `widget`, `migrazioni`, `tempo` (scrivere date e durate), `indirizzo` (indirizzo del server), `testo`
 (normalizzazione per le ricerche).
 

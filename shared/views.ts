@@ -8,7 +8,7 @@ import {
   dueDate, isClosed, isOpen, chiavePriorita, withInheritance,
 } from './priority.ts';
 import { routineDueToday } from './routine.ts';
-import { GIORNI_IN_ARRIVO, MAX_IN_ARRIVO, inArrivo } from './dataNota.ts';
+import { GIORNI_IN_ARRIVO, MAX_IN_ARRIVO, inArrivo, tipoDataDi } from './dataNota.ts';
 
 /** Una riga delle liste di azione con il suo punteggio di priorità. */
 export interface Entry {
@@ -157,7 +157,7 @@ export function posizionePriorita(items: Item[], nota: Item, today: string, now:
 export interface VistaOggi {
   routine: Item[];
   fare: Entry[];
-  /** Le curiosità del turno (scelta casuale che cambia ogni 6 ore), in un gruppo separato dalle attività. */
+  /** Le curiosità proposte (scelta casuale che cambia a ogni apertura dell'app, `seme`), in un gruppo separato dalle attività. */
   curiosita: Item[];
   prossimi: Entry[];
   /** Attività già avviate (in pausa o in corso) che non rientrano nelle prime 3: la pagina Priorità le mostra a richiesta sotto. */
@@ -170,15 +170,6 @@ export interface VistaOggi {
 /** Quante curiosità mostra al massimo la pagina Priorità nel gruppo «Curiosità». */
 export const MAX_CURIOSITA_OGGI = 3;
 
-/** Ogni quante ore la pagina Priorità cambia le curiosità proposte (alle 0, 6, 12 e 18, ora locale). */
-export const ORE_ROTAZIONE_CURIOSITA = 6;
-
-/** Il numero del turno di rotazione a cui appartiene l'istante `now`: cambia ogni `ORE_ROTAZIONE_CURIOSITA` ore. */
-export function turnoCuriosita(now: number): number {
-  const locale = now - new Date(now).getTimezoneOffset() * 60_000;
-  return Math.floor(locale / (ORE_ROTAZIONE_CURIOSITA * 3_600_000));
-}
-
 /** Numero «casuale» ma ripetibile ricavato da un testo (FNV-1a con rimescolamento finale). */
 function sorte(testo: string): number {
   let h = 0x811c9dc5;
@@ -189,15 +180,14 @@ function sorte(testo: string): number {
 }
 
 /**
- * Le curiosità da proporre in Priorità: una scelta casuale tra quelle aperte (non parcheggiate) che resta uguale per tutto il turno di
- * 6 ore ed è la stessa su tutti i dispositivi (dipende solo da turno e nota). Quelle già iniziate (in corso o in pausa) restano sempre.
+ * Le curiosità da proporre in Priorità: una scelta casuale tra quelle aperte (non parcheggiate) che dipende solo dal `seme` (l'app ne
+ * sceglie uno nuovo a ogni apertura) e non dall'ordine dei dati. Quelle già iniziate (in corso o in pausa) restano sempre.
  */
-export function curiositaDaSmaltire(items: Item[], now: number = Date.now(), max: number = MAX_CURIOSITA_OGGI): Item[] {
-  const turno = turnoCuriosita(now);
+export function curiositaDaSmaltire(items: Item[], seme: number, max: number = MAX_CURIOSITA_OGGI): Item[] {
   const avviata = (i: Item) => (i.stato === 'in_corso' || i.stato === 'in_pausa' ? 0 : 1);
   return curiosita(items)
     .filter((i) => i.stato !== 'parcheggiato')
-    .sort((a, b) => avviata(a) - avviata(b) || sorte(`${a.id}:${turno}`) - sorte(`${b.id}:${turno}`) || a.id.localeCompare(b.id))
+    .sort((a, b) => avviata(a) - avviata(b) || sorte(`${a.id}:${seme}`) - sorte(`${b.id}:${seme}`) || a.id.localeCompare(b.id))
     .slice(0, max);
 }
 
@@ -211,7 +201,7 @@ export const GIORNI_SCADENZA_VICINA = 7;
  * un progetto con il suo prossimo passo; le esperienze solo se scadute o in scadenza oggi), mai di più, poi le scadenze dei prossimi 7 giorni
  * e il numero di note in Inbox. Il numero che ogni nota porta è la sua posizione nella classifica unica.
  */
-export function vistaOggi(items: Item[], today: string, now: number = Date.now()): VistaOggi {
+export function vistaOggi(items: Item[], today: string, now: number = Date.now(), seme = 0): VistaOggi {
   const cand = candidatiOggi(items, today, now);
   const due = (e: Entry) => dueDate(e.item);
   const classifica = classificaPriorita(items, today, now);
@@ -222,7 +212,8 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
   // 3 attività, le migliori della classifica; quella in scadenza (entro 7 giorni o già passata) più importante c'è sempre:
   // se non è tra le prime 3 prende il posto della terza
   const attivita = cand.filter((e) => e.item.tipo !== 'esperienza' || dovuta(e)).sort(perClassifica);
-  const urgente = attivita.find((e) => { const d = due(e); return d !== undefined && diffDays(d, today) <= GIORNI_SCADENZA_VICINA; });
+  // una nota con la data fissa ancora futura («dal giorno») non si può fare oggi: non scavalca le altre anche se è vicina
+  const urgente = attivita.find((e) => { const d = due(e); return d !== undefined && diffDays(d, today) <= GIORNI_SCADENZA_VICINA && !(tipoDataDi(e.item) === 'fissa' && d > today); });
   const fare = attivita.slice(0, MAX_OGGI);
   if (urgente && !fare.includes(urgente)) fare[fare.length - 1] = urgente;
 
@@ -242,7 +233,7 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
     routine: routineDueToday(items, today),
     fare,
     avviate,
-    curiosita: curiositaDaSmaltire(items, now),
+    curiosita: curiositaDaSmaltire(items, seme),
     prossimi,
     inArrivo: candidatiOggi(items, today, now, true)
       .filter((e) => diffDays(dueDate(e.item)!, today) <= GIORNI_IN_ARRIVO)
@@ -352,6 +343,14 @@ export function posizioneCompletato(items: Item[], voce: Item): { pos: number; t
   return k < 0 ? undefined : { pos: k + 1, tot: lista.length };
 }
 
+/** Note completate (fatte o saltate) dei tipi dati, fuori dall'Inbox, dalla più recente; quelle completate «in passato» per ultime. */
+export function completate(items: Item[], tipi: Item['tipo'][]): Item[] {
+  const quando = (i: Item) => (i.completatoInPassato ? 0 : i.completatoTs ?? ((i.completatoIl && Date.parse(i.completatoIl)) || i.aggiornato));
+  return live(items)
+    .filter((i) => tipi.includes(i.tipo) && isClosed(i) && !i.inbox)
+    .sort((a, b) => quando(b) - quando(a) || a.titolo.localeCompare(b.titolo, 'it'));
+}
+
 /** Curiosità non ancora chiuse, le più recenti prima. */
 export function curiosita(items: Item[]): Item[] {
   return live(items)
@@ -375,13 +374,6 @@ export function archivio(items: Item[]): Item[] {
   return live(items)
     .filter((i) => isClosed(i) && i.tipo !== 'persona' && i.tipo !== 'routine' && !i.padreId)
     .sort((a, b) => dataChiusura(b).localeCompare(dataChiusura(a)));
-}
-
-/** Nomi già scritti in "Consigliato da" e "Con chi", per il completamento automatico. */
-export function nomiUsati(items: Item[]): string[] {
-  const set = new Set<string>();
-  for (const i of live(items)) for (const n of [i.consigliatoDa, i.conChi]) if (n?.trim()) set.add(n.trim());
-  return [...set].sort((a, b) => a.localeCompare(b, 'it'));
 }
 
 /** Luoghi già inseriti nelle esperienze, dal più usato al meno usato (a parità in ordine alfabetico), per sceglierli senza riscriverli. */

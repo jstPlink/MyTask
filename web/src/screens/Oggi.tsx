@@ -2,7 +2,7 @@
  * Priorità (la scheda `oggi`, prima «Oggi»): la schermata iniziale. In cima, fissa, la targhetta del margine di stima (toccata apre
  * lo storico del margine), poi l'elenco calcolato da `vistaOggi` (`shared/views.ts`): routine del giorno, «Attività» (le prime della
  * classifica unica, con quelle già avviate nascoste dietro un pulsante), «In arrivo» (date fisse dei prossimi giorni, senza numero)
- * e «Curiosità» (poche, a caso, cambiate ogni 6 ore). Quando una nota passa «in corso» la schermata a tutto schermo (`ui/InCorso.tsx`)
+ * e «Curiosità» (poche, a caso, cambiate a ogni apertura dell'app). Quando una nota passa «in corso» la schermata a tutto schermo (`ui/InCorso.tsx`)
  * riempie lo schermo.
  *
  * - Tocco su una riga: apre la scheda della nota; scorrendo la riga si cambia lo stato (vedi `Row` in `ui/kit.tsx`).
@@ -15,7 +15,7 @@ import { livelloPriorita } from '../../../shared/priority.ts';
 import { classificaPriorita, raggruppaPerProgetto, vistaOggi, type Entry } from '../../../shared/views.ts';
 import { fattaOggi } from '../../../shared/routine.ts';
 import { descriviRicorrenza } from '../../../shared/recurrence.ts';
-import { useItems, useOggi, useTurnoCuriosita, useSyncStatus } from '../lib/hooks.ts';
+import { useItems, useOggi, useSemeCuriosita, useSyncStatus } from '../lib/hooks.ts';
 import { segnaRoutine } from '../lib/actions.ts';
 import { Fab, Sezione, GruppoProgetto, Icona, Margine, Row, Top, unisciMeta } from '../ui/kit.tsx';
 import { ROUTINE_VISIBILI, useNav } from '../ui/nav.tsx';
@@ -30,8 +30,8 @@ export function Oggi() {
   const sync = useSyncStatus();
   const nav = useNav();
   const [mostraAvviate, setMostraAvviate] = useState(false);
-  const turno = useTurnoCuriosita(); // le curiosità proposte cambiano ogni 6 ore
-  const v = useMemo(() => vistaOggi(items, oggi), [items, oggi, turno]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seme = useSemeCuriosita(); // le curiosità proposte cambiano a ogni apertura dell'app
+  const v = useMemo(() => vistaOggi(items, oggi, Date.now(), seme), [items, oggi, seme]);
   const margine = useMemo(() => margineAtteso(items), [items]);
   const nMisurate = useMemo(() => stimeMisurate(items), [items]);
   const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]); // la posizione è quella unica, uguale in ogni schermata
@@ -74,7 +74,7 @@ export function Oggi() {
     </button>
   );
   const prime = (
-    <Sezione titolo="Attività" senzaTitolo>
+    <Sezione titolo="Attività">
       {v.fare.length === 0 && <div className="t2" style={{ padding: '14px 0' }}>Niente di urgente. Puoi pescare qualcosa da «Attività» o «Svago».</div>}
       {raggruppaPerProgetto(v.fare, items).map((g) => g.progetto
         ? <GruppoProgetto semplice key={g.progetto.id} progetto={g.progetto} fatti={g.fatti} totale={g.totale}>{g.voci.map(riga)}</GruppoProgetto>

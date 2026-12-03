@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { formatShortYear } from '../../../shared/dates.ts';
 import type { Item } from '../../../shared/types.ts';
 import { livelloPriorita, dueDate, chiavePriorita, withInheritance } from '../../../shared/priority.ts';
-import { cercaVoci, classificaPriorita, figli, listaAzioni, listaEsperienze, listaProgetti, raggruppaPerProgetto } from '../../../shared/views.ts';
+import { cercaVoci, classificaPriorita, completate, figli, listaAzioni, listaEsperienze, listaProgetti, raggruppaPerProgetto } from '../../../shared/views.ts';
 import { ordinaPerTe } from '../../../shared/esperienze.ts';
 import { chiediPosizione, posizioneRecente, posizioneSalvata, type EsitoPosizione, type Posizione } from '../lib/posizione.ts';
 import { cercaLuoghi, coordinateNote, leggiCacheLuoghi, luoghiDaCercare } from '../lib/luoghi.ts';
@@ -20,6 +20,7 @@ import { Cerca, DataRiga, Empty, Fab, GruppoProgetto, Row, Seg, Sezione, Top, un
 import { clsx } from '../lib/util.ts';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useNav } from '../ui/nav.tsx';
+import { GruppoFatte } from '../ui/GruppoFatte.tsx';
 import { mapsUrl, nomeTempo } from '../lib/util.ts';
 
 /** Cosa mostra la scheda: attività singole, progetti (con i loro passi), esperienze. */
@@ -61,6 +62,7 @@ export function Fare() {
         </div>
       </div>
       <div className="scroll">
+        <GiaFatte mostra={mostra} filtro={filtro} />
         {mostra.progetti && !mostra.attivita && <Progetti filtro={filtro} />}
         {mostra.attivita && <Azioni filtro={filtro} conProgetti={mostra.progetti} />}
         {mostra.esperienze && (conAttivita ? <RigheEsperienze titolo filtro={filtro} /> : <Esperienze filtro={filtro} />)}
@@ -68,6 +70,30 @@ export function Fare() {
       </div>
       <Fab />
     </>
+  );
+}
+
+/**
+ * In cima, il gruppo collassabile delle note già fatte (le più recenti prima) dei tipi accesi dai pulsanti: attività singole, progetti
+ * con i loro passi, esperienze. Con la ricerca restano quelle che corrispondono.
+ */
+function GiaFatte({ mostra, filtro }: { mostra: Mostra; filtro: Filtro }) {
+  const nav = useNav();
+  const items = useItems();
+  const voci = useMemo(() => completate(items, ['azione', 'progetto', 'esperienza']).filter((i) =>
+    (!filtro || filtro.has(i.id)) &&
+    (i.tipo === 'esperienza' ? mostra.esperienze : i.tipo === 'progetto' || i.padreId ? mostra.progetti : mostra.attivita)), [items, filtro, mostra]);
+  return (
+    <GruppoFatte nome="Già fatte" n={voci.length} chiave="mytask.attivita.fatte">
+      {(quante) => (
+        <div className="sz-corpo">
+          {voci.slice(0, quante).map((i) => (
+            <Row key={i.id} titolo={i.titolo} tipo={i.tipo} voce={i} centrato senzaBarra
+              selected={nav.openId === i.id} onOpen={() => nav.push({ k: 'item', id: i.id })} />
+          ))}
+        </div>
+      )}
+    </GruppoFatte>
   );
 }
 
@@ -87,7 +113,7 @@ function Azioni({ filtro, conProgetti }: { filtro: Filtro; conProgetti: boolean 
   const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]);
   const lista = useMemo(() => completa.filter((e) => (!filtro || filtro.has(e.item.id)) && (conProgetti || !e.padre)), [completa, filtro, conProgetti]);
   const gruppi = useMemo(() => raggruppaPerProgetto(lista, items), [lista, items]);
-  const riga = ({ item }: (typeof lista)[number]) => {
+  const riga = ({ item, padre }: (typeof lista)[number]) => {
     const d = dueDate(item);
     return (
       <Row
@@ -95,7 +121,7 @@ function Azioni({ filtro, conProgetti }: { filtro: Filtro; conProgetti: boolean 
         titolo={item.titolo} tipo={item.tipo}
         dettagli={item.stato === 'parcheggiato' ? 'Parcheggiato' : unisciMeta([item.stato === 'in_corso' ? 'In corso' : undefined])}
         right={d ? <DataRiga item={item} oggi={oggi} /> : null}
-        level={item.stato === 'parcheggiato' ? 1 : livelloPriorita(item, oggi)}
+        level={item.stato === 'parcheggiato' ? 1 : livelloPriorita(withInheritance(item, padre), oggi)} /* un passo ha i colori del progetto (importanza e data ereditate), come nella pagina del progetto */
         rank={classifica.get(item.id)}
         segnaposto
         light={item.stato === 'parcheggiato'}
