@@ -122,7 +122,7 @@ public class WidgetService extends RemoteViewsService {
                     numero = String.valueOf(rank);
                 }
                 v.setViewVisibility(R.id.rank_img, View.VISIBLE);
-                v.setImageViewBitmap(R.id.rank_img, RigaFlat.targhetta(c, curiosita, col, numero));
+                RigaFlat.immagine(v, R.id.rank_img, RigaFlat.targhetta(c, curiosita, col, numero));
             } else {
                 v.setViewVisibility(R.id.rank_img, View.INVISIBLE);
             }
@@ -138,7 +138,7 @@ public class WidgetService extends RemoteViewsService {
             boolean haData = !data.isEmpty();
             v.setViewVisibility(R.id.bd, haNote || haData ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.nota_img, haNote ? View.VISIBLE : View.GONE);
-            if (haNote) v.setImageViewBitmap(R.id.nota_img, RigaFlat.targhettaNote(c, ink, Color.parseColor(s ? "#1D1F23" : "#FAFAFA")));
+            if (haNote) RigaFlat.immagine(v, R.id.nota_img, RigaFlat.targhettaNote(c, ink, Color.parseColor(s ? "#1D1F23" : "#FAFAFA")));
             v.setViewVisibility(R.id.data, haData ? View.VISIBLE : View.GONE);
             v.setTextViewText(R.id.data, data);
             boolean inRitardo = o.optInt("dl", 0) == 1;
@@ -155,7 +155,7 @@ public class WidgetService extends RemoteViewsService {
                 v.setTextViewText(R.id.tc, RigaFlat.tempoCompatto(ms / 60000));
                 v.setTextColor(R.id.tc, ink);
                 float quota = previsto > 0 ? ms / (previsto * 60000f) : 0f;
-                v.setImageViewBitmap(R.id.barra_img, RigaFlat.targhettaTempo(c, ink, Color.parseColor(s ? "#1D1F23" : "#FAFAFA"), quota, previsto <= 0 || quota > 1f));
+                RigaFlat.immagine(v, R.id.barra_img, RigaFlat.targhettaTempo(c, ink, Color.parseColor(s ? "#1D1F23" : "#FAFAFA"), quota, previsto <= 0 || quota > 1f));
                 v.setViewVisibility(R.id.su, View.GONE);
             } else if (previsto > 0 && !fatto) {
                 v.setViewVisibility(R.id.tempo_box, View.GONE);

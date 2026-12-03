@@ -5,7 +5,7 @@
 <div class="sel-tinte"><button class="on" onclick="tinta('grafite',this)">Grafite</button><button onclick="tinta('menta',this)">Menta</button><button onclick="tinta('panna',this)">Panna</button><button onclick="tinta('ghiaccio',this)">Ghiaccio</button></div>
 <script>function tinta(n, b) { document.body.classList.remove('t-menta', 't-panna', 't-ghiaccio'); if (n !== 'grafite') document.body.classList.add('t-' + n); document.querySelectorAll('.sel-tinte button').forEach(x => x.classList.toggle('on', x === b)); }</script> (palette in quest'ordine: verde, petrolio, indaco); per il tema scuro aggiungi la classe «dark» al body (<body class="bs dark" data-pal="indaco">).
    Tutto sta in variabili: per cambiare i colori basta cambiare quelle della palette (--acc-l, --acc-soft-l, --acc-d, --acc-soft-d) o dei ruoli (--bg, --surface, --ink…).
-   Classi pronte: bs-page, bs-top, bs-title, bs-label, bs-muted, bs-section, bs-card, bs-group, bs-row, bs-t1, bs-t2, bs-right, bs-badge, bs-btn, bs-btns, bs-field, bs-toggle, bs-input, bs-textarea, bs-chips, bs-chip, bs-seg, bs-tabs, bs-fab, bs-circ, bs-tag, bs-int, bs-acc, bs-gia, bs-filtri, bs-stella, bs-ico, bs-proj, bs-sheet, bs-toast, bs-empty, bs-sync, bs-num.
+   Classi pronte: bs-page, bs-top, bs-title, bs-label, bs-muted, bs-section, bs-card, bs-group, bs-row, bs-t1, bs-t2, bs-right, bs-badge, bs-btn, bs-btns, bs-field, bs-toggle, bs-input, bs-textarea, bs-chips, bs-chip, bs-seg, bs-tabs, bs-fab, bs-circ, bs-tag, bs-int, bs-acc, bs-gia, bs-filtri, bs-stella, bs-pellicola, bs-ico, bs-proj, bs-sheet, bs-toast, bs-empty, bs-sync, bs-num.
    Carattere: quello del sistema (system-ui, Segoe UI, Roboto), niente file di font. Scala del testo: 11 / 12 / 13 / 14 / 15 / 16 / 18 px, più 20 / 26 / 34 per cifre e titoli grandi (non usarne altre; 12,5 solo per chip, segmenti e sottotitoli, 15,5 solo per i numeri delle targhette, 10,5 solo per i nomi della barra delle schede). */
 
 /* ---- palette d'accento (la prima è la predefinita): ogni palette ha un accento chiaro e uno scuro, con la sua tinta tenue ---- */
@@ -102,9 +102,19 @@
 /* filtri a tutta larghezza in tre colonne uguali (Attività: Attività, Progetti, Esperienze), sotto la ricerca */
 .bs-chips.bs-filtri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 10px; }
 .bs-chips.bs-filtri .bs-chip { display: flex; justify-content: center; align-items: center; min-height: 34px; padding: 0 6px; font-size: 13px; }
-/* targhette a icona: lampadina col «?» (curiosità) e cappello da chef (ricette) al posto del pallino, grandi quanto lui (tratto 1,5
-   su 24, nel verde dell'interesse); stellina delle opere già viste nel colore primario (fondo accent-soft, contorno sottile di 1 px
-   come pallini e targhette) con la posizione 12,5 px, che sborda di 5 px dal quadrato */
+/* targhette a icona: lampadina col «?» (curiosità) e, nello svago, l'icona del tipo al posto del pallino, grande quanto lui (tratto
+   1,5 su 24, nel verde dell'interesse): pellicola quadrata con le tacchette ai lati (film, serie, anime), gamepad (giochi), due pagine
+   sovrapposte un po' disallineate (libri), cappello da chef (ricette). Opere già viste nel colore primario (fondo accent-soft, contorno
+   sottile di 1 px come pallini e targhette): film, serie e anime con la pellicola (sborda di 4 px, finestra centrale col fondo della
+   scheda e la posizione 12 px dentro), gli altri tipi con la stellina e la posizione 12,5 px, che sborda di 5 px dal quadrato.
+   Disegni (viewBox 24): pellicola = rect 2.5,2.5 19×19 r2.5 + rect 7,5.5 10×13 r1 + tacche h .8 a x 4.3 e 18.9, y 5.5/9.8/14.2/18.5;
+   gamepad = path «M7.2 7h9.6a4.4 4.4 0 0 1 4.3 3.5l1 5a2.5 2.5 0 0 1-4.4 2.1L16 16H8l-1.7 1.6a2.5 2.5 0 0 1-4.4-2.1l1-5A4.4 4.4 0 0 1 7.2 7z»
+   con croce e due tasti; libro = pagina dietro ruotata di circa 12° e spostata in alto a destra, pagina davanti rect 3.5,5.5 12×16 r1.4 con tre righe.
+   Blocco della priorità nella scheda: «3° su 28» su una riga, 16 px; le barre delle parti hanno il contorno nel colore del livello (--c),
+   1 px come il bordo del blocco. */
+.bs-pellicola svg { inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); stroke-linecap: round; }
+.bs-pellicola svg rect + rect { fill: var(--surface); }
+.bs-pellicola b { margin-top: 0; font-size: 12px; }
 .bs-int.bs-ico { border: 0; border-radius: 0; background: none; }
 .bs-int.bs-ico svg { width: 100%; height: 100%; }
 .bs-stella { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }

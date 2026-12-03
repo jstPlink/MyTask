@@ -388,7 +388,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .prio-n.stella { width: 50px; height: 50px; padding: 0; }
 .prio-n.stella b { font-size: 17px; margin-top: 4px; }
 .prio-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.prio-t b { font-size: 16px; }
+.prio-t b { font-size: 16px; } /* «3° su 12»: una sola riga, tutta della stessa misura */
 .prio-t span { font-size: 12px; color: var(--mid); }
 .prio-lvl { background: var(--cs); color: var(--c); font-weight: 700; border-radius: 12px; padding: 3px 12px; font-size: 13px; white-space: nowrap; }
 .prio-parti { display: grid; gap: 8px; margin: 14px 0 12px; }
@@ -835,6 +835,10 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .row .rank-stella { position: relative; width: var(--tag, 30px); height: var(--tag, 30px); border: 0; border-radius: 0; background: none; animation: none; }
 .row .rank-stella svg { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; } /* contorno sottile come pallini e targhette */
 .row .rank-stella b { position: relative; margin-top: 3px; font-size: 12.5px; font-weight: 850; color: var(--accent); }
+/* film, serie e anime già visti: la diapositiva di pellicola al posto della stellina, con la posizione nella finestra centrale */
+.row .rank-pellicola svg { inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); stroke-linecap: round; }
+.row .rank-pellicola svg rect + rect { fill: var(--surface); }
+.row .rank-pellicola b { margin-top: 0; font-size: 12px; }
 .row .rank-vuoto { width: 32px; border: 1px dashed var(--line); border-radius: 15px; background: transparent; animation: none; }
 
 /* icona «ha delle note»: pallino grigio sopra la data, a destra (la nota non si legge nella riga) */
@@ -1017,6 +1021,8 @@ html[data-righe=piatte] .prio-lvl { background: color-mix(in srgb, var(--c) 22%,
 html[data-righe=piatte] .prio.p1 .prio-lvl { background: var(--surface2); }
 /* barre della pagina (parti della priorità, tempo in corso): come la barra del tempo nelle righe, contorno e riempimento nel colore del testo */
 html[data-righe=piatte] .prio-bar, html[data-righe=piatte] .lv-barra { height: 8px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; }
+/* parti della priorità: contorno nel colore del livello, spesso quanto il bordo del blocco (1 px) */
+html[data-righe=piatte] .prio-bar { border: 1px solid var(--c); }
 html[data-righe=piatte] .lv-barra i { background: var(--ink); opacity: 1; border-radius: 0; }
 html[data-righe=piatte] .prio-bar i { background: var(--c); opacity: 1; border-radius: 0; }
 /* stato della nota: schede piatte come le altre, solo la scelta ha il fondo tenue con il contorno; nessuna icona di stato */

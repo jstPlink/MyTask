@@ -1,6 +1,6 @@
 /**
  * Schermate secondarie, raggiunte da «Impostazioni» (telefono: pulsante tondo con i tre puntini in cima alle schede; sito largo: barra laterale).
- * Impostazioni, Inbox, Archiviate, Completato, Aspetto, Stasera (da Svago) e Account.
+ * Impostazioni, Inbox, Archiviate, Completato, Aspetto e Account.
  * Sono tutte colonne semplici con «Indietro» in cima, uguali su telefono e sito largo.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -8,7 +8,6 @@ import { NOMI_TIPO, type Item, type Tipo } from '../../../shared/types.ts';
 import { formatShortYear, monthKey, monthLabel, today } from '../../../shared/dates.ts';
 import { daParte, archivio, dataChiusura, inbox } from '../../../shared/views.ts';
 import { riapri } from '../../../shared/recurrence.ts';
-import { COMPAGNIE, ENERGIE, MOOD, PIATTAFORME_BASE, TIPOLOGIE, suggerisciStasera, type Compagnia } from '../../../shared/stasera.ts';
 import { useAspetto, useAuth, useItems, usePromemoriaTimer, useSyncStatus } from '../lib/hooks.ts';
 import { saveItem, setAuth } from '../lib/store.ts';
 import { chiaveTitolo } from '../../../shared/testo.ts';
@@ -304,73 +303,6 @@ export function NotificaTimer() {
           </button>
         ))}
         <div className="t2" style={{ marginTop: 12 }}>La notifica mostra la nota e il tempo trascorso. L'impostazione vale solo per questo dispositivo. {nativo ? 'Il telefono ne prepara in anticipo fino a tre ore: se il timer corre più a lungo, le altre si preparano quando riapri l’app. Serve il permesso delle notifiche.' : 'Sul sito e sull’app per computer le notifiche arrivano finché la pagina o la finestra è aperta.'}</div>
-      </div>
-    </>
-  );
-}
-
-// ------------------------------------------------------------------ Cosa guardo stasera
-
-/**
- * «Cosa guardo stasera»: propone un film, una serie o un anime in base a compagnia, piattaforma, mood, energia e
- * tipologia. I filtri spostano il punteggio senza escludere (`suggerisciStasera`); «Un altro» passa alla proposta
- * successiva, «Lo guardo» mette la voce «in corso». Sotto la proposta principale ci sono altre due alternative.
- */
-export function Stasera() {
-  const nav = useNav();
-  const items = useItems();
-  const [compagnia, setCompagnia] = useState<Compagnia>('solo');
-  const [piattaforma, setPiattaforma] = useState('Qualsiasi');
-  const [mood, setMood] = useState('Qualsiasi');
-  const [energia, setEnergia] = useState('Qualsiasi');
-  const [tipologia, setTipologia] = useState('Qualsiasi');
-  const [salta, setSalta] = useState(0);
-  // Piattaforme già usate nelle voci, più quelle di base non ancora presenti.
-  const piatt = useMemo(() => {
-    const usate = [...new Set(items.filter((i) => i.piattaforma && !i.eliminato).map((i) => i.piattaforma!))];
-    const base = PIATTAFORME_BASE.filter((b) => !usate.some((u) => u.toLowerCase() === b.toLowerCase()));
-    return [...usate, ...base];
-  }, [items]);
-  const filtri = useMemo(() => ({
-    compagnia,
-    piattaforma: piattaforma === 'Qualsiasi' ? undefined : piattaforma,
-    mood: mood === 'Qualsiasi' ? undefined : mood,
-    energia: energia === 'Qualsiasi' ? undefined : ENERGIE.find((e) => e.nome === energia)?.id,
-    tipologia: tipologia === 'Qualsiasi' ? undefined : tipologia,
-  }), [compagnia, piattaforma, mood, energia, tipologia]);
-  const s = useMemo(() => suggerisciStasera(items, filtri, 6), [items, filtri]);
-  const principale = s[salta % Math.max(1, s.length)];
-  const altri = s.filter((x) => x !== principale).slice(0, 2);
-  useEffect(() => setSalta(0), [filtri]);
-  return (
-    <>
-      <Back label="Svago" />
-      <Top title="Stasera" />
-      <div className="scroll">
-        <Sec a="Con chi?" />
-        <Chips scroll voci={COMPAGNIE.map((c) => c.nome)} attivo={COMPAGNIE.find((c) => c.id === compagnia)!.nome} onChange={(n) => setCompagnia(COMPAGNIE.find((c) => c.nome === n)!.id)} />
-        <Sec a="Piattaforma" />
-        <Chips scroll voci={['Qualsiasi', ...piatt]} attivo={piattaforma} onChange={setPiattaforma} />
-        <Sec a="Mood" />
-        <Chips scroll voci={['Qualsiasi', ...MOOD]} attivo={mood} onChange={setMood} />
-        <Sec a="Energia che hai stasera" />
-        <Chips scroll voci={['Qualsiasi', ...ENERGIE.map((e) => e.nome)]} attivo={energia} onChange={setEnergia} />
-        <Sec a="Tipologia" />
-        <Chips scroll voci={['Qualsiasi', ...TIPOLOGIE]} attivo={tipologia} onChange={setTipologia} />
-        {!principale ? <Empty>Niente di adatto. Prova con altri filtri o un'altra piattaforma.</Empty> : (
-          <>
-            <div className="card strong" style={{ marginTop: 16 }}>
-              <div className="t1" style={{ fontSize: 18 }}>{principale.item.titolo}</div>
-              <div className="t2">{[NOMI_TIPO[principale.item.tipo], principale.item.durataMin && `${principale.item.durataMin} min`, principale.item.piattaforma].filter(Boolean).join(' · ')}</div>
-              <div className="t2" style={{ marginTop: 6 }}>Perché: {principale.motivo}</div>
-              <div className="btns">
-                <button className="btn solid" onClick={() => { saveItem({ ...principale.item, stato: 'in_corso' }); mostraToast(`Buona visione: «${principale.item.titolo}»`); nav.pop(); }}>Lo guardo</button>
-                <button className="btn" onClick={() => setSalta((n) => n + 1)}>Un altro</button>
-              </div>
-            </div>
-            {altri.map((a) => <button key={a.item.id} className="card" style={{ width: '100%', textAlign: 'left' }} onClick={() => nav.push({ k: 'item', id: a.item.id })}><div className="t1">{a.item.titolo}</div><div className="t2">{a.motivo}</div></button>)}
-          </>
-        )}
       </div>
     </>
   );

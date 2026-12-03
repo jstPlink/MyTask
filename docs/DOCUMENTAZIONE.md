@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.137.0
+- **Versione documento:** 0.138.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -75,7 +75,7 @@ anche offline, e gira in Docker sul NAS dell'utente.
 |---|---|
 | **Priorità** (codice `oggi`) | Targhetta del margine di stima, poi le attività più prioritarie, «In arrivo» e poche curiosità a caso (7.7) |
 | **Attività** (codice `fare`) | Un elenco con tre pulsanti di filtro (Attività, Progetti, Esperienze): attività per priorità con i passi dei progetti, sotto le esperienze |
-| **Svago** (codice `scoprire`) | Film, Serie, Anime, Giochi, Libri, Ricette, con «Cosa guardo stasera» e le opere già viste |
+| **Svago** (codice `scoprire`) | Film, Serie, Anime, Giochi, Libri, Ricette, con le opere già viste |
 | **Curiosità** | Cose da approfondire |
 | **Routine** | Abitudini (7.6). **Nascoste** in tutta l'app dalla 0.135.0: `ROUTINE_VISIBILI = false` in `web/src/ui/nav.tsx` toglie scheda, voce della barra laterale, tipo, sezione in Priorità e promemoria; i dati restano |
 | **Inbox** | Note catturate al volo, ancora da smistare |
@@ -151,8 +151,11 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 
 - **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
   di stato. Da sinistra: **targhetta di posizione** (freccetta col numero in classifica, colore del livello: grigio, ambra, rosso;
-  per le curiosità la lampadina col «?» e per le ricette il cappello da chef, al posto del pallino e grandi quanto lui, senza numero; per lo svago e le esperienze l'interesse
-  1-5; per le opere già viste la stellina nel colore primario, a contorno sottile, con la posizione tra le preferite, titolo non barrato), il **titolo** su una riga e sotto la
+  per le curiosità la lampadina col «?»; nello svago l'icona del tipo al posto del pallino e grande quanto lui, senza numero: pellicola
+  (diapositiva quadrata con le tacchette ai lati) per film, serie e anime, gamepad per i giochi, libro (due pagine sovrapposte un po'
+  disallineate) per i libri, cappello da chef per le ricette; per le esperienze l'interesse 1-5; per le opere già viste, nel colore
+  primario a contorno sottile, la pellicola con dentro la posizione tra le preferite (film, serie, anime) o la stellina con la
+  posizione (gli altri tipi), titolo non barrato), il **titolo** su una riga e sotto la
   targhetta delle note (se c'è del testo), la **data** (bandierina per la scadenza «entro 6 nov», lucchetto per la data fissa «5
   nov», rossa da oggi in poi; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
   fissa di 72 px: se la nota è cominciata la **targhetta del tempo** (riquadro diviso in due: sopra il tempo lavorato, sotto una
@@ -161,7 +164,8 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
   «47 h 30», «2 g 4».
 - **Scorrimento della riga** (`ui/scorri.ts`, attività e curiosità da fare o in pausa, in tutte le liste): in **tutte e due le
   direzioni** mette la nota «In corso»; una nota già in corso non si scorre. Per sicurezza non completa mai: «Fatta» si dà dalla
-  scheda o dalla schermata a tutto schermo. Scatta oltre circa 96 px; nelle liste riordinabili solo col dito.
+  scheda o dalla schermata a tutto schermo. Scatta oltre circa 96 px; nelle liste riordinabili solo col dito. Sul sito largo, se è
+  aperta la finestra di una nota, si chiude.
 - **Riga semplice** (`Row` senza `voce`: anteprime, classifica del bilanciatore, elenchi in Impostazioni): titolo, riga grigia
   (`meta`), parte destra libera e casella comandata da `done`/`onCheck`.
 - **Sezione** (`Sezione`): nelle liste principali senza titolo (`senzaTitolo`), con solo il dettaglio a destra.
@@ -232,14 +236,14 @@ Niente sotto-schede né tempo totale.
 ### 5.3 Svago (`screens/Scoprire.tsx`)
 
 In alto la ricerca (solo telefono), poi sei sotto-schede della stessa larghezza (Film, Serie, Anime, Giochi, Libri, Ricette). Niente
-filtro per piattaforma. Opere ordinate per interesse; le **ricette** non hanno numero (cappello da chef) e compaiono in **ordine
-casuale**, nuovo a ogni ingresso nella scheda o nella sezione. Per film, serie e anime c'è **«Cosa guardo stasera»** (7.9).
+filtro per piattaforma. Le voci da fare compaiono in **ordine casuale**, nuovo a ogni ingresso nella scheda o nella sezione;
+ogni riga ha l'icona del suo tipo (4.3).
 
-**Già visti** («Già letti», «Già giocati», «Già fatte»…): sotto quel pulsante (in cima per giochi, libri e ricette) un gruppo
+**Già visti** («Già letti», «Già giocati», «Già fatte»…): in cima un gruppo
 collassabile con le voci completate del tipo; aperto o chiuso resta com'era (`mytask.intrattenimento.fatti`). Chiuso è una
 targhetta con il numero e «Mostra ›»; aperto è un riquadro tinto nel colore primario con «Nascondi» e le righe. Sotto, la lista
 delle voci da fare ha il suo titolo («Da vedere», «Da giocare», «Da leggere», «Da cucinare»). Ogni riga ha la
-**stellina** con la posizione, che è solo quella scelta dall'utente: tenendo premuta una riga (o trascinandola col mouse) la si
+**pellicola** (film, serie, anime) o la **stellina** (gli altri tipi) con la posizione, che è solo quella scelta dall'utente: tenendo premuta una riga (o trascinandola col mouse) la si
 sposta (`ordinaCompletati`, campo `ordine`, 0 = la preferita). Le opere mai spostate vengono dopo, le più recenti prima (quelle «In passato» per ultime)
 (`completatiCollezione`). Durante una ricerca le righe non si spostano.
 
@@ -289,11 +293,12 @@ apre la sua scheda. Mentre si scrive compaiono le note con le stesse parole, anc
 
 Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo. Dall'alto:
 
-1. **Blocco della priorità** (collassabile, chiuso di base, `mytask.prio.aperta`): posizione in classifica («3ª da fare su 28»)
-   col livello; aperto, le quattro barre (scadenza, importanza, tempo, età) e il punteggio su 100.
+1. **Blocco della priorità** (collassabile, chiuso di base, `mytask.prio.aperta`): posizione in classifica («3° su 28», una sola
+   riga della stessa misura) col livello; aperto, le quattro barre (scadenza, importanza, tempo, età), con il contorno nel colore
+   del livello spesso quanto il bordo del blocco, e il punteggio su 100.
    **Opera già vista** (svago o ricetta completata): al posto della priorità una barra nel colore primario con la stellina e la
    posizione tra le preferite del tipo («2ª preferita su 14 film già visti», `posizioneCompletato`); sotto solo titolo, note e
-   cronologia (i campi dello svago non compaiono).
+   cronologia.
 2. **Titolo** (va a capo da solo, al centro in altezza) con a destra un **tasto quadrato del tipo** (icona e nome; apre il menu dei
    tipi). Per lo svago la sezione (Film, Serie…) è una pillola sotto il tasto. Tipi: Attività, Progetto, Esperienza, Svago,
    Ricetta, Curiosità (Routine se visibili). Una nota non assegnata dell'Inbox, aperta, diventa di base un'attività.
@@ -309,9 +314,7 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
      col dito; trascinamento col mouse); «Aggiungi un passo» crea una nota in fondo (7.5).
    - **Esperienza:** Data, Interesse, **Luogo** (`zona`, con i luoghi già usati come chip) e «Apri in Google Maps».
    - **Curiosità:** nessun campo proprio.
-   - **Film, serie, anime:** Interesse, Piattaforma, Genere/Tipologia, Mood, Energia; serie e anime anche Consigliato da, Con chi e
-     Durata. **Gioco:** Interesse e Durata in ore. **Libro:** Interesse e Pagine (cercate su Open Library). **Ricetta:** Interesse
-     e Genere a scelta multipla.
+   - **Svago e ricette** (film, serie, anime, giochi, libri, ricette): nessun campo proprio, solo titolo, note e cronologia.
    - **Game design** (solo note vecchie: il tipo non si crea più): Interesse, Tempo stimato, Difficoltà e la priorità calcolata
      (`shared/gamedesign.ts`).
    - **Routine:** Attiva, Momento della giornata, Frequenza, Obiettivo minimo, ora del promemoria.
@@ -325,7 +328,8 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
 6. **Elimina** (cancellazione logica).
 7. **Barra in fondo:** «Fatta» pieno nel colore primario a sinistra; a destra «▶ Inizia» (nota mai partita) o «↻ Riprendi» (già
    iniziata), a contorno. Tenendo premuto «Fatta» si apre il menu di tutti gli stati (`StatoMenu`). Una nota fatta o archiviata ha
-   solo «Riapri» o «Ripristina». I progetti non hanno stato proprio (dipende dai passi).
+   solo «Riapri» o «Ripristina». I progetti non hanno stato proprio (dipende dai passi). Sul sito largo «Inizia» e «Riprendi»
+   chiudono la finestra della nota (resta il timer); lo stato nuovo non viene riscritto dal salvataggio all'uscita.
 
 **Tempo stimato** (`ui/CampoTempo.tsx`): non si scrive a mano; un foglio con tre rotelle (giorni 0-30, ore 0-23, minuti a passi di
 5). Oltre 24 ore compare l'avviso «Più di un giorno di lavoro» con il collegamento «Passa a progetto».
@@ -383,7 +387,7 @@ Un **punteggio da 0 a 100** (`score`) decide **ordine e colore**. È la somma pe
 - **Classifica unica** (`classificaPriorita`, `posizionePriorita` in `shared/views.ts`): sempre sull'insieme completo, con ogni
   attività aperta e i passi uno per uno; dentro un progetto i passi restano nell'ordine scelto. Il numero di una nota è lo stesso
   ovunque (Priorità, Attività, passi, scheda, widget). Esperienze, curiosità, Inbox e progetti senza passi non hanno posizione.
-- L'intrattenimento non ha punteggio: si ordina per interesse.
+- Lo svago non ha punteggio: le voci da fare sono in ordine casuale, le già viste nell'ordine scelto dall'utente.
 
 Esempi con i valori di base (nota creata oggi): scade oggi e importanza 3 → 80; importanza 5 senza data → 80; importanza 4 → 40;
 importanza 3 → 21; importanza 3 e scadenza tra 5 giorni → 43.
@@ -444,10 +448,9 @@ luogo interesse e data pesano metà ciascuno. **Posizione:** chiesta al telefono
 **Luoghi:** coordinate dal link Google Maps o cercate per nome su OpenStreetMap (Nominatim, una richiesta al secondo), ricordate in
 `mytask.luoghi` (i «non trovato» si riprovano dopo 7 giorni).
 
-### 7.9 Cosa guardo stasera (`shared/stasera.ts`)
+### 7.9 Tipologie dello svago (`shared/stasera.ts`)
 
-Per film, serie e anime, punteggi euristici. Filtri: Con chi, Piattaforma, Mood, Energia, Tipologia; spostano il punteggio senza
-escludere. Una proposta principale con «Lo guardo» (la mette «in corso») e «Un altro», più due alternative.
+Elenchi di tipologie, mood ed energie che l'arricchimento (7.10) assegna a film, serie e anime; non compaiono nell'app.
 
 ### 7.10 Arricchimento da internet (`shared/arricchimento.ts`, `web/src/lib/arricchimento.ts`)
 
@@ -571,6 +574,10 @@ Windows». Il sito dentro la finestra segue il server.
 
 - Due widget, **«MyTask · chiaro»** e **«MyTask · scuro»** (4×3, ridimensionabili), che estendono `WidgetBase` e scelgono solo il
   layout (`widget_chiaro.xml`, `widget_scuro.xml`).
+- **Immagini del widget** (targhette, note, tempo, «+»): si passano come `Icon` (`RigaFlat.immagine`), mai con
+  `setImageViewBitmap`. Da Android 15 il sistema copia le righe della lista dentro il widget e le bitmap finiscono in un archivio
+  numerato comune che, dopo un ridisegno (per esempio all'apertura dell'app), non corrisponde più: le immagini comparivano nei posti
+  sbagliati. Dopo un aggiornamento dell'app (`MY_PACKAGE_REPLACED`) i widget si ricostruiscono comunque da capo.
 - **Lista scorrevole** (`WidgetService`, dati da `righeWidget` in `shared/widget.ts`): sezione **Attività** (lo stesso elenco di
   Priorità) e **Curiosità** (quelle del turno). Ogni riga è quella dello stile Flat dell'app (`riga_flat.xml`, disegni a runtime in
   `RigaFlat.java`): targhetta di posizione (per le curiosità la lampadina col «?»), titolo, targhetta delle note e data sotto, a destra la stima o la targhetta del tempo

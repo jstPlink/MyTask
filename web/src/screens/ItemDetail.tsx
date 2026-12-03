@@ -5,7 +5,7 @@
  *
  * Il salvataggio è automatico (mezzo secondo dopo l'ultima modifica e all'uscita). Dall'alto in basso:
  * blocco della priorità (barre nel colore del livello) o, per un'opera già vista, la barra della stellina; poi i gruppi di campi
- * del tipo scelto (vedi sotto; non per le opere già viste), note e allegati, cronologia (con i dati del completamento), Elimina.
+ * del tipo scelto (nessuno per lo svago, che ha solo titolo, note e cronologia), note e allegati, cronologia (con i dati del completamento), Elimina.
  * Titolo, tipo e stato stanno nella barra in alto (titolo da scrivere, tipo e stato come pillole con menu); una nota dell'Inbox aperta diventa di base un'attività.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -13,15 +13,13 @@ import { NOMI_FASCIA, NOMI_TIPO, TIPI_INTRATTENIMENTO, type Fascia, type Item, t
 import { formatLong, formatShortYear, relativeDays, today } from '../../../shared/dates.ts';
 import { inizioPromemoria, tipoDataDi } from '../../../shared/dataNota.ts';
 import { livelloPriorita, dueDate, componentiPunteggio, score } from '../../../shared/priority.ts';
-import { avanzamento, cambiaCompletamento, classificaPriorita, figli, luoghiUsati, nomiUsati, posizioneCompletato, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
+import { avanzamento, cambiaCompletamento, classificaPriorita, figli, luoghiUsati, posizioneCompletato, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
 import { useAdesso, useItems, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
 import { cambiaStato, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
 import { getItem, removeItem, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { apriStatoMenu } from '../lib/statoMenu.ts';
-import { cercaPagine } from '../lib/libri.ts';
-import { ENERGIE, MOOD, PIATTAFORME_BASE, TIPOLOGIE } from '../../../shared/stasera.ts';
 import { useRiordino } from '../ui/riordina.tsx';
 import { Back, DatiProgetto, ETICHETTA, STELLA, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
 import { BadgeTipo } from '../ui/Icone.tsx';
@@ -47,17 +45,14 @@ const gruppoDi = (t: Tipo): GruppoTipo => (IS_INTRATT(t) ? 'intrattenimento' : t
 // Famiglie di tipi: decidono quali gruppi di campi compaiono nell'editor.
 const IS_AZIONE = (t: Tipo) => t === 'azione' || t === 'progetto'; // importanza, tempo stimato, priorità calcolata
 const IS_DATATO = (t: Tipo) => t === 'azione' || t === 'progetto' || t === 'esperienza'; // data, scadenza fissa, promemoria
-const IS_VIDEO = (t: Tipo) => t === 'film' || t === 'serie' || t === 'anime'; // piattaforma, tipologia, mood, energia
-const IS_COLLEZIONE = (t: Tipo) => IS_VIDEO(t) || t === 'gioco' || t === 'libro' || t === 'ricetta'; // gruppo «Intrattenimento» o «Ricetta»
-const HA_INTERESSE = (t: Tipo) => IS_COLLEZIONE(t) || t === 'esperienza' || t === 'gamedesign'; // slider dell'interesse
+const IS_COLLEZIONE = (t: Tipo) => IS_INTRATT(t) || t === 'ricetta'; // svago: solo titolo, note e cronologia
+const HA_INTERESSE = (t: Tipo) => t === 'esperienza' || t === 'gamedesign'; // slider dell'interesse
 
 /** Quanti giorni prima della scadenza parte la notifica quotidiana. */
 const GIORNI_PRIMA = [1, 2, 3, 5, 7, 14, 30];
 
 /** Come si chiamano, nella barra della stellina, le opere completate di ciascun tipo. */
 const NOMI_COMPLETATI: Partial<Record<Tipo, string>> = { film: 'film già visti', serie: 'serie già viste', anime: 'anime già visti', gioco: 'giochi già giocati', libro: 'libri già letti', ricetta: 'ricette già fatte' };
-
-const TIPI_PIATTO = ['Antipasto', 'Primo', 'Secondo', 'Contorno', 'Dolce', 'Piatto unico', 'Zuppa', 'Pane e lievitati', 'Bevanda'];
 
 /** Editor di una voce. `id` apre una voce esistente; `nuovo` precompila una voce da creare (tipo, titolo…). */
 export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }) {
@@ -99,6 +94,9 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   useEffect(() => {
     if (!salvataOra) return;
     const { stato, completatoIl, completatoTs, completatoInPassato, inCorsoTs, voto, commento, durataRealeMin } = salvataOra;
+    // anche la copia usata dal salvataggio all'uscita si aggiorna subito: se la scheda si chiude prima di ridisegnarsi (per
+    // esempio «Inizia» sul sito largo) non deve riscrivere lo stato vecchio
+    ref.current = { ...ref.current, stato, completatoIl, completatoTs, completatoInPassato, inCorsoTs, voto, commento, durataRealeMin };
     setD((x) => (x.stato === stato && x.completatoIl === completatoIl && x.completatoTs === completatoTs && x.completatoInPassato === completatoInPassato && x.inCorsoTs === inCorsoTs && x.voto === voto && x.commento === commento && x.durataRealeMin === durataRealeMin
       ? x
       : { ...x, stato, completatoIl, completatoTs, completatoInPassato, inCorsoTs, voto, commento, durataRealeMin }));
@@ -108,8 +106,6 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   }, [salvataOra?.stato, salvataOra?.completatoIl, salvataOra?.completatoTs, salvataOra?.completatoInPassato, salvataOra?.inCorsoTs, salvataOra?.voto, salvataOra?.commento, salvataOra?.durataRealeMin]); // eslint-disable-line react-hooks/exhaustive-deps
   const t = d.tipo;
   const oggi = today();
-  const persone = useMemo(() => nomiUsati(tutte), [tutte]);
-  const piattaforme = useMemo(() => [...new Set(tutte.map((i) => i.piattaforma).filter((x): x is string => !!x))], [tutte]);
   const progetti = useMemo(() => tutte.filter((i) => !i.eliminato && i.tipo === 'progetto' && i.id !== d.id && (i.id === d.padreId || (i.stato !== 'fatto' && i.stato !== 'saltato' && i.stato !== 'parcheggiato'))), [tutte, d.id, d.padreId]);
   // Stima del tempo: da attività simili già fatte, con il margine d'errore atteso (solo per le attività).
   const suggerita = useMemo(() => (t === 'azione' && d.titolo.trim().length >= 3 ? stimaPer(d.titolo, tutte.filter((i) => i.id !== d.id)) : undefined), [tutte, t, d.titolo, d.id]);
@@ -153,35 +149,12 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   };
   const ordPassi = useRiordino(passi.map((c) => c.id), (idsNuovi) => ordinaPassi(d.id, idsNuovi));
   const avanz = t === 'progetto' ? avanzamento(d, tutte) : undefined;
-  // La durata di un gioco si scrive in ore (anche con la virgola) ma si salva in minuti: serve il testo grezzo.
-  const [oreTesto, setOreTesto] = useState(() => (d.durataMin ? String(+(d.durataMin / 60).toFixed(1)).replace('.', ',') : ''));
-  const [ricercaPagine, setRicercaPagine] = useState<'' | 'cerco' | 'trovate' | 'nonTrovate'>('');
-  const ultimoTitoloCercato = useRef('');
-
-  // Libro: le pagine si cercano da sole su Open Library (in rete va solo il titolo) quando il titolo è
-  // scritto e le pagine mancano; il risultato non sovrascrive ciò che si è scritto nel frattempo.
-  useEffect(() => {
-    if (d.tipo !== 'libro' || d.pagine !== undefined) return;
-    const titolo = d.titolo.trim();
-    if (titolo.length < 3 || titolo === ultimoTitoloCercato.current) return;
-    const ctrl = new AbortController();
-    const t = setTimeout(async () => {
-      ultimoTitoloCercato.current = titolo;
-      setRicercaPagine('cerco');
-      const pagine = await cercaPagine(titolo, ctrl.signal);
-      if (ctrl.signal.aborted) return;
-      if (pagine) { setD((x) => (x.pagine === undefined && x.titolo.trim() === titolo ? { ...x, pagine } : x)); setRicercaPagine('trovate'); }
-      else setRicercaPagine('nonTrovate');
-    }, 900);
-    return () => { clearTimeout(t); ctrl.abort(); };
-  }, [d.titolo, d.tipo, d.pagine]);
 
   // Luoghi già inseriti nelle esperienze: si scelgono con un tocco (si restringono mentre si scrive, escluso quello già scelto).
   const luoghiProposti = useMemo(() => {
     const scritto = (d.zona ?? '').trim().toLowerCase();
     return luoghiUsati(tutte).filter((z) => z.toLowerCase() !== scritto && z.toLowerCase().includes(scritto)).slice(0, 12);
   }, [tutte, d.zona]);
-  const generi = (d.genere ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   // Priorità: solo attività e progetti hanno un punteggio; un'attività di un progetto eredita importanza e scadenza dal progetto.
   const puntegg = IS_AZIONE(t) ? punteggioEffettivo(withTemp(d), tutte, oggi) : undefined;
   const due = dueDate(d);
@@ -253,12 +226,11 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
         )}
         {/* Blocco della priorità: posizione in classifica, livello e, se aperto, il peso di ciascun parametro */}
         {puntegg !== undefined && d.stato !== 'fatto' && (
-          <div className={clsx('prio', `p${livello}`, prioAperta && 'aperta')} aria-label={`Priorità ${['', 'bassa', 'media', 'alta'][livello]}, ${posizione.pos}ª da fare su ${posizione.tot}`}>
+          <div className={clsx('prio', `p${livello}`, prioAperta && 'aperta')} aria-label={`Priorità ${['', 'bassa', 'media', 'alta'][livello]}, ${posizione.pos}° su ${posizione.tot}`}>
             <button type="button" className="prio-testa" aria-expanded={prioAperta} aria-controls="prio-dettagli" onClick={alternaPrio}>
               <span className="prio-n"><svg viewBox="0 0 40 32" preserveAspectRatio="none" aria-hidden="true"><path d={ETICHETTA} /></svg><b>{posizione.pos}</b></span>
               <div className="prio-t">
-                <b>{posizione.pos}ª da fare</b>
-                <span>su {posizione.tot}</span>
+                <b>{posizione.pos}° su {posizione.tot}</b>
               </div>
               <span className="prio-lvl">Priorità {['', 'bassa', 'media', 'alta'][livello]}</span>
               <span className="prio-chev" aria-hidden="true">▾</span>
@@ -412,71 +384,6 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
           </Gruppo>
         )}
 
-        {/* Intrattenimento e ricette: interesse e, secondo il tipo, piattaforma, consigliato da, con chi, durata,
-            pagine, genere o tipologia, mood ed energia (genere, mood ed energia li compila anche l'arricchimento) */}
-        {IS_COLLEZIONE(t) && !giaVista && (
-          <Gruppo titolo={IS_INTRATT(t) ? 'Svago' : NOMI_TIPO[t]}>
-            <Field label="Interesse"><SliderImportanza verde label="Interesse" valore={d.interesse} onChange={(v) => up({ interesse: v })} /></Field>
-            {IS_VIDEO(t) && <Field label="Piattaforma"><input list="piattaforme" value={d.piattaforma ?? ''} placeholder="es. Netflix" onChange={(e) => up({ piattaforma: e.target.value || undefined })} /></Field>}
-            {IS_VIDEO(t) && piattaforme.length > 0 && (
-              <div className="chips luoghi-scelta" role="group" aria-label="Piattaforme già inserite">
-                {piattaforme.map((p) => <button key={p} type="button" className={clsx('chip', d.piattaforma === p && 'on')} aria-pressed={d.piattaforma === p} onClick={() => up({ piattaforma: d.piattaforma === p ? undefined : p })}>{p}</button>)}
-              </div>
-            )}
-            <datalist id="piattaforme">{[...new Set([...piattaforme, ...PIATTAFORME_BASE])].map((p) => <option key={p} value={p} />)}</datalist>
-            {t !== 'ricetta' && t !== 'film' && (
-              <>
-                <Field label="Consigliato da"><input list="persone" value={d.consigliatoDa ?? ''} onChange={(e) => up({ consigliatoDa: e.target.value || undefined })} /></Field>
-                <datalist id="persone">{persone.map((p) => <option key={p} value={p} />)}</datalist>
-                <Field label="Con chi"><input list="persone" value={d.conChi ?? ''} onChange={(e) => up({ conChi: e.target.value || undefined })} /></Field>
-              </>
-            )}
-            {(t === 'serie' || t === 'anime') && <Field label="Durata (minuti)"><input inputMode="numeric" value={d.durataMin ?? ''} onChange={(e) => up({ durataMin: Number(e.target.value.replace(/\D/g, '')) || undefined })} /></Field>}
-            {t === 'gioco' && (
-              <Field label="Durata (ore)">
-                <input inputMode="decimal" value={oreTesto} placeholder="es. 12" onChange={(e) => {
-                  const testo = e.target.value.replace(/[^\d.,]/g, '');
-                  setOreTesto(testo);
-                  const ore = parseFloat(testo.replace(',', '.'));
-                  up({ durataMin: Number.isFinite(ore) && ore > 0 ? Math.round(ore * 60) : undefined });
-                }} />
-              </Field>
-            )}
-            {t === 'libro' && (
-              <>
-                <Field label="Pagine"><input inputMode="numeric" value={d.pagine ?? ''} placeholder="cerco online…" onChange={(e) => up({ pagine: Number(e.target.value.replace(/\D/g, '')) || undefined })} /></Field>
-                {ricercaPagine === 'cerco' && d.pagine === undefined && <div className="t2" style={{ padding: '6px 0' }}>Cerco le pagine online…</div>}
-                {ricercaPagine === 'trovate' && d.pagine !== undefined && <div className="t2" style={{ padding: '6px 0' }}>Pagine trovate online (puoi correggerle).</div>}
-                {ricercaPagine === 'nonTrovate' && d.pagine === undefined && <div className="t2" style={{ padding: '6px 0' }}>Non ho trovato le pagine: scrivile tu.</div>}
-              </>
-            )}
-            {(t === 'gioco' || t === 'libro') && <Field label="Genere"><input value={d.genere ?? ''} onChange={(e) => up({ genere: e.target.value || undefined })} /></Field>}
-            {(t === 'ricetta' || IS_VIDEO(t)) && (
-              <>
-                <div className="t2" style={{ marginTop: 12 }}>{t === 'ricetta' ? 'Genere' : 'Tipologia'}</div>
-                <div className="chips" style={{ marginBottom: 12 }}>
-                  {[...(t === 'ricetta' ? TIPI_PIATTO : TIPOLOGIE), ...generi.filter((g) => !(t === 'ricetta' ? TIPI_PIATTO : TIPOLOGIE).includes(g))].map((g) => {
-                    const on = generi.includes(g);
-                    return <button key={g} type="button" aria-pressed={on} className={clsx('chip', on && 'on')}
-                      onClick={() => up({ genere: (on ? generi.filter((x) => x !== g) : [...generi, g]).join(', ') || undefined })}>{g}</button>;
-                  })}
-                </div>
-              </>
-            )}
-            {IS_VIDEO(t) && (
-              <>
-                <div className="t2">Mood</div>
-                <div className="chips">
-                  {MOOD.map((m) => <button key={m} type="button" aria-pressed={d.mood === m} className={clsx('chip', d.mood === m && 'on')} onClick={() => up({ mood: d.mood === m ? undefined : m })}>{m}</button>)}
-                </div>
-                <div className="t2" style={{ marginTop: 12 }}>Energia richiesta</div>
-                <div className="chips" style={{ marginBottom: 12 }}>
-                  {ENERGIE.map((e) => <button key={e.id} type="button" aria-pressed={d.energia === e.id} className={clsx('chip', d.energia === e.id && 'on')} onClick={() => up({ energia: d.energia === e.id ? undefined : e.id })}>{e.nome}</button>)}
-                </div>
-              </>
-            )}
-          </Gruppo>
-        )}
 
         {/* Routine: momento della giornata, frequenza settimanale, obiettivo minimo, ora del promemoria */}
         {t === 'routine' && (
@@ -596,13 +503,16 @@ function TitoloNota({ valore, onChange, autoFocus }: { valore: string; onChange:
 /**
  * Barra in fondo alla scheda: «Fatta» (verde pieno) a sinistra; a destra «Inizia» se la nota non è mai partita, «Riprendi»
  * se è già stata iniziata (tutti e due solo con il contorno nel colore d'accento). La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
- * stati (in pausa, archiviata, da fare). Una nota fatta o archiviata ha solo «Riapri».
+ * stati (in pausa, archiviata, da fare). Una nota fatta o archiviata ha solo «Riapri». Sul sito largo «Inizia» e «Riprendi» chiudono
+ * anche la finestra della nota.
  */
 function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: number; prima: () => void }) {
   const s = statoVisto(voce.stato);
   const timer = useRef<number | undefined>(undefined);
   const lungo = useRef(false);
-  const vai = (stato: Stato) => { prima(); cambiaStato(getItem(voce.id) ?? voce, stato); };
+  const nav = useNav();
+  // sul sito largo, mettendo la nota in corso («Inizia», «Riprendi») la finestra della nota si chiude e resta il timer
+  const vai = (stato: Stato) => { prima(); cambiaStato(getItem(voce.id) ?? voce, stato); if (stato === 'in_corso' && nav.wide) nav.pop(); };
   if (s === 'fatto' || s === 'parcheggiato') {
     return (
       <div className="barra-stato">

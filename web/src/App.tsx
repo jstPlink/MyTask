@@ -28,7 +28,7 @@ import { ControlloSessione } from './ui/ControlloSessione.tsx';
 import { InCorso } from './ui/InCorso.tsx';
 import { focusAperto } from './lib/focus.ts';
 import { EVENTO_APRI_NOTA, EVENTO_PRIORITA, consumaRichiestaApri, consumaRichiestaPriorita } from './lib/widget.ts';
-import { Account, Altro, Archivio, Aspetto, DaParte, Inbox, NotificaTimer, Stasera } from './screens/Secondarie.tsx';
+import { Account, Altro, Archivio, Aspetto, DaParte, Inbox, NotificaTimer } from './screens/Secondarie.tsx';
 
 // Radice dell'interfaccia: sceglie tra accesso, layout stretto (telefono: una schermata + barra delle schede) e
 // layout largo (computer: barra laterale e voce aperta in finestra), e gestisce la navigazione.
@@ -51,7 +51,6 @@ function Schermata({ s }: { s: Screen }) {
     case 'daparte': return <DaParte />;
     case 'aspetto': return <Aspetto />;
     case 'timer': return <NotificaTimer />;
-    case 'stasera': return <Stasera />;
     case 'account': return <Account />;
     case 'pesi': return <PesiPriorita />;
     case 'pesimargine': return <PesiMargine />;

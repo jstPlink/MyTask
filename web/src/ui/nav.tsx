@@ -16,7 +16,7 @@ export type SubScoprire = 'film' | 'serie' | 'anime' | 'gioco' | 'libro' | 'rice
 export type Screen =
   | { k: 'item'; id?: string; nuovo?: Partial<Item> }
   | { k: 'pesimargine' } | { k: 'altro' } | { k: 'inbox' } | { k: 'archivio' } | { k: 'daparte' }
-  | { k: 'aspetto' } | { k: 'stasera' } | { k: 'account' } | { k: 'timer' }
+  | { k: 'aspetto' } | { k: 'account' } | { k: 'timer' }
   | { k: 'pesi' } | { k: 'storicomargine' };
 
 /** Valore del contesto di navigazione, fornito da App. */

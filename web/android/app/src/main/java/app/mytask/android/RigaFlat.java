@@ -9,7 +9,9 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Icon;
 import android.util.TypedValue;
+import android.widget.RemoteViews;
 import androidx.core.graphics.PathParser;
 
 /**
@@ -18,6 +20,15 @@ import androidx.core.graphics.PathParser;
  */
 final class RigaFlat {
     private RigaFlat() {}
+
+    /**
+     * Mette un disegno in un'ImageView del widget come Icon e non con setImageViewBitmap: da Android 15 il sistema copia le righe della
+     * lista dentro il widget e le immagini passate come bitmap finiscono in un archivio numerato comune, che dopo un ridisegno non torna
+     * più (il «+» o la freccetta comparivano nei posti sbagliati). L'Icon viaggia con la sua vista.
+     */
+    static void immagine(RemoteViews v, int id, Bitmap b) {
+        v.setImageViewIcon(id, Icon.createWithBitmap(b));
+    }
 
     private static float dp(Context c, float v) { return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()); }
 

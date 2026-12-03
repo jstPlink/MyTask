@@ -4,7 +4,7 @@ import { cercaVoci, collezione, completatiCollezione } from '../../../shared/vie
 import { clsx } from '../lib/util.ts';
 import { useItems } from '../lib/hooks.ts';
 import { ordinaCompletati } from '../lib/actions.ts';
-import { Cerca, Empty, Fab, Row, Seg, Top, Sezione } from '../ui/kit.tsx';
+import { Cerca, Empty, Fab, Row, Seg, Top, Sezione, type IconaSvago } from '../ui/kit.tsx';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
 import { useNav, type SubScoprire } from '../ui/nav.tsx';
@@ -16,9 +16,10 @@ const SUB: { id: SubScoprire; nome: string }[] = [
 
 /**
  * Scheda Svago: in alto la ricerca, poi i segmenti dei tipi (film, serie, anime, giochi, libri, ricette) e la lista del tipo scelto.
- * Le opere hanno il pallino dell'interesse (1-5) e sono ordinate per interesse; le ricette hanno il cappello da chef, senza numero,
- * e un ordine casuale nuovo a ogni ingresso nella sezione. Per film, serie e anime c'è «Cosa guardo stasera?»; sotto (in cima per
- * gli altri tipi) il gruppo collassabile delle voci già completate, con la stellina e l'ordine scelto tenendo premuta una riga.
+ * Ogni riga ha l'icona del suo tipo al posto del pallino (pellicola per film, serie e anime, gamepad, libro, cappello da chef) e le
+ * voci da fare sono in ordine casuale, nuovo a ogni ingresso nella sezione. Sopra c'è il gruppo collassabile delle voci già
+ * completate, in un ordine scelto tenendo premuta una riga (la classifica delle preferite): pellicola con il numero dentro per
+ * film, serie e anime, stellina con il numero per gli altri tipi.
  */
 /** Riepilogo in alto: «3 film», «1 serie tv», «2 giochi»… per la sezione aperta. */
 const NOMI_CONTA: Record<SubScoprire, [string, string]> = {
@@ -31,29 +32,28 @@ const CHIAVE_FATTI = 'mytask.intrattenimento.fatti';
 /** Titolo della lista delle voci ancora da fare, che la separa dal gruppo delle già viste. */
 const NOMI_DA_FARE: Record<SubScoprire, string> = { film: 'Da vedere', serie: 'Da vedere', anime: 'Da vedere', gioco: 'Da giocare', libro: 'Da leggere', ricetta: 'Da cucinare' };
 
-/** Numero pseudo-casuale stabile per una voce e un seme: serve a mescolare le ricette senza che cambino ordine a ogni modifica. */
+/** Numero pseudo-casuale stabile per una voce e un seme: serve a mescolare le voci da fare senza che cambino ordine a ogni modifica. */
 function mescola(id: string, seme: number): number {
   let h = Math.floor(seme * 2 ** 31);
   for (let k = 0; k < id.length; k++) h = Math.imul(h ^ id.charCodeAt(k), 2654435761);
   return (h >>> 0) / 2 ** 32;
 }
 
-/** Riga di una voce: pallino dell'interesse (cappello per le ricette, stellina con la posizione per le già viste), stato e piattaforma sotto. */
+/** Icona di ciascun tipo nelle righe di Svago. */
+const ICONA: Record<SubScoprire, IconaSvago> = { film: 'pellicola', serie: 'pellicola', anime: 'pellicola', gioco: 'gamepad', libro: 'libro', ricetta: 'cappello' };
+
+/** Riga di una voce: icona del tipo (con la posizione per le già viste), stato e piattaforma sotto. */
 function RigaCollezione({ i, stella, classe, extra }: { i: Item; stella?: number; classe?: string; extra?: React.HTMLAttributes<HTMLElement> }) {
   const nav = useNav();
   const meta = [i.stato === 'in_corso' ? 'In corso' : i.stato === 'in_pausa' ? 'In pausa' : undefined, i.piattaforma, i.consigliatoDa ? `consigliato da ${i.consigliatoDa}` : undefined, i.genere].filter(Boolean).join(' · ');
-  const ricetta = i.tipo === 'ricetta';
-  const interesse = i.interesse ?? 3;
   return (
     <Row
       titolo={i.titolo} tipo={i.tipo}
       meta={meta || undefined}
-      interesse={stella === undefined && !ricetta ? interesse : undefined}
       stella={stella}
-      cappello={stella === undefined && ricetta}
+      icona={ICONA[i.tipo as SubScoprire] ?? 'pellicola'}
       senzaBarra={stella !== undefined}
       centrato
-      light={stella === undefined && !ricetta && interesse <= 1}
       voce={i}
       classe={classe}
       extra={extra}
@@ -96,14 +96,13 @@ export function Scoprire() {
   const nav = useNav();
   const items = useItems();
   const sub = nav.scoprireSub;
-  const video = sub === 'film' || sub === 'serie' || sub === 'anime';
   const [q, setQ] = useState('');
-  // seme dell'ordine casuale delle ricette: nuovo a ogni ingresso nella scheda e a ogni cambio di sezione
+  // seme dell'ordine casuale delle voci da fare: nuovo a ogni ingresso nella scheda e a ogni cambio di sezione
   const [seme, setSeme] = useState(Math.random);
   const filtro = useMemo(() => (q.trim() ? new Set(cercaVoci(items, q, 5000).map((i) => i.id)) : null), [items, q]);
   const lista = useMemo(() => {
     const l = collezione(items, [sub]).filter((i) => !filtro || filtro.has(i.id));
-    return sub === 'ricetta' ? l.sort((a, b) => mescola(a.id, seme) - mescola(b.id, seme)) : l;
+    return l.sort((a, b) => mescola(a.id, seme) - mescola(b.id, seme));
   }, [items, sub, filtro, seme]);
   const fatti = useMemo(() => completatiCollezione(items, [sub]).filter((i) => !filtro || filtro.has(i.id)), [items, sub, filtro]);
 
@@ -115,13 +114,6 @@ export function Scoprire() {
         <Seg nav uguali voci={SUB} attivo={sub} onChange={(s) => { nav.setScoprireSub(s); setSeme(Math.random()); }} />
       </div>
       <div className="scroll">
-        {video && !filtro && (
-          <Sezione titolo="Stasera">
-            <button className="card strong tap" onClick={() => nav.push({ k: 'stasera' })}>
-              <b>Cosa guardo stasera?</b><span>›</span>
-            </button>
-          </Sezione>
-        )}
         <GiaFatti key={sub} voci={fatti} nome={NOMI_FATTI[sub]} riordinabile={!filtro} />
         {lista.length === 0 && <Empty>{filtro ? 'Nessun risultato: prova con altre parole.' : 'Niente in lista.'}</Empty>}
         {lista.length > 0 && (

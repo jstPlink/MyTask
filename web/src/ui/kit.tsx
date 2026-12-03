@@ -13,6 +13,7 @@ import { cambiaStato, statoVisto } from '../lib/actions.ts';
 import { useScorri, type AzioniScorrimento } from './scorri.ts';
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
 import { etichettaData } from '../../../shared/dataNota.ts';
+import { DISEGNI_SVAGO } from './Icone.tsx';
 import { formatShortYear } from '../../../shared/dates.ts';
 
 /** Intestazione di una schermata: titolo, sottotitolo grigio e, a destra, un elemento libero (di solito i pulsanti tondi). */
@@ -64,8 +65,8 @@ interface RowProps {
   interesse?: number;
   /** Opera già vista (Svago): stellina con la posizione scelta dall'utente al posto del pallino. */
   stella?: number;
-  /** Ricetta: cappello da chef al posto del pallino, senza numero. */
-  cappello?: boolean;
+  /** Voce di Svago: icona del tipo al posto del pallino (cappello, gamepad, libro, pellicola); con `stella` e `pellicola` la posizione va dentro la pellicola. */
+  icona?: IconaSvago;
   /** Titolo normale anche se la nota è fatta (le opere già viste non si barrano). */
   senzaBarra?: boolean;
   /** La nota della riga: con `voce` la riga è quella a altezza fissa (stile Flat, valido in tutti gli stili), senza casella; si scorre per cambiare stato. */
@@ -115,11 +116,25 @@ export function TargaStella({ n }: { n: number }) {
   );
 }
 
-/** Targhetta di una ricetta: cappello da chef, senza numero. */
-function TargaCappello() {
+/** Icona dello svago che prende il posto del pallino nelle righe di Svago. */
+export type IconaSvago = 'cappello' | 'gamepad' | 'libro' | 'pellicola';
+const CAPPELLO = <><path d="M7 15v-1.6A3.6 3.6 0 0 1 8.3 6.6a4 4 0 0 1 7.4 0A3.6 3.6 0 0 1 17 13.4V15" /><path d="M7 15h10v4.5H7z" /></>;
+
+/** Targhetta a icona di una voce di Svago (cappello, gamepad, libro, pellicola), grande quanto il pallino, senza numero. */
+function TargaSvago({ icona }: { icona: IconaSvago }) {
   return (
     <span className="rank rank-int g3 rank-ico" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 15v-1.6A3.6 3.6 0 0 1 8.3 6.6a4 4 0 0 1 7.4 0A3.6 3.6 0 0 1 17 13.4V15" /><path d="M7 15h10v4.5H7z" /></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{icona === 'cappello' ? CAPPELLO : DISEGNI_SVAGO[icona]}</svg>
+    </span>
+  );
+}
+
+/** Targhetta di un film, una serie o un anime già visto: la diapositiva di pellicola nel colore primario con la posizione dentro. */
+function TargaPellicola({ n }: { n: number }) {
+  return (
+    <span className="rank rank-stella rank-pellicola" role="img" aria-label={`${n}º tra i preferiti`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{DISEGNI_SVAGO.pellicola}</svg>
+      <b>{n}</b>
     </span>
   );
 }
@@ -135,7 +150,7 @@ export const ETICHETTA = 'M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q
  * - **senza `voce`** (anteprime, classifiche, liste semplici): titolo con `meta` sotto, parte destra libera (`right`) e casella
  *   semplice comandata da `done`/`onCheck`.
  */
-export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, interesse, stella, cappello, senzaBarra, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
+export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, interesse, stella, icona, senzaBarra, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
   // una nota «in corso» o «in pausa» mostra a destra il tempo lavorato con la barra della quota di stima
   const sessione = useSessione();
   const vs = voce ? statoVisto(voce.stato) : undefined;
@@ -154,7 +169,9 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const oggi = useOggi();
   // Scorrimento della riga (attività e curiosità da fare o in pausa): in tutte e due le direzioni la mette «in corso». Per segnarla
   // fatta bisogna aprirla o metterla prima in corso (dalla schermata a tutto schermo), così un gesto sbagliato non chiude niente.
-  const inCorso = voce ? { testo: 'In corso', tipo: 'corso' as const, esegui: () => cambiaStato(voce, 'in_corso') } : undefined;
+  // sul sito largo, se è aperta la finestra di una nota, mettendo in corso una riga la finestra si chiude e resta il timer
+  const nav = useNav();
+  const inCorso = voce ? { testo: 'In corso', tipo: 'corso' as const, esegui: () => { cambiaStato(voce, 'in_corso'); if (nav.wide && nav.openId) nav.pop(); } } : undefined;
   const azioni: AzioniScorrimento | undefined = voce && inCorso && (voce.tipo === 'azione' || voce.tipo === 'curiosita') && (vs === 'da_fare' || vs === 'in_pausa')
     ? { destra: inCorso, sinistra: inCorso }
     : undefined;
@@ -162,7 +179,7 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const body = voce ? (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
-      {domanda ? targaDomanda : stella !== undefined ? <TargaStella n={stella} /> : cappello ? <TargaCappello /> : <>
+      {domanda ? targaDomanda : stella !== undefined ? (icona === 'pellicola' ? <TargaPellicola n={stella} /> : <TargaStella n={stella} />) : icona ? <TargaSvago icona={icona} /> : <>
         {rank !== undefined && interesse !== undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} aria-label={`Posizione ${rank}, interesse ${Math.round(interesse)} su 5`}>{rank}</span>}
         {rank !== undefined && interesse === undefined && (
           <span className="rank et" aria-label={`Posizione ${rank}`}>
