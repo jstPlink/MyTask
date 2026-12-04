@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
-import { checklistInPassi, eliminaPersone, senzaCampiSvago, senzaDataSvago } from './migrazioni.ts';
+import { checklistInPassi, eliminaPersone, nonAvviabileDaFare, senzaCampiSvago, senzaDataSvago } from './migrazioni.ts';
+import { avviabile } from './sessione.ts';
 
 const mk = (p: Partial<Item>): Item => ({ id: 'x', tipo: 'azione', titolo: 'T', stato: 'da_fare', creato: 1, aggiornato: 1, ...p });
 
@@ -46,4 +47,16 @@ test('migrazioni: le note dello svago perdono i campi che non hanno più', () =>
   assert.ok(!('piattaforma' in film));
   assert.equal(senzaCampiSvago({ ...base, id: 'l', tipo: 'libro', titolo: 'Libro' }), undefined, 'niente da togliere');
   assert.equal(senzaCampiSvago({ ...base, id: 'e', tipo: 'esperienza', titolo: 'Concerto', interesse: 5 }), undefined, "le esperienze tengono l'interesse");
+});
+
+test("avvio: solo le attività si avviano; le altre note rimaste in corso o in pausa tornano da fare", () => {
+  assert.equal(avviabile(mk({ tipo: 'azione' })), true);
+  for (const tipo of ['curiosita', 'film', 'serie', 'gioco', 'libro', 'ricetta', 'progetto', 'esperienza'] as const) assert.equal(avviabile(mk({ tipo })), false, tipo);
+  const c = nonAvviabileDaFare(mk({ tipo: 'curiosita', stato: 'in_corso', inCorsoTs: 5, lavoratoMs: 60000 }));
+  assert.equal(c?.stato, 'da_fare');
+  assert.equal(c?.inCorsoTs, undefined);
+  assert.equal(c?.lavoratoMs, 60000, 'il tempo lavorato resta');
+  assert.equal(nonAvviabileDaFare(mk({ tipo: 'film', stato: 'in_pausa' }))?.stato, 'da_fare');
+  assert.equal(nonAvviabileDaFare(mk({ tipo: 'azione', stato: 'in_corso' })), undefined);
+  assert.equal(nonAvviabileDaFare(mk({ tipo: 'film', stato: 'fatto' })), undefined);
 });

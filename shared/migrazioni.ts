@@ -2,6 +2,7 @@
 // (web/src/lib/migrazioni.ts). Ognuna restituisce la voce corretta, oppure undefined se non c'è nulla da cambiare.
 import { TIPI_INTRATTENIMENTO, type Item, type VoceChecklist } from './types.ts';
 import { figli } from './views.ts';
+import { avviabile } from './sessione.ts';
 
 const BLOCCO_CHECKLIST = /(?:^|\n\n)Checklist:\n((?:- \[[ xX]\] .*(?:\n|$))+)/;
 
@@ -92,4 +93,13 @@ export function checklistInPassi(progetto: Item, tutti: Item[], nuovoId: () => s
   }));
   const esistenti = figli(tutti, progetto.id).map((p, n) => ({ ...p, ordine: righe.length + n, aggiornato: Math.max(p.aggiornato, now) }));
   return [{ ...progetto, checklist: undefined, aggiornato: Math.max(progetto.aggiornato, now) }, ...nuovi, ...esistenti];
+}
+
+/**
+ * Solo le attività si avviano: una curiosità, un'opera dello svago o un'altra nota rimasta «in corso» o «in pausa» (da prima di
+ * questa regola) torna «da fare». Il tempo già lavorato resta.
+ */
+export function nonAvviabileDaFare(i: Item): Item | undefined {
+  if (i.eliminato || avviabile(i) || (i.stato !== 'in_corso' && i.stato !== 'in_pausa')) return undefined;
+  return { ...i, stato: 'da_fare', inCorsoTs: undefined };
 }

@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { clsx, tempoCompatto } from '../lib/util.ts';
 import { useAdesso, useItems, useOggi, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
+import { avviabile } from '../../../shared/sessione.ts';
 import { stimaProgetto } from '../../../shared/views.ts';
 import { livelloMargine, percentuale } from '../../../shared/stima.ts';
 import { ROUTINE_VISIBILI, useLayer, useNav, type Tab } from './nav.tsx';
@@ -156,12 +157,12 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const detGrezzo = dettagli !== undefined ? dettagli : meta;
   const det = Array.isArray(detGrezzo) ? (detGrezzo.length > 0 ? detGrezzo : null) : detGrezzo; // un elenco vuoto non crea la riga dei dettagli (il titolo resta centrato)
   const oggi = useOggi();
-  // Scorrimento della riga (attività e curiosità da fare o in pausa): in tutte e due le direzioni la mette «in corso». Per segnarla
+  // Scorrimento della riga (solo attività da fare o in pausa): in tutte e due le direzioni la mette «in corso». Per segnarla
   // fatta bisogna aprirla o metterla prima in corso (dalla schermata a tutto schermo), così un gesto sbagliato non chiude niente.
   // sul sito largo, se è aperta la finestra di una nota, mettendo in corso una riga la finestra si chiude e resta il timer
   const nav = useNav();
   const inCorso = voce ? { testo: 'In corso', tipo: 'corso' as const, esegui: () => { cambiaStato(voce, 'in_corso'); if (nav.wide && nav.openId) nav.pop(); } } : undefined;
-  const azioni: AzioniScorrimento | undefined = voce && inCorso && (voce.tipo === 'azione' || voce.tipo === 'curiosita') && (vs === 'da_fare' || vs === 'in_pausa')
+  const azioni: AzioniScorrimento | undefined = voce && inCorso && avviabile(voce) && (vs === 'da_fare' || vs === 'in_pausa')
     ? { destra: inCorso, sinistra: inCorso }
     : undefined;
   const scorri = useScorri(azioni, !!maniglia);

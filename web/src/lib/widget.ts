@@ -21,7 +21,7 @@ type AzioneWidget =
   | { tipo: 'avvia'; id: string; ts: number }
   | { tipo: 'pausa' | 'riprendi' | 'fine'; ts: number }
   | { tipo: 'priorita'; ts: number };
-const Widget = registerPlugin<{ aggiorna(o: { righe: string; archivio?: string; lavoro?: string; accento?: string }): Promise<void>; coda(): Promise<{ azioni: AzioneWidget[] }> }>('Widget');
+const Widget = registerPlugin<{ aggiorna(o: { righe: string; archivio?: string; lavoro?: string; accento?: string; priorita?: string }): Promise<void>; coda(): Promise<{ azioni: AzioneWidget[] }> }>('Widget');
 
 /** Un tocco sul widget chiede la pagina Priorità: il flag serve se l'app non ha ancora montato l'interfaccia, l'evento se è già aperta. */
 let richiestaPriorita = false;
@@ -66,12 +66,27 @@ async function applicaAzioni() {
 const ACCENTI: Record<Tinta, string> = { grafite: '#4B5058|#C3C7CF', menta: '#2E7D63|#6FCF9B', panna: '#B0693A|#E6B084', ghiaccio: '#2F6DB0|#8DBDF0' };
 function accentoWidget(): string { return ACCENTI[getAspetto().tinta] ?? ACCENTI.grafite; }
 
+/**
+ * Colori delle priorità (basso, medio, alto) per il widget, chiari e scuri («#b,#m,#a|#b,#m,#a»): nello stile Morbido quelli della
+ * palette (come `--p1..3` in styles.css), negli altri stili quelli di base.
+ */
+const PRIORITA: Record<Tinta, string> = {
+  grafite: '#A3A6AC,#5E636B,#1F2227|#6E7178,#B4B8C0,#F7F8FA',
+  menta: '#9DB5A8,#4FA37F,#1E6B50|#6C8277,#6FCF9B,#B4F2D0',
+  panna: '#B3A897,#A06A3C,#6B3A22|#7E7568,#D9A273,#F5D2B0',
+  ghiaccio: '#9FB3C8,#4C86C6,#1C4E89|#6B7C8F,#8DBDF0,#D6E8FF',
+};
+function prioritaWidget(): string {
+  const a = getAspetto();
+  return a.stile === 'morbido' ? (PRIORITA[a.tinta] ?? '') : '';
+}
+
 /** Manda al widget le righe di oggi, la sessione di lavoro e l'archivio (per la ricerca nel widget). */
 async function spingiLista() {
   try {
     const items = getItems();
     const lavoro = lavoroWidget(items, getSessione());
-    await Widget.aggiorna({ righe: JSON.stringify(righeWidget(items, today(), 20, getSemeCuriosita())), archivio: JSON.stringify(archivioWidget(items)), lavoro: lavoro ? JSON.stringify(lavoro) : '', accento: accentoWidget() });
+    await Widget.aggiorna({ righe: JSON.stringify(righeWidget(items, today(), 20, getSemeCuriosita())), archivio: JSON.stringify(archivioWidget(items)), lavoro: lavoro ? JSON.stringify(lavoro) : '', accento: accentoWidget(), priorita: prioritaWidget() });
   } catch (e) {
     console.warn('Widget: aggiornamento non riuscito', e);
   }
@@ -85,7 +100,7 @@ export function avviaWidget() {
   subscribe(spingi);
   subscribeSessione(spingi);
   subscribeSemeCuriosita(spingi); // curiosità nuove a ogni apertura: anche il widget le mostra
-  subscribeAspetto(spingi); // cambio di palette: il «+» del widget prende il nuovo colore
+  subscribeAspetto(spingi); // cambio di palette: il «+» del widget e le targhette prendono i nuovi colori
   void CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) void ciclo(); });
   setInterval(spingi, 5 * 60_000);
   void ciclo();

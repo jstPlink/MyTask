@@ -9,7 +9,7 @@ import { avanzamento, figli } from '../../../shared/views.ts';
 import { getItem, getItems, saveItem } from './store.ts';
 import { barraNota, margineAtteso, ultimeNote } from '../../../shared/stima.ts';
 import { dopoCompletamento, fermaSessioneSe, lasciaInCorsoSolo, passaA, tempoDi } from './sessione.ts';
-import { minutiMisurati } from '../../../shared/sessione.ts';
+import { avviabile, minutiMisurati } from '../../../shared/sessione.ts';
 import { mostraCompletamento } from './completamento.ts';
 import { mostraToast } from './toast.ts';
 import { newId, nomeTempo } from './util.ts';
@@ -121,6 +121,7 @@ export const statoVisto = (s: Stato): Stato => (s === 'saltato' ? 'fatto' : s);
  */
 export function cambiaStato(item: Item, nuovo: Stato) {
   if (statoVisto(item.stato) === nuovo) return;
+  if ((nuovo === 'in_corso' || nuovo === 'in_pausa') && !avviabile(item)) return; // solo le attività si avviano
   if (nuovo === 'fatto') { completaVoce(item); return; }
   const base = statoVisto(item.stato) === 'fatto' ? riapri(item, Date.now()) : item;
   const ora = Date.now();

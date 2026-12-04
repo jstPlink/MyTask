@@ -173,6 +173,28 @@ final class WidgetDati {
         prefs(c).edit().putString("accento", valore == null ? "" : valore).apply();
     }
 
+    /**
+     * Colore della targhetta per il livello di priorità (1 basso, 2 medio, 3 alto): l'app manda «#b,#m,#a|#b,#m,#a» (chiaro|scuro)
+     * con i colori della palette nello stile Morbido; senza, grigio, giallo e rosso di base.
+     */
+    static int priorita(Context c, boolean scuro, int livello) {
+        int i = Math.max(1, Math.min(3, livello)) - 1;
+        String[] parti = prefs(c).getString("priorita", "").split("\\|");
+        try {
+            if (parti.length == 2) {
+                String[] col = parti[scuro ? 1 : 0].split(",");
+                if (col.length == 3) return android.graphics.Color.parseColor(col[i].trim());
+            }
+        } catch (Exception ignored) {
+        }
+        String[] base = scuro ? new String[]{"#7B8493", "#F4C542", "#FF6B6B"} : new String[]{"#8A93A0", "#D9A400", "#D32F2F"};
+        return android.graphics.Color.parseColor(base[i]);
+    }
+
+    static void salvaPriorita(Context c, String valore) {
+        prefs(c).edit().putString("priorita", valore == null ? "" : valore).apply();
+    }
+
     static void salvaArchivio(Context c, String json) {
         prefs(c).edit().putString("archivio", json).apply();
     }

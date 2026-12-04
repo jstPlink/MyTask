@@ -4,20 +4,29 @@
 // Ogni 5 secondi chiede lo stato (al telefono, che lo chiede al server); il tempo scorre da solo ogni secondo.
 // Lo schermo resta acceso per 30 minuti dall'ultimo tocco o dall'avvio del timer; dopo basta toccarlo per ripartire.
 // Vibra ogni N minuti di tratto in corso (come la notifica del timer del telefono; N si sceglie nelle impostazioni, di base 5).
+// Come una sveglia: quando la mini-app si chiude (schermo spento) con il timer che corre, programma una sveglia di sistema
+// (`hmApp.alarmNew`) al prossimo multiplo di N minuti; la sveglia riapre la mini-app, che accende lo schermo e vibra forte.
 
-const { messageBuilder } = getApp()._options.globalData
+import { SCENA_PREDEFINITA, PARAMETRI, codifica, decodifica, passi, regolazioni } from '../shared/vibrazioni'
+
+const globale = getApp()._options.globalData
+const { messageBuilder } = globale
 
 const L = 480 // larghezza dello schermo (designWidth)
 const INTERVALLO_STATO_MS = 5000
 const SCHERMO_ACCESO_S = 30 * 60
-const VERSIONE = '1.0.6' // la aggiorna anteprima.ps1 a ogni nuovo QR
+const VERSIONE = '1.0.12' // la aggiorna anteprima.ps1 a ogni nuovo QR
 const ANELLO = 22 // spessore dell'anello in px
 const GRIGIO_ANELLO = 0x424242 // anello spento (26% di bianco su nero)
 const BIANCO = 0xffffff
 const AGGIORNA_ANELLO_S = 10 // ogni quanti secondi si ridisegna l'arco
-// vibrazione del ping periodico: scena 28 = forte, 600 ms (prima la 0: due impulsi brevi, più debole). Altre: 25 forte e breve, 27 forte 1 s, 9 quattro impulsi
-const VIBRAZIONE_SCENA = 28
-const VIBRAZIONE_MS = 600
+// tipo di vibrazione: lo sceglie l'utente nelle impostazioni dell'app Zepp (elenco in shared/vibrazioni.js, di base forte 0,6 s);
+// l'ultima scelta ricevuta resta nella memoria di sistema, così la sveglia la usa anche se il telefono non risponde
+const CHIAVE_VIBRAZIONE = 'mytask_vibrazione'
+const CHIAVE_SEQUENZA = 'mytask_sequenza' // vibrazione composta dall'utente (numero, vedi codifica); 0 = nessuna
+// regolazioni (durate, intensità, ripetizioni, schermo dopo la sveglia: vedi PARAMETRI in shared/vibrazioni.js), una chiave
+// ciascuna, salvate come valore + 1 (0 = mai ricevuta: vale il valore di base)
+const PREFISSO_REGOLAZIONE = 'mytask_r_'
 
 /** «M:SS» o «H:MM:SS». */
 function cronometro(ms) {
@@ -90,6 +99,7 @@ Page({
   },
 
   onDestroy() {
+    this.programmaSveglia()
     if (this.state.timerStato) timer.stopTimer(this.state.timerStato)
     if (this.state.timerSecondi) timer.stopTimer(this.state.timerSecondi)
     this.vibrazione && this.vibrazione.stop()
@@ -117,6 +127,107 @@ Page({
     try { hmSetting.setBrightScreenCancel() } catch (e) { /* niente */ }
   },
 
+  /**
+   * Sveglia di sistema al prossimo multiplo di N minuti del tratto in corso: la mini-app si riapre da sola (schermo acceso) e vibra.
+   * Solo con il timer che corre; l'id resta nella memoria di sistema, così alla riapertura (app.js) si annulla.
+   */
+  programmaSveglia() {
+    const n = this.state.nota
+    if (!n || n.stato !== 'lavoro') return
+    const passo = this.intervalloMs()
+    const tratto = (n.trattoMs || 0) + (Date.now() - this.state.ricevutoIl)
+    const ritardo = Math.max(1, Math.ceil((passo - (tratto % passo)) / 1000))
+    try {
+      const id = hmApp.alarmNew({ appid: globale.appId, url: 'page/index', file: 'page/index', delay: ritardo, param: 'sveglia' })
+      hmFS.SysProSetInt(globale.chiaveSveglia, id || 0)
+    } catch (e) { /* niente: resta la vibrazione a mini-app aperta */ }
+  },
+
+  /** La scena scelta nelle impostazioni (l'ultima ricevuta; altrimenti quella predefinita). */
+  scena() {
+    // salvata come scena + 1: 0 (o nulla) vuol dire «mai scelta», e la scena 0 (notifica) resta distinguibile
+    try { const s = hmFS.SysProGetInt(CHIAVE_VIBRAZIONE); if (s > 0) return s - 1 } catch (e) { /* niente */ }
+    return SCENA_PREDEFINITA
+  },
+
+  /** Le regolazioni ricevute dalle impostazioni (quelle mai ricevute valgono il valore di base). */
+  regolazioni() {
+    return regolazioni((k) => {
+      try { const v = hmFS.SysProGetInt(PREFISSO_REGOLAZIONE + k); return v > 0 ? v - 1 : '' } catch (e) { return '' }
+    })
+  },
+
+  /** La vibrazione da usare: quella composta se c'è, altrimenti la scena scelta. */
+  passiScelti(reg) {
+    let seq = ''
+    try { seq = decodifica(hmFS.SysProGetInt(CHIAVE_SEQUENZA)) } catch (e) { /* niente */ }
+    return passi(seq, this.scena(), reg || this.regolazioni())
+  },
+
+  /**
+   * Suona una serie di passi (pezzi con scena, durata e spazio dopo, o pause), `volte` volte di fila con `traMs` tra una e l'altra.
+   * Dopo ogni pezzo va chiamato stop(), altrimenti il successivo non parte. Un pezzo più lungo di 1 s (la vibrazione più lunga
+   * del sensore, scena 27) riparte subito per il tempo che manca.
+   */
+  vibra(serie, volte, traMs) {
+    const v = this.vibrazione
+    if (!v || !serie || !serie.length) return
+    let fatte = 0
+    let i = 0
+    const pezzo = () => {
+      if (!this.vibrazione) return
+      if (i >= serie.length) {
+        fatte++
+        i = 0
+        if (fatte < (volte || 1)) setTimeout(pezzo, traMs || 600)
+        return
+      }
+      const p = serie[i++]
+      if (typeof p.scena !== 'number') { setTimeout(pezzo, p.ms); return }
+      let resta = p.ms
+      const tratto = () => {
+        const ora = p.scena === 27 ? Math.min(resta, 1000) : resta // solo la forte da 1 s si allunga riprendendola
+        resta -= ora
+        v.stop(); v.scene = p.scena; v.start()
+        setTimeout(() => {
+          if (!this.vibrazione) return
+          this.vibrazione.stop()
+          if (resta > 0) tratto()
+          else setTimeout(pezzo, p.spazio || 0)
+        }, ora)
+      }
+      tratto()
+    }
+    pezzo()
+  },
+
+  /** Vibrazione della sveglia: quella scelta, ripetuta, e schermo acceso per qualche secondo. */
+  suonaSveglia() {
+    const reg = this.regolazioni()
+    try { hmApp.setScreenKeep(true) } catch (e) { /* niente */ }
+    try { hmSetting.setBrightScreen(reg.schermoSvegliaS); this.state.schermoAcceso = true } catch (e) { /* niente */ }
+    this.vibra(this.passiScelti(reg), reg.ripetizioniSveglia, reg.traRipetizioniMs)
+  },
+
+  /** Scelte delle impostazioni arrivate con la risposta: tipo di vibrazione e vibrazione composta (si ricordano) e prove. */
+  scelte(r) {
+    if (!r) return
+    if (typeof r.vibrazione === 'number') { try { hmFS.SysProSetInt(CHIAVE_VIBRAZIONE, r.vibrazione + 1) } catch (e) { /* niente */ } }
+    if (typeof r.sequenza === 'string') { try { hmFS.SysProSetInt(CHIAVE_SEQUENZA, codifica(r.sequenza)) } catch (e) { /* niente */ } }
+    if (r.regolazioni && typeof r.regolazioni === 'object') {
+      for (const p of PARAMETRI) {
+        const v = r.regolazioni[p.chiave]
+        if (typeof v === 'number') { try { hmFS.SysProSetInt(PREFISSO_REGOLAZIONE + p.chiave, v + 1) } catch (e) { /* niente */ } }
+      }
+      const b = r.regolazioni.breveScena
+      if (typeof b === 'number') { try { hmFS.SysProSetInt(PREFISSO_REGOLAZIONE + 'breveScena', b + 1) } catch (e) { /* niente */ } }
+    }
+    // le prove suonano come a ogni intervallo (con le ripetizioni scelte), con le regolazioni appena ricevute
+    const reg = this.regolazioni()
+    if (typeof r.prova === 'number') { this.vibra(passi('', r.prova, reg), reg.ripetizioni, reg.traRipetizioniMs); this.tieniAcceso(true) }
+    if (typeof r.provaSequenza === 'string') { this.vibra(passi(r.provaSequenza, SCENA_PREDEFINITA, reg), reg.ripetizioni, reg.traRipetizioniMs); this.tieniAcceso(true) }
+  },
+
   attivo() {
     const n = this.state.nota
     return !!n && (n.stato === 'lavoro' || n.stato === 'pausa')
@@ -142,6 +253,7 @@ Page({
       .then((data) => {
         this.state.inviando = false
         const r = data && data.result
+        this.scelte(r)
         if (r && r.errore) return this.mostraErrore(r.errore)
         this.applica(r)
       })
@@ -163,12 +275,18 @@ Page({
       const n = this.intervalloMs()
       this.state.ultimaVibrazione = nuovaNota || !prima || r.stato === 'pausa' ? Math.floor((r.trattoMs || 0) / n) : Math.min(this.state.ultimaVibrazione, Math.floor((r.trattoMs || 0) / n))
     }
-    if (this.attivo() && !prima) this.tieniAcceso(true)
+    // riaperta dalla sveglia: vibra solo se il timer corre ancora (in pausa o fermo dal telefono, niente)
+    const sveglia = globale.daSveglia
+    globale.daSveglia = false
+    if (sveglia && this.attivo() && this.state.nota.stato === 'lavoro') this.suonaSveglia()
+    else if (this.attivo() && !prima) this.tieniAcceso(true)
     if (!this.attivo()) this.lasciaSpegnere()
     this.disegna()
   },
 
   mostraErrore(testo) {
+    // riaperta dalla sveglia ma il telefono non risponde: la sveglia era stata messa con il timer che correva, quindi vibra lo stesso
+    if (globale.daSveglia) { globale.daSveglia = false; this.suonaSveglia() }
     if (this.attivo()) return // si continua a mostrare l'ultimo stato noto
     this.state.nota = null
     this.disegna()
@@ -244,11 +362,8 @@ Page({
     const passi = Math.floor(((n.trattoMs || 0) + (Date.now() - this.state.ricevutoIl)) / this.intervalloMs())
     if (passi > this.state.ultimaVibrazione) {
       this.state.ultimaVibrazione = passi
-      this.vibrazione.stop()
-      this.vibrazione.scene = VIBRAZIONE_SCENA
-      this.vibrazione.start()
-      // dopo la vibrazione va chiamato stop(), altrimenti la successiva non parte
-      setTimeout(() => { this.vibrazione && this.vibrazione.stop() }, VIBRAZIONE_MS + 150)
+      const reg = this.regolazioni()
+      this.vibra(this.passiScelti(reg), reg.ripetizioni, reg.traRipetizioniMs)
     }
   },
 })

@@ -4,7 +4,7 @@
     "appId": 1070421,
     "appName": "MyTask",
     "appType": "app",
-    "version": { "code": 6, "name": "1.0.6" },
+    "version": { "code": 12, "name": "1.0.12" },
     "icon": "icon.png",
     "vender": "MyTask",
     "description": "Il timer della nota in corso di MyTask"

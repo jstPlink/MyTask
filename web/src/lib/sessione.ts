@@ -7,7 +7,7 @@ import { today } from '../../../shared/dates.ts';
 import { isOpen } from '../../../shared/priority.ts';
 import { vistaOggi } from '../../../shared/views.ts';
 import {
-  INTERVALLO_CONTROLLO_MS, SESSIONE_FERMA, altreInCorso, notaInCorso, msTrattoInCorso, sessioneValida, tempoLavorato, type Sessione,
+  INTERVALLO_CONTROLLO_MS, avviabile, SESSIONE_FERMA, altreInCorso, notaInCorso, msTrattoInCorso, sessioneValida, tempoLavorato, type Sessione,
 } from '../../../shared/sessione.ts';
 import type { Item, ImpostazioniSync } from '../../../shared/types.ts';
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
@@ -87,12 +87,14 @@ function chiudiTratto(s: Sessione, now: number): number {
 
 /**
  * «Inizia»: il cronometro parte sulla nota «in corso» (o su `id`, se dato); se nessuna nota è in corso parte dalla prima della lista
- * di Oggi, che passa «in corso». Una curiosità in corso può avere il cronometro senza cambiare stato.
+ * di Oggi, che passa «in corso». Solo le attività si avviano.
  */
 export function iniziaLavoro(id?: string, now = Date.now()) {
   if (corrente.stato !== 'ferma') return;
   const scelto = id ?? notaInCorso(getItems())?.id ?? idElenco()[0];
   if (!scelto) { mostraToast('Nessuna attività da fare'); return; }
+  const voce = getItem(scelto);
+  if (voce && !avviabile(voce)) return; // solo le attività si avviano
   imposta({ stato: 'lavoro', taskId: scelto, inizio: now, base: baseDi(scelto), controllo: now }, now);
   segnaInCorso(scelto, now);
 }
@@ -112,6 +114,8 @@ export function riprendi(now = Date.now()) {
 
 /** Sposta il cronometro su un altro task senza finire il primo (che resta «in corso» con il tempo accumulato). */
 export function passaA(id: string, now = Date.now()) {
+  const voce = getItem(id);
+  if (voce && !avviabile(voce)) return; // solo le attività si avviano
   if (corrente.stato === 'ferma') { iniziaLavoro(id, now); return; }
   if (id === corrente.taskId) { if (corrente.stato === 'pausa') riprendi(now); return; }
   chiudiTratto(corrente, now);

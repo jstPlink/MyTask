@@ -116,9 +116,7 @@ public class WidgetService extends RemoteViewsService {
                     col = sec; // lampadina grigia, come nell'app: solo le attività hanno il colore della priorità
                     numero = "?";
                 } else {
-                    String[] tc = {"#8A93A0", "#D9A400", "#D32F2F"};
-                    String[] ts = {"#7B8493", "#F4C542", "#FF6B6B"};
-                    col = Color.parseColor((s ? ts : tc)[Math.max(1, Math.min(3, o.optInt("l", 1))) - 1]);
+                    col = WidgetDati.priorita(c, s, o.optInt("l", 1)); // colori della palette scelta nell'app (Morbido), o quelli di base
                     numero = String.valueOf(rank);
                 }
                 v.setViewVisibility(R.id.rank_img, View.VISIBLE);

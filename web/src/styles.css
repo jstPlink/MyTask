@@ -1204,6 +1204,21 @@ html[data-stile=morbido][data-theme=dark][data-tinta=grafite] { --bg: #0F0F10; -
 html[data-stile=morbido][data-theme=dark][data-tinta=menta] { --bg: #0D1210; --surface: #1A211E; --surface2: #232C28; --line: #2D3833; --ink: #EDF3EF; --mid: #9FB0A7; --soft: #6C7D74; --bordo-campo: #56655D; }
 html[data-stile=morbido][data-theme=dark][data-tinta=panna] { --bg: #14110D; --surface: #221E18; --surface2: #2D2820; --line: #38322A; --ink: #F5EFE6; --mid: #B3A999; --soft: #80776A; --bordo-campo: #675F53; }
 html[data-stile=morbido][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --surface: #19212A; --surface2: #222C37; --line: #2C3846; --ink: #EBF1F8; --mid: #9DAEC0; --soft: #6B7C8F; --bordo-campo: #546374; }
+/* ---- Morbido: colori delle priorità per ogni palette (0.142.0, proposte «B»): tre toni dello stesso colore, più scuro (in chiaro) o più
+   chiaro (in scuro) = più importante. Grafite in grigi, menta in verdi, panna in marroni, ghiaccio in blu. Il rosso delle scadenze (--warn) resta
+   rosso: non segue più l'alto. Il fondo tenue delle targhette (--cs) viene dal colore del livello. ---- */
+html[data-stile=morbido][data-theme=light][data-tinta=grafite] { --p1: #A3A6AC; --p2: #5E636B; --p3: #1F2227; }
+html[data-stile=morbido][data-theme=dark][data-tinta=grafite] { --p1: #6E7178; --p2: #B4B8C0; --p3: #F7F8FA; }
+html[data-stile=morbido][data-theme=light][data-tinta=menta] { --p1: #9DB5A8; --p2: #4FA37F; --p3: #1E6B50; }
+html[data-stile=morbido][data-theme=dark][data-tinta=menta] { --p1: #6C8277; --p2: #6FCF9B; --p3: #B4F2D0; }
+html[data-stile=morbido][data-theme=light][data-tinta=panna] { --p1: #B3A897; --p2: #A06A3C; --p3: #6B3A22; }
+html[data-stile=morbido][data-theme=dark][data-tinta=panna] { --p1: #7E7568; --p2: #D9A273; --p3: #F5D2B0; }
+html[data-stile=morbido][data-theme=light][data-tinta=ghiaccio] { --p1: #9FB3C8; --p2: #4C86C6; --p3: #1C4E89; }
+html[data-stile=morbido][data-theme=dark][data-tinta=ghiaccio] { --p1: #6B7C8F; --p2: #8DBDF0; --p3: #D6E8FF; }
+html[data-stile=morbido][data-theme=light][data-tinta] { --warn: #D32F2F; --warn-soft: color-mix(in srgb, #D32F2F 12%, transparent); }
+html[data-stile=morbido][data-theme=dark][data-tinta] { --warn: #FF6B6B; --warn-soft: color-mix(in srgb, #FF6B6B 12%, transparent); }
+html[data-stile=morbido][data-tinta] :is(.row, .prio).p2 { --cs: color-mix(in srgb, var(--p2) 14%, transparent); }
+html[data-stile=morbido][data-tinta] :is(.row, .prio).p3 { --cs: color-mix(in srgb, var(--p3) 14%, transparent); }
 
 /* ---- Targhetta del tempo (0.134.0, stile «A2»): riquadro diviso in due parti orizzontali della stessa larghezza (72 px), sopra il numero e sotto
    una fascia con il riempimento (quota della stima già usata; senza stima o oltre la stima è piena). Numero e barra hanno sempre lo stesso colore

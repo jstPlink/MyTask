@@ -30,7 +30,7 @@ import { ROUTINE_VISIBILI, useNav } from '../ui/nav.tsx';
 import { avanzamentoTempo, clsx, mapsUrl, nomeTempo, tempoCompatto } from '../lib/util.ts';
 import { listaGameDesign, punteggioGameDesign } from '../../../shared/gamedesign.ts';
 import { margineAtteso, stimaPer, tempoAtteso } from '../../../shared/stima.ts';
-import { stimaBloccata } from '../../../shared/sessione.ts';
+import { avviabile, stimaBloccata } from '../../../shared/sessione.ts';
 
 // Nella tendina «Tipo» film, serie, anime, gioco e libro sono un solo gruppo «Intrattenimento»
 // (la tendina «Sezione» sotto sceglie quale); gli altri tipi corrispondono a un gruppo ciascuno.
@@ -502,7 +502,7 @@ function TitoloNota({ valore, onChange, autoFocus }: { valore: string; onChange:
 
 /**
  * Barra in fondo alla scheda: «Fatta» (verde pieno) a sinistra; a destra «Inizia» se la nota non è mai partita, «Riprendi»
- * se è già stata iniziata (tutti e due solo con il contorno nel colore d'accento). La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
+ * se è già stata iniziata (tutti e due solo con il contorno nel colore d'accento), solo per le attività: le altre note hanno solo «Fatta». La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
  * stati (in pausa, archiviata, da fare). Una nota fatta o archiviata ha solo «Riapri». Sul sito largo «Inizia» e «Riprendi» chiudono
  * anche la finestra della nota.
  */
@@ -521,8 +521,8 @@ function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: numbe
     );
   }
   const iniziata = s === 'in_pausa' || s === 'in_corso' || lavoratoMs >= 1000;
-  // con il timer (attività e curiosità) «Riprendi» su una nota già in corso riapre la schermata a tutto schermo; per gli altri tipi non serve
-  const destra = s === 'in_corso' && voce.tipo !== 'azione' && voce.tipo !== 'curiosita' ? null : (
+  // solo le attività si avviano (curiosità, svago e il resto si segnano solo fatti); «Riprendi» su una nota in corso riapre il timer
+  const destra = !avviabile(voce) ? null : (
     <button type="button" className={clsx('bs-btn', iniziata ? 'riprendi' : 'inizia')} onClick={() => vai('in_corso')}>{iniziata ? '↻ Riprendi' : '▶ Inizia'}</button>
   );
   return (

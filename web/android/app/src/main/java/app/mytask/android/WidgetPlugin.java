@@ -26,6 +26,7 @@ public class WidgetPlugin extends Plugin {
         if (archivio != null) WidgetDati.salvaArchivio(getContext(), archivio);
         if (call.hasOption("lavoro")) WidgetDati.salvaLavoro(getContext(), call.getString("lavoro", ""));
         if (call.hasOption("accento")) WidgetDati.salvaAccento(getContext(), call.getString("accento", ""));
+        if (call.hasOption("priorita")) WidgetDati.salvaPriorita(getContext(), call.getString("priorita", ""));
         WidgetDati.salvaRighe(getContext(), righe);
         call.resolve();
     }

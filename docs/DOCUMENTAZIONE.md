@@ -135,6 +135,10 @@ Tutto si salva sul dispositivo e si applica con attributi di `<html>` (`web/src/
   (Grafite #4B5058, Menta #2E7D63, Panna #B0693A, Ghiaccio #2F6DB0).
 - **Morbido** (`docs/scheda-stile-morbido.html`): note e riquadri come schede chiare con ombra, angoli grandi (16 px, 8 per le
   targhette), testate grigie; usa le palette del Flat. Codice: blocchi «Stile Morbido» in fondo a `styles.css`.
+  Nel Morbido anche i **colori delle priorità** seguono la palette: tre toni dello stesso colore, più marcato = più importante
+  (Grafite grigi #A3A6AC / #5E636B / #1F2227, Menta verdi #9DB5A8 / #4FA37F / #1E6B50, Panna marroni #B3A897 / #A06A3C / #6B3A22,
+  Ghiaccio blu #9FB3C8 / #4C86C6 / #1C4E89; in scuro gli stessi toni schiariti, l'alto quasi bianco). Il rosso delle scadenze
+  (`--warn`) resta rosso. Flat e Vetro tengono grigio, giallo e rosso.
 - **Vetro** (`docs/scheda-stile-vetro.html`): carattere Figtree, pannelli di vetro, testate a fascia, palette proprie con colori di
   significato (positivo, avvertenza gialla, negativo); in chiaro è piatto. Codice: `web/src/stile-vetro.css`.
 - Il vecchio `colore` d'accento (Verde, Petrolio, Indaco, `data-accent`) resta nel codice ma non si sceglie più: l'accento lo
@@ -150,7 +154,7 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 ### 4.3 Componenti comuni delle liste
 
 - **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
-  di stato. Da sinistra: **targhetta di posizione** (freccetta col numero in classifica, colore del livello: grigio, ambra, rosso;
+  di stato. Da sinistra: **targhetta di posizione** (freccetta col numero in classifica, colore del livello: nel Morbido tre toni della palette, negli altri stili grigio, ambra, rosso;
   per le curiosità la lampadina col «?»; nello svago l'icona del tipo al posto del pallino: pellicola (fotogramma orizzontale con le
   tacchette e la finestra larga) per film, serie e anime, gamepad per i giochi, libro (due pagine sovrapposte un po' disallineate) per i
   libri, cappello da chef per le ricette. Lampadina e icone dello svago sono **grigie** (corpo riempito di grigio chiaro) e tutte della
@@ -163,7 +167,7 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
   fascia riempita in proporzione alla stima; piena senza stima o oltre la stima, più spenta in pausa), altrimenti la **stima**
   come testo chiaro. Formato dei tempi (`tempoCompatto` in `lib/util.ts`, uguale in `RigaFlat.java`): «59 min», «9 h 59», «24 h»,
   «47 h 30», «2 g 4».
-- **Scorrimento della riga** (`ui/scorri.ts`, attività e curiosità da fare o in pausa, in tutte le liste): in **tutte e due le
+- **Scorrimento della riga** (`ui/scorri.ts`, solo attività da fare o in pausa, in tutte le liste): in **tutte e due le
   direzioni** mette la nota «In corso»; una nota già in corso non si scorre. Per sicurezza non completa mai: «Fatta» si dà dalla
   scheda o dalla schermata a tutto schermo. Scatta oltre circa 96 px; nelle liste riordinabili solo col dito. Sul sito largo, se è
   aperta la finestra di una nota, si chiude.
@@ -196,7 +200,9 @@ Non promette un orario né di finire tutto in giornata: mostra le cose più prio
 
 #### 5.1.1 Nota «in corso» a tutto schermo (`ui/InCorso.tsx`, `lib/focus.ts`, `lib/schermo.ts`)
 
-Appena una nota (attività o curiosità) passa «in corso» (dalla scheda, dallo scorrimento della riga, dal widget, dall'orologio o
+Solo le **attività** si avviano (`avviabile` in `shared/sessione.ts`): curiosità, opere dello svago, ricette, progetti ed
+esperienze si possono solo segnare fatte (niente «Inizia», scorrimento, «In corso» o «In pausa» nel menu degli stati; quelle rimaste
+in corso o in pausa da prima tornano «da fare», `nonAvviabileDaFare`). Appena un'attività passa «in corso» (dalla scheda, dallo scorrimento della riga, dal widget, dall'orologio o
 da un altro dispositivo) una schermata riempie lo schermo, su telefono, sito e app per computer.
 
 - **Contenuto:** stato in alto; al centro titolo, tipo, progetto e scadenza, il **timer** grande e la barra del tempo sul previsto
@@ -333,8 +339,8 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
    Tempo trascorso (dalla creazione al completamento, con una sola unità: «12 min», «18 ore», «33 giorni»), Tempo impiegato
    (con la stima) e commento.
 6. **Elimina** (cancellazione logica).
-7. **Barra in fondo:** «Fatta» pieno nel colore primario a sinistra; a destra «▶ Inizia» (nota mai partita) o «↻ Riprendi» (già
-   iniziata), a contorno. Tenendo premuto «Fatta» si apre il menu di tutti gli stati (`StatoMenu`). Una nota fatta o archiviata ha
+7. **Barra in fondo:** «Fatta» pieno nel colore primario a sinistra; a destra, solo per le attività, «▶ Inizia» (nota mai partita)
+   o «↻ Riprendi» (già iniziata), a contorno. Tenendo premuto «Fatta» si apre il menu di tutti gli stati (`StatoMenu`). Una nota fatta o archiviata ha
    solo «Riapri» o «Ripristina». I progetti non hanno stato proprio (dipende dai passi). Sul sito largo «Inizia» e «Riprendi»
    chiudono la finestra della nota (resta il timer); lo stato nuovo non viene riscritto dal salvataggio all'uscita.
 
@@ -584,7 +590,8 @@ Windows». Il sito dentro la finestra segue il server.
 - **Lista scorrevole** (`WidgetService`, dati da `righeWidget` in `shared/widget.ts`): sezione **Attività** (lo stesso elenco di
   Priorità) e **Curiosità** (quelle del turno). Ogni riga è quella dello stile Flat dell'app (`riga_flat.xml`, disegni a runtime in
   `RigaFlat.java`): targhetta di posizione (per le curiosità la lampadina col «?»), titolo, targhetta delle note e data sotto, a destra la stima o la targhetta del tempo
-  lavorato. Colori fissi del Flat grafite; il «+» (70 dp, `RigaFlat.piu`) usa l'accento della palette che l'app manda (`accento`).
+  lavorato. Colori fissi del Flat grafite; il «+» (70 dp, `RigaFlat.piu`) usa l'accento della palette che l'app manda (`accento`),
+  le targhette i colori delle priorità della palette nello stile Morbido (`priorita`, «basso,medio,alto|scuri»; altrimenti grigio, giallo, rosso).
 - **Tocchi:** qualsiasi tocco (riga, intestazione, «Tutto fatto», sfondo) apre l'app sulla pagina Priorità (`AzioneActivity` accoda
   `priorita`, `consumaRichiestaPriorita` in `web/src/lib/widget.ts`). Il **+** apre la nota veloce.
 - **Nota veloce** (`NotaRapidaActivity`): barra sopra la tastiera che mostra le note con parole simili (su un archivio compatto); **↑**
