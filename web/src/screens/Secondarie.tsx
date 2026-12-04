@@ -3,7 +3,7 @@
  * Impostazioni, Inbox, Archiviate, Completato, Aspetto e Account.
  * Sono tutte colonne semplici con «Indietro» in cima, uguali su telefono e sito largo.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { NOMI_TIPO, type Item, type Tipo } from '../../../shared/types.ts';
 import { formatShortYear, monthKey, monthLabel, today } from '../../../shared/dates.ts';
 import { daParte, archivio, dataChiusura, inbox } from '../../../shared/views.ts';
@@ -15,6 +15,7 @@ import { apiBase, codiceOrologioAttivo, creaCodiceOrologio, logout, revocaCodice
 import { VERSIONE } from '../version.ts';
 import { aggiornaApp, piuNuova, versioneServer } from '../lib/aggiornamento.ts';
 import { isNative } from '../lib/native.ts';
+import { cambiaColoreTema, coloriDiBase, colorePersonale, creaTema, eliminaTema, getTemi, getVersioneColori, impostaColore, rinominaTema, ripristinaColori, scegliTema, subscribeColori, temaAttivo, VOCI_COLORE, type ModoColori } from '../lib/coloriPalette.ts';
 import { impostaAspetto, PALETTE, TINTE, type Palette, type Stile, type Tema, type Tinta } from '../lib/theme.ts';
 import { impostaPromemoriaTimer } from '../lib/promemoriaTimer.ts';
 import { chiediPermessoSito, permessoSito, type PermessoSito } from '../lib/notificaTimerSito.ts';
@@ -247,16 +248,7 @@ export function Aspetto() {
         )}
         {(a.stile === 'base' || a.stile === 'morbido') && (
           <>
-            <Sec a={`Palette · ${NOMI_TINTE[a.tinta].nome}`} />
-            {TINTE.map((t) => (
-              <button key={t} className={clsx('opt', a.tinta === t && 'sel')} onClick={() => impostaAspetto({ tinta: t })} aria-pressed={a.tinta === t}>
-                <span className="sw2" style={{ background: NOMI_TINTE[t].colore, border: '1px solid rgba(128,128,128,.4)' }} />
-                <span className="grow t1">{NOMI_TINTE[t].nome}</span>
-                <span className="t2">{NOMI_TINTE[t].desc}</span>
-                {a.tinta === t && <span className="ok">✓</span>}
-              </button>
-            ))}
-            <div className="t2">Cambia sfondi, filetti, testi e colore d’accento (pulsanti, scheda scelta, pulsante nuova nota), sia nel tema chiaro sia nello scuro.</div>
+            <ScegliPalette tinta={a.tinta} chiave={`${a.tinta}-${a.tema}-${a.stile}`} />
           </>
         )}
         <Sec a="Anteprima" />
@@ -266,6 +258,116 @@ export function Aspetto() {
         </div>
         <div className="t2" style={{ marginTop: 12 }}>Il tema si applica subito e resta salvato sul dispositivo, anche offline.</div>
       </div>
+    </>
+  );
+}
+
+/**
+ * Palette del Flat e del Morbido: le quattro di base e i temi colore creati dall'utente («＋ Nuovo tema colore» copia i colori in uso,
+ * chiaro e scuro, con un nome). Sotto, i colori della palette o del tema scelto.
+ */
+function ScegliPalette({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
+  useSyncExternalStore(subscribeColori, getVersioneColori);
+  const temi = getTemi();
+  const ta = temaAttivo();
+  const [nuovo, setNuovo] = useState<string | undefined>(undefined);
+  const crea = () => {
+    const t = creaTema(nuovo ?? '', tinta);
+    impostaAspetto({ tinta: t.base });
+    scegliTema(t.id);
+    setNuovo(undefined);
+  };
+  return (
+    <>
+      <Sec a={`Palette · ${ta ? ta.nome : NOMI_TINTE[tinta].nome}`} />
+      {TINTE.map((t) => (
+        <button key={t} className={clsx('opt', !ta && tinta === t && 'sel')} onClick={() => { scegliTema(undefined); impostaAspetto({ tinta: t }); }} aria-pressed={!ta && tinta === t}>
+          <span className="sw2" style={{ background: NOMI_TINTE[t].colore, border: '1px solid rgba(128,128,128,.4)' }} />
+          <span className="grow t1">{NOMI_TINTE[t].nome}</span>
+          <span className="t2">{NOMI_TINTE[t].desc}</span>
+          {!ta && tinta === t && <span className="ok">✓</span>}
+        </button>
+      ))}
+      {temi.map((t) => (
+        <button key={t.id} className={clsx('opt', ta?.id === t.id && 'sel')} onClick={() => { impostaAspetto({ tinta: t.base }); scegliTema(t.id); }} aria-pressed={ta?.id === t.id}>
+          <span className="sw2 sw-tema" style={{ background: `linear-gradient(135deg, ${t.chiaro['--bg'] ?? '#eee'} 0 50%, ${t.chiaro['--accent'] ?? '#888'} 50%)`, border: '1px solid rgba(128,128,128,.4)' }} />
+          <span className="grow t1">{t.nome}</span>
+          <span className="t2">tema tuo · da {NOMI_TINTE[t.base].nome.toLowerCase()}</span>
+          {ta?.id === t.id && <span className="ok">✓</span>}
+        </button>
+      ))}
+      {nuovo === undefined
+        ? <button type="button" className="btn sobrio nuovo-tema" onClick={() => setNuovo('')}>＋ Nuovo tema colore</button>
+        : (
+          <form className="field nuovo-tema-campo" onSubmit={(e) => { e.preventDefault(); crea(); }}>
+            <input value={nuovo} autoFocus maxLength={40} placeholder="Nome del tema" aria-label="Nome del nuovo tema colore" style={{ textAlign: 'left' }} onChange={(e) => setNuovo(e.target.value)} />
+            <button type="submit" className="chip" disabled={!nuovo.trim()}>Crea</button>
+            <button type="button" className="chip" onClick={() => setNuovo(undefined)}>Annulla</button>
+          </form>
+        )}
+      <div className="t2">Cambia sfondi, filetti, testi e colore d’accento, sia nel tema chiaro sia nello scuro. Un nuovo tema parte dai colori in uso adesso; poi li cambi qui sotto.</div>
+      <ColoriTinta tinta={tinta} chiave={`${chiave}-${ta?.id ?? ''}`} />
+    </>
+  );
+}
+
+/**
+ * Colori della palette o del tema scelto, nel tema chiaro o scuro in uso: per ognuno il selettore del colore e il codice. Nelle palette
+ * di base i colori cambiati hanno «↺»; un tema creato dall'utente si può rinominare ed eliminare. Si applicano subito in tutta l'app
+ * (e al «+» del widget) e si sincronizzano con gli altri dispositivi. Per l'altro tema (chiaro/scuro) si cambia tema qui sopra.
+ */
+function ColoriTinta({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
+  useSyncExternalStore(subscribeColori, getVersioneColori);
+  const ta = temaAttivo();
+  const modo: ModoColori = document.documentElement.dataset.theme === 'dark' ? 'scuro' : 'chiaro';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const base = useMemo(() => coloriDiBase(), [chiave, modo]);
+  const cambiati = ta ? 0 : VOCI_COLORE.filter((x) => colorePersonale(tinta, modo, x.v)).length;
+  const imposta = (v: string, c: string | undefined) => {
+    if (ta) { if (c) cambiaColoreTema(ta.id, modo, v, c); } else impostaColore(tinta, modo, v, c);
+  };
+  return (
+    <>
+      <Sec a={`Colori · ${ta ? ta.nome : NOMI_TINTE[tinta].nome} · tema ${modo}`} />
+      {ta && (
+        <div className="field">
+          <span>Nome</span>
+          <input key={ta.id} defaultValue={ta.nome} maxLength={40} aria-label="Nome del tema colore" onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== ta.nome) rinominaTema(ta.id, n); }} />
+        </div>
+      )}
+      <div className="t2">Tocca un quadratino per scegliere il colore. Valgono per {ta ? 'questo tema' : 'questa palette'} nel tema {modo}: per l’altro, cambia tema qui sopra.</div>
+      <div className="card colori-tinta">
+        {VOCI_COLORE.map(({ v, nome, desc }) => {
+          const mio = ta ? undefined : colorePersonale(tinta, modo, v);
+          const val = (ta ? ta[modo][v] : mio) ?? base[v];
+          return (
+            <div key={v} className="colore-riga">
+              <label className="colore-campione" style={{ background: val }}>
+                <input type="color" value={val} aria-label={`${nome}: scegli il colore`} onChange={(e) => imposta(v, e.target.value)} />
+              </label>
+              <div className="grow">
+                <div className="t1">{nome}</div>
+                <div className="t2">{desc}</div>
+              </div>
+              <input key={val} className="colore-hex" defaultValue={val.toUpperCase()} spellCheck={false} aria-label={`${nome}: codice del colore`}
+                onChange={(e) => { const x = e.target.value.trim(); if (/^#[0-9a-f]{6}$/i.test(x)) imposta(v, x); }} />
+              {mio
+                ? <button type="button" className="chip" aria-label={`${nome}: torna al colore di base`} onClick={() => imposta(v, undefined)}>↺</button>
+                : <span className="colore-vuoto" />}
+            </div>
+          );
+        })}
+      </div>
+      {cambiati > 0 && (
+        <div className="btns" style={{ marginTop: 10 }}>
+          <button type="button" className="btn sobrio" onClick={() => ripristinaColori(tinta, modo)}>Ripristina i colori di base ({cambiati} cambiati)</button>
+        </div>
+      )}
+      {ta && (
+        <div className="btns" style={{ marginTop: 10 }}>
+          <button type="button" className="btn danger" onClick={() => { if (window.confirm(`Eliminare il tema «${ta.nome}»?`)) eliminaTema(ta.id); }}>Elimina il tema «{ta.nome}»</button>
+        </div>
+      )}
     </>
   );
 }

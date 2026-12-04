@@ -7,6 +7,7 @@ import { App } from './App.tsx';
 import { initStore, subscribe } from './lib/store.ts';
 import { avviaSync } from './lib/sync.ts';
 import { avviaTema } from './lib/theme.ts';
+import { avviaColoriPalette } from './lib/coloriPalette.ts';
 import { avviaPromemoria } from './lib/reminders.ts';
 import { avviaNotificaTimerSito } from './lib/notificaTimerSito.ts';
 import { avviaNotificheNative, isNative } from './lib/native.ts';
@@ -21,6 +22,7 @@ import { avviaArricchimento } from './lib/arricchimento.ts';
 
 // Punto d'ingresso. Tema, pesi della priorità e aptica non dipendono dai dati: partono subito, prima del disegno.
 avviaTema();
+avviaColoriPalette();
 avviaPesi();
 avviaPesiMargine();
 avviaHaptic();

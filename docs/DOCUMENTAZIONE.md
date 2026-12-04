@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.140.0
+- **Versione documento:** 0.143.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -49,7 +49,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `web/src/ui/kit.tsx` | Componenti di base: `Row` (la riga di ogni lista), `Sezione`, `GruppoProgetto`, `Seg`, `Scelta`, `Field`… |
 | `web/src/ui/nav.tsx` | Pila «indietro», livelli (`useLayer`), `ROUTINE_VISIBILI` |
 | `web/src/screens/` | Una schermata per file: `Oggi` (Priorità), `Fare` (Attività), `Scoprire` (Svago), `Curiosita`, `ItemDetail` (scheda), `Secondarie` (Altro, Aspetto, Account, Inbox, Archiviate, Completato…) |
-| `web/src/lib/` | Archivio locale (`store`), `sync`, `actions` (cambiare stato, completare), `sessione` (cronometro), `theme`, `widget`, notifiche (`native`, `reminders`, `promemoriaTimer`, `notificaTimerSito`), hook (`hooks`) |
+| `web/src/lib/` | Archivio locale (`store`), `sync`, `actions` (cambiare stato, completare), `sessione` (cronometro), `theme`, `coloriPalette` (colori personali e temi colore), `widget`, notifiche (`native`, `reminders`, `promemoriaTimer`, `notificaTimerSito`), hook (`hooks`) |
 | `web/src/styles.css` | Tutto lo stile; i blocchi in fondo sono per stile (`data-stile`) e per le righe piatte (`data-righe=piatte`) |
 | `web/src/stile-vetro.css` | Solo lo stile Vetro (`html[data-stile=vetro]`) |
 | `web/android/app/src/main/java/app/mytask/android/` | Codice nativo: plugin (`Haptica`, `Widget`, `Schermo`), widget (`WidgetBase`, `WidgetService`, `RigaFlat`, `WidgetDati`), `NotaRapidaActivity`, `AzioneActivity` |
@@ -127,6 +127,13 @@ Tutto si salva sul dispositivo e si applica con attributi di `<html>` (`web/src/
 | Palette di Morbido e Flat | Grafite, **Menta** (predefinita), Panna, Ghiaccio | `data-tinta` |
 | Palette del Vetro | Grafite, Ghiaccio, Turchese, Smeraldo, Salvia, Lime, Ambra, Arancio | `data-pal` |
 
+- **Colori personali e temi colore** (`web/src/lib/coloriPalette.ts`; Flat e Morbido, non il Vetro): sotto la scelta della palette ci
+  sono i 13 colori della palette in uso nel tema chiaro o scuro attuale (sfondo, superficie, superficie 2, filetti, testo, testo
+  secondario, testo tenue, bordo dei campi, colore primario, primario tenue, priorità bassa/media/alta), con selettore e codice; un
+  colore cambiato ha «↺» e c'è «Ripristina i colori di base». «＋ Nuovo tema colore» crea un tema con un nome copiando i colori in uso
+  (chiaro e scuro); i temi compaiono sotto le quattro palette, si scelgono, si rinominano e si eliminano. I colori vanno come proprietà
+  sul tag `<html>` (vincono sul foglio di stile); il primario va anche al «+» del widget e la superficie alla barra di stato.
+  Colori personali (chiave `coloriPalette`) e temi (chiave `temiColore`) si sincronizzano col server; il tema scelto è del dispositivo.
 - **Struttura unica delle righe:** in tutti gli stili `<html>` ha `data-righe=piatte`: righe a altezza fissa, targhette, cartelle
   dei progetti, lista dei passi, barre della priorità nella scheda e rosso unico sono quelli del Flat. Gli stili cambiano solo
   superfici, colori e angoli.

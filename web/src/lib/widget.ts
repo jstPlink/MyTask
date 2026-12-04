@@ -11,6 +11,7 @@ import { completaVoce, nuovaVoce } from './actions.ts';
 import { finisciSessione, getSessione, iniziaLavoro, mettiInPausa, passaA, riprendi, subscribeSessione } from './sessione.ts';
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
 import { getAspetto, subscribeAspetto, type Tinta } from './theme.ts';
+import { colorePersonale, subscribeColori, temaAttivo } from './coloriPalette.ts';
 import { debounce } from './util.ts';
 import { getSemeCuriosita, subscribeSemeCuriosita } from './semeCuriosita.ts';
 
@@ -64,7 +65,13 @@ async function applicaAzioni() {
 
 /** Colore primario della palette scelta nell'app, chiaro e scuro («#chiaro|#scuro»): il «+» del widget lo usa per il segno e il contorno. */
 const ACCENTI: Record<Tinta, string> = { grafite: '#4B5058|#C3C7CF', menta: '#2E7D63|#6FCF9B', panna: '#B0693A|#E6B084', ghiaccio: '#2F6DB0|#8DBDF0' };
-function accentoWidget(): string { return ACCENTI[getAspetto().tinta] ?? ACCENTI.grafite; }
+function accentoWidget(): string {
+  const t = getAspetto().tinta;
+  const [c, s] = (ACCENTI[t] ?? ACCENTI.grafite).split('|');
+  const ta = temaAttivo();
+  if (ta) return `${ta.chiaro['--accent'] ?? c}|${ta.scuro['--accent'] ?? s}`;
+  return `${colorePersonale(t, 'chiaro', '--accent') ?? c}|${colorePersonale(t, 'scuro', '--accent') ?? s}`;
+}
 
 /**
  * Colori delle priorità (basso, medio, alto) per il widget, chiari e scuri («#b,#m,#a|#b,#m,#a»): nello stile Morbido quelli della
@@ -100,6 +107,7 @@ export function avviaWidget() {
   subscribe(spingi);
   subscribeSessione(spingi);
   subscribeSemeCuriosita(spingi); // curiosità nuove a ogni apertura: anche il widget le mostra
+  subscribeColori(spingi); // colori personali: il «+» del widget prende il nuovo primario
   subscribeAspetto(spingi); // cambio di palette: il «+» del widget e le targhette prendono i nuovi colori
   void CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) void ciclo(); });
   setInterval(spingi, 5 * 60_000);
