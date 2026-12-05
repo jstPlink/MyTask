@@ -15,7 +15,7 @@ import { apiBase, codiceOrologioAttivo, creaCodiceOrologio, logout, revocaCodice
 import { VERSIONE } from '../version.ts';
 import { aggiornaApp, piuNuova, versioneServer } from '../lib/aggiornamento.ts';
 import { isNative } from '../lib/native.ts';
-import { cambiaColoreTema, coloriDiBase, colorePersonale, creaTema, eliminaTema, getTemi, getVersioneColori, impostaColore, rinominaTema, ripristinaColori, scegliTema, subscribeColori, temaAttivo, VOCI_COLORE, type ModoColori } from '../lib/coloriPalette.ts';
+import { cambiaColoreTema, coloriDiBase, colorePersonale, creaTema, eliminaTema, getTemi, getVersioneColori, impostaColore, rinominaTema, ripristinaColori, scegliTema, subscribeColori, temaAttivo, vociPerStile, type ModoColori } from '../lib/coloriPalette.ts';
 import { impostaAspetto, PALETTE, TINTE, type Palette, type Stile, type Tema, type Tinta } from '../lib/theme.ts';
 import { impostaPromemoriaTimer } from '../lib/promemoriaTimer.ts';
 import { chiediPermessoSito, permessoSito, type PermessoSito } from '../lib/notificaTimerSito.ts';
@@ -318,11 +318,12 @@ function ScegliPalette({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
  */
 function ColoriTinta({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
   useSyncExternalStore(subscribeColori, getVersioneColori);
+  const voci = vociPerStile(useAspetto().stile);
   const ta = temaAttivo();
   const modo: ModoColori = document.documentElement.dataset.theme === 'dark' ? 'scuro' : 'chiaro';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const base = useMemo(() => coloriDiBase(), [chiave, modo]);
-  const cambiati = ta ? 0 : VOCI_COLORE.filter((x) => colorePersonale(tinta, modo, x.v)).length;
+  const cambiati = ta ? 0 : voci.filter((x) => colorePersonale(tinta, modo, x.v)).length;
   const imposta = (v: string, c: string | undefined) => {
     if (ta) { if (c) cambiaColoreTema(ta.id, modo, v, c); } else impostaColore(tinta, modo, v, c);
   };
@@ -337,7 +338,7 @@ function ColoriTinta({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
       )}
       <div className="t2">Tocca un quadratino per scegliere il colore. Valgono per {ta ? 'questo tema' : 'questa palette'} nel tema {modo}: per l’altro, cambia tema qui sopra.</div>
       <div className="card colori-tinta">
-        {VOCI_COLORE.map(({ v, nome, desc }) => {
+        {voci.map(({ v, nome, desc }) => {
           const mio = ta ? undefined : colorePersonale(tinta, modo, v);
           const val = (ta ? ta[modo][v] : mio) ?? base[v];
           return (

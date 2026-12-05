@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.143.0
+- **Versione documento:** 0.144.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -128,8 +128,10 @@ Tutto si salva sul dispositivo e si applica con attributi di `<html>` (`web/src/
 | Palette del Vetro | Grafite, Ghiaccio, Turchese, Smeraldo, Salvia, Lime, Ambra, Arancio | `data-pal` |
 
 - **Colori personali e temi colore** (`web/src/lib/coloriPalette.ts`; Flat e Morbido, non il Vetro): sotto la scelta della palette ci
-  sono i 13 colori della palette in uso nel tema chiaro o scuro attuale (sfondo, superficie, superficie 2, filetti, testo, testo
-  secondario, testo tenue, bordo dei campi, colore primario, primario tenue, priorità bassa/media/alta), con selettore e codice; un
+  sono i colori della palette in uso nel tema chiaro o scuro attuale, con selettore e codice: sfondo, superficie, superficie 2,
+  filetti, testo, testo secondario, colore primario, primario tenue, priorità bassa/media/alta; in più «Schede» nel Morbido e
+  «Testo tenue» e «Bordo dei campi» nel Flat. Nel Morbido il testo tenue è il testo secondario, il contorno dei campi usa i filetti,
+  il campo degli appunti ha il colore dello sfondo e tutti i riquadri (anche quelli in evidenza) il colore «Schede». Un
   colore cambiato ha «↺» e c'è «Ripristina i colori di base». «＋ Nuovo tema colore» crea un tema con un nome copiando i colori in uso
   (chiaro e scuro); i temi compaiono sotto le quattro palette, si scelgono, si rinominano e si eliminano. I colori vanno come proprietà
   sul tag `<html>` (vincono sul foglio di stile); il primario va anche al «+» del widget e la superficie alla barra di stato.

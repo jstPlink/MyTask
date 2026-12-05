@@ -4,28 +4,32 @@
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 import type { ImpostazioniSync } from '../../../shared/types.ts';
-import { getAspetto, subscribeAspetto, TINTE, type Tinta } from './theme.ts';
+import { getAspetto, subscribeAspetto, TINTE, type Stile, type Tinta } from './theme.ts';
 
 export type ModoColori = 'chiaro' | 'scuro';
 /** Per palette e tema: variabile CSS («--bg») → colore «#rrggbb». */
 export type ColoriPersonali = Partial<Record<Tinta, Partial<Record<ModoColori, Record<string, string>>>>>;
 
 /** I colori che si possono cambiare, nell'ordine in cui compaiono nell'app. */
-export const VOCI_COLORE: { v: string; nome: string; desc: string }[] = [
-  { v: '--bg', nome: 'Sfondo', desc: 'fondo delle pagine' },
-  { v: '--surface', nome: 'Superficie', desc: 'schede, campi, barra di stato' },
+export const VOCI_COLORE: { v: string; nome: string; desc: string; stili?: Stile[] }[] = [
+  { v: '--bg', nome: 'Sfondo', desc: 'fondo delle pagine, campo degli appunti' },
+  { v: '--card', nome: 'Schede', desc: 'note, riquadri, barra delle schede', stili: ['morbido'] },
+  { v: '--surface', nome: 'Superficie', desc: 'campi, targhette, barra di stato' },
   { v: '--surface2', nome: 'Superficie 2', desc: 'pulsanti, testate dei progetti' },
-  { v: '--line', nome: 'Filetti', desc: 'linee di separazione' },
+  { v: '--line', nome: 'Filetti', desc: 'linee di separazione e contorno dei campi' },
   { v: '--ink', nome: 'Testo', desc: 'titoli, testo, targhetta del tempo' },
-  { v: '--mid', nome: 'Testo secondario', desc: 'dettagli e riepiloghi' },
-  { v: '--soft', nome: 'Testo tenue', desc: 'etichette, icone spente' },
-  { v: '--bordo-campo', nome: 'Bordo dei campi', desc: 'contorno di campi e caselle' },
+  { v: '--mid', nome: 'Testo secondario', desc: 'dettagli, riepiloghi, etichette, icone spente' },
+  { v: '--soft', nome: 'Testo tenue', desc: 'etichette, icone spente', stili: ['base'] },
+  { v: '--bordo-campo', nome: 'Bordo dei campi', desc: 'contorno di campi e caselle', stili: ['base'] },
   { v: '--accent', nome: 'Colore primario', desc: 'Fatta, +, scheda scelta, Inizia' },
   { v: '--accent-soft', nome: 'Primario tenue', desc: 'fondo della scheda scelta' },
   { v: '--p1', nome: 'Priorità bassa', desc: 'targhetta della posizione' },
   { v: '--p2', nome: 'Priorità media', desc: 'targhetta della posizione' },
   { v: '--p3', nome: 'Priorità alta', desc: 'targhetta della posizione' },
 ];
+
+/** I colori che si possono cambiare nello stile dato (il Morbido ha «Schede», il Flat «Testo tenue» e «Bordo dei campi»). */
+export const vociPerStile = (stile: Stile) => VOCI_COLORE.filter((x) => !x.stili || x.stili.includes(stile));
 
 /** Tema colore creato dall'utente: parte da una palette («base», che dà anche gli stili delle regole) e ha tutti i colori, chiaro e scuro. */
 export interface TemaColore { id: string; nome: string; base: Tinta; chiaro: Record<string, string>; scuro: Record<string, string> }
@@ -90,7 +94,9 @@ function applicaColori() {
   const ta = temaAttivo();
   const c = ta ? ta[modo] : salvati[a.tinta]?.[modo];
   if (!c) return;
+  const ammesse = new Set(vociPerStile(a.stile).map((x) => x.v));
   for (const [k, v] of Object.entries(c)) {
+    if (!ammesse.has(k)) continue;
     el.style.setProperty(k, v);
     if (k === '--accent') el.style.setProperty(modo === 'scuro' ? '--accent-d' : '--accent-l', v);
     if (k === '--accent-soft') el.style.setProperty(modo === 'scuro' ? '--accent-soft-d' : '--accent-soft-l', v);
@@ -153,8 +159,7 @@ function istantanea(t: Tinta): Pick<TemaColore, 'chiaro' | 'scuro'> {
   for (const m of ['chiaro', 'scuro'] as ModoColori[]) {
     el.dataset.theme = m === 'scuro' ? 'dark' : 'light';
     SCRITTE.forEach((p) => el.style.removeProperty(p));
-    const cs = getComputedStyle(el);
-    for (const { v } of VOCI_COLORE) out[m][v] = salvati[t]?.[m]?.[v] ?? inHex(cs.getPropertyValue(v).trim());
+    for (const { v } of VOCI_COLORE) out[m][v] = salvati[t]?.[m]?.[v] ?? leggi(v);
   }
   el.dataset.theme = prima.theme;
   el.dataset.tinta = prima.tinta;
@@ -216,19 +221,29 @@ export function ripristinaColori(t: Tinta, m: ModoColori) {
 export function coloriDiBase(): Record<string, string> {
   const el = document.documentElement;
   SCRITTE.forEach((p) => el.style.removeProperty(p));
-  const cs = getComputedStyle(el);
   const out: Record<string, string> = {};
-  for (const { v } of VOCI_COLORE) out[v] = inHex(cs.getPropertyValue(v).trim());
+  for (const { v } of VOCI_COLORE) out[v] = leggi(v);
   applicaColori();
   return out;
 }
 
-/** «#ABC», «#AABBCC» o «rgb(…)» → «#aabbcc» (quello che vuole il selettore del colore). */
+/** Colore finale di una variabile CSS in «#rrggbb», anche se è un misto (color-mix): lo legge da un elemento di prova nella pagina. */
+function leggi(v: string): string {
+  const prova = document.createElement('i');
+  prova.style.cssText = `position:absolute;visibility:hidden;color:var(${v})`;
+  document.body.appendChild(prova);
+  const c = getComputedStyle(prova).color;
+  prova.remove();
+  return inHex(c);
+}
+
+/** «rgb(…)» o «color(srgb r g b)» (0-1) → «#aabbcc» (quello che vuole il selettore del colore). */
 function inHex(s: string): string {
-  if (/^#[0-9a-f]{3}$/i.test(s)) return `#${s.slice(1).split('').map((c) => c + c).join('')}`.toLowerCase();
-  if (HEX.test(s)) return s.toLowerCase();
-  const m = s.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/);
-  if (m) return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+  const hex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  const m = s.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/);
+  if (m) return `#${hex(+m[1])}${hex(+m[2])}${hex(+m[3])}`;
+  const c = s.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+  if (c) return `#${hex(+c[1] * 255)}${hex(+c[2] * 255)}${hex(+c[3] * 255)}`;
   return '#808080';
 }
 

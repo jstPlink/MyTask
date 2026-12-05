@@ -1267,3 +1267,9 @@ html:is([data-stile=base], [data-stile=morbido]) .fab, html:is([data-stile=base]
 .colore-vuoto { flex: none; width: 34px; }
 .btn.nuovo-tema { display: block; width: 100%; margin: 8px 0 4px; }
 .nuovo-tema-campo { gap: 6px; }
+
+/* ---- Morbido: un solo testo secondario (niente «testo tenue»), niente colore a parte per il bordo dei campi (usa i filetti),
+   appunti della nota sul colore dello sfondo, e tutti i riquadri (anche quelli in evidenza) sul colore «Schede» ---- */
+html[data-stile=morbido][data-theme][data-tinta] { --soft: var(--mid); --bordo-campo: var(--line); }
+html[data-stile=morbido] .textarea { background: var(--bg); }
+html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: var(--card); }
