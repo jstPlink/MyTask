@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.144.0
+- **Versione documento:** 0.145.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -144,10 +144,9 @@ Tutto si salva sul dispositivo e si applica con attributi di `<html>` (`web/src/
   (Grafite #4B5058, Menta #2E7D63, Panna #B0693A, Ghiaccio #2F6DB0).
 - **Morbido** (`docs/scheda-stile-morbido.html`): note e riquadri come schede chiare con ombra, angoli grandi (16 px, 8 per le
   targhette), testate grigie; usa le palette del Flat. Codice: blocchi «Stile Morbido» in fondo a `styles.css`.
-  Nel Morbido anche i **colori delle priorità** seguono la palette: tre toni dello stesso colore, più marcato = più importante
-  (Grafite grigi #A3A6AC / #5E636B / #1F2227, Menta verdi #9DB5A8 / #4FA37F / #1E6B50, Panna marroni #B3A897 / #A06A3C / #6B3A22,
-  Ghiaccio blu #9FB3C8 / #4C86C6 / #1C4E89; in scuro gli stessi toni schiariti, l'alto quasi bianco). Il rosso delle scadenze
-  (`--warn`) resta rosso. Flat e Vetro tengono grigio, giallo e rosso.
+  I **colori delle priorità** sono gli originali in tutti gli stili e palette: grigio, giallo, rosso (#8A93A0 / #D9A400 / #D32F2F;
+  in scuro #7B8493 / #F4C542 / #FF6B6B); si possono cambiare per palette in Aspetto. Le proposte per palette restano in
+  `docs/mockup-priorita-tinte.html`.
 - **Vetro** (`docs/scheda-stile-vetro.html`): carattere Figtree, pannelli di vetro, testate a fascia, palette proprie con colori di
   significato (positivo, avvertenza gialla, negativo); in chiaro è piatto. Codice: `web/src/stile-vetro.css`.
 - Il vecchio `colore` d'accento (Verde, Petrolio, Indaco, `data-accent`) resta nel codice ma non si sceglie più: l'accento lo
@@ -600,7 +599,7 @@ Windows». Il sito dentro la finestra segue il server.
   Priorità) e **Curiosità** (quelle del turno). Ogni riga è quella dello stile Flat dell'app (`riga_flat.xml`, disegni a runtime in
   `RigaFlat.java`): targhetta di posizione (per le curiosità la lampadina col «?»), titolo, targhetta delle note e data sotto, a destra la stima o la targhetta del tempo
   lavorato. Colori fissi del Flat grafite; il «+» (70 dp, `RigaFlat.piu`) usa l'accento della palette che l'app manda (`accento`),
-  le targhette i colori delle priorità della palette nello stile Morbido (`priorita`, «basso,medio,alto|scuri»; altrimenti grigio, giallo, rosso).
+  le targhette i colori originali delle priorità, grigio, giallo, rosso (l'app manda `priorita` vuoto; il campo «basso,medio,alto|scuri» resta per il futuro).
 - **Tocchi:** qualsiasi tocco (riga, intestazione, «Tutto fatto», sfondo) apre l'app sulla pagina Priorità (`AzioneActivity` accoda
   `priorita`, `consumaRichiestaPriorita` in `web/src/lib/widget.ts`). Il **+** apre la nota veloce.
 - **Nota veloce** (`NotaRapidaActivity`): barra sopra la tastiera che mostra le note con parole simili (su un archivio compatto); **↑**

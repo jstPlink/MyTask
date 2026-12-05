@@ -73,20 +73,8 @@ function accentoWidget(): string {
   return `${colorePersonale(t, 'chiaro', '--accent') ?? c}|${colorePersonale(t, 'scuro', '--accent') ?? s}`;
 }
 
-/**
- * Colori delle priorità (basso, medio, alto) per il widget, chiari e scuri («#b,#m,#a|#b,#m,#a»): nello stile Morbido quelli della
- * palette (come `--p1..3` in styles.css), negli altri stili quelli di base.
- */
-const PRIORITA: Record<Tinta, string> = {
-  grafite: '#A3A6AC,#5E636B,#1F2227|#6E7178,#B4B8C0,#F7F8FA',
-  menta: '#9DB5A8,#4FA37F,#1E6B50|#6C8277,#6FCF9B,#B4F2D0',
-  panna: '#B3A897,#A06A3C,#6B3A22|#7E7568,#D9A273,#F5D2B0',
-  ghiaccio: '#9FB3C8,#4C86C6,#1C4E89|#6B7C8F,#8DBDF0,#D6E8FF',
-};
-function prioritaWidget(): string {
-  const a = getAspetto();
-  return a.stile === 'morbido' ? (PRIORITA[a.tinta] ?? '') : '';
-}
+/** Colori delle priorità per il widget: vuoto = quelli originali (grigio, giallo, rosso), uguali in tutti gli stili e palette. */
+function prioritaWidget(): string { return ''; }
 
 /** Manda al widget le righe di oggi, la sessione di lavoro e l'archivio (per la ricerca nel widget). */
 async function spingiLista() {
