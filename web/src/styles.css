@@ -1294,3 +1294,5 @@ html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: v
 .dim.dim-confronto { z-index: 40; }
 .sheet.confronto { z-index: 41; }
 .cf-caso { display: block; width: calc(100% - 32px); margin: 4px 16px 8px; }
+.cf-fasce { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }
+.cf-fasce .btn { padding: 13px; font-size: 15px; }

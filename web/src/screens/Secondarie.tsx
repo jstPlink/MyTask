@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { NOMI_TIPO, type Item, type Tipo } from '../../../shared/types.ts';
 import { formatShortYear, monthKey, monthLabel, today } from '../../../shared/dates.ts';
-import { daParte, archivio, dataChiusura, inbox } from '../../../shared/views.ts';
+import { completatiCollezione, daParte, archivio, dataChiusura, inbox } from '../../../shared/views.ts';
 import { riapri } from '../../../shared/recurrence.ts';
 import { useAspetto, useAuth, useItems, usePromemoriaTimer, useSyncStatus } from '../lib/hooks.ts';
 import { saveItem, setAuth } from '../lib/store.ts';
@@ -21,6 +21,8 @@ import { impostaPromemoriaTimer } from '../lib/promemoriaTimer.ts';
 import { chiediPermessoSito, permessoSito, type PermessoSito } from '../lib/notificaTimerSito.ts';
 import { INTERVALLI_PROMEMORIA_MIN } from '../../../shared/sessione.ts';
 import { mostraToast } from '../lib/toast.ts';
+import { stimaDomandeRiordino } from '../../../shared/classifica.ts';
+import { avviaRiordino, copiaOrdineDisponibile, proseguiRiordino, riordinoInCorso, ripristinaOrdineFilm } from '../lib/confrontoClassifica.ts';
 import { Back, Chips, Empty, Field, Row, Sec, Seg, Top } from '../ui/kit.tsx';
 import { useNav } from '../ui/nav.tsx';
 import { clsx } from '../lib/util.ts';
@@ -57,9 +59,36 @@ export function Altro() {
         <Sec a="Bilanciatori" />
         {voce('Bilanciatore della priorità', undefined, { k: 'pesi' })}
         {voce('Bilanciatore del margine', undefined, { k: 'pesimargine' })}
+        <Sec a="Debug" />
+        <DebugClassifica />
         <Sec a="Versione" />
         <VersioneApp />
       </div>
+    </>
+  );
+}
+
+/**
+ * Debug della classifica dei film già visti: «Riordina tutti i film da zero» azzera l'ordine (tenendone una copia) e li rimette in
+ * classifica uno alla volta con le domande «meglio o peggio»; si può interrompere e riprendere, o tornare all'ordine di prima.
+ */
+function DebugClassifica() {
+  const items = useItems();
+  const nFilm = useMemo(() => completatiCollezione(items, ['film']).length, [items]);
+  const [, ridisegna] = useState(0);
+  const incorso = riordinoInCorso();
+  const copia = copiaOrdineDisponibile();
+  const domande = stimaDomandeRiordino(nFilm).toLocaleString('it-IT');
+  const parti = () => {
+    if (!window.confirm(`Azzero l'ordine di ${nFilm} film già visti. Prima scegli una fascia per ognuno (molto bello, bello, neutro, brutto, molto brutto), poi li metto in ordine con circa ${domande} domande «meglio o peggio» dentro ogni fascia. Si può interrompere e riprendere. L'ordine di prima resta salvato per tornare indietro. Continuare?`)) return;
+    avviaRiordino('film');
+    ridisegna((x) => x + 1);
+  };
+  return (
+    <>
+      {incorso && <button className="field link" onClick={() => proseguiRiordino()}><b style={{ fontWeight: 620 }}>Continua il riordino dei film</b><span className="muted">{incorso.rimasti} {incorso.fase === 'fasce' ? 'da valutare' : 'da mettere'} ›</span></button>}
+      <button className="field link" disabled={nFilm < 2} onClick={parti}><b style={{ fontWeight: 620 }}>Riordina tutti i film da zero</b><span className="muted">{nFilm} film ›</span></button>
+      {copia && <button className="field link" onClick={() => { ripristinaOrdineFilm(); ridisegna((x) => x + 1); }}><b style={{ fontWeight: 620 }}>Ripristina l'ordine di prima</b><span className="muted">›</span></button>}
     </>
   );
 }
