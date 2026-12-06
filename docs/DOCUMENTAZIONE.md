@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.150.0
+- **Versione documento:** 0.151.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -240,7 +240,7 @@ tutte le parole devono comparire; filtra anche i passi) e poi tre **pulsanti di 
 da soli (**Attività**, **Progetti**, **Esperienze**; ricordati sul dispositivo in `mytask.attivita.mostra`, di base tutti accesi).
 Niente sotto-schede né tempo totale. In cima il gruppo collassabile **«Già fatte»** (`GruppoFatte`, come «Già visti» dello svago;
 `mytask.attivita.fatte`): le note completate dei tipi accesi dai pulsanti, le più recenti prima (`completate`).
-Tutti i gruppi delle già fatte (Attività, Svago, Curiosità) mostrano le righe **a blocchi di 10**, con «Mostra altro (n)» in fondo;
+Tutti i gruppi delle già fatte (Attività, Svago, Curiosità) mostrano le righe **a blocchi di 30**, con «Mostra altro (n)» in fondo;
 le righe **non sono barrate** e la loro data si legge rispetto al **giorno del completamento**, non a oggi («entro 5 nov» invece di
 «scaduta da 3 settimane»; `etichettaRiga` in `ui/kit.tsx`).
 
@@ -271,7 +271,8 @@ completate): apre un foglio (`ui/ConfrontoClassifica.tsx`, stato in `lib/confron
 partendo dall'opera a metà classifica e dimezzando a ogni risposta (pochi confronti anche con molte opere); si può tornare al
 confronto precedente. Alla fine l'ordine si salva (`ordinaCompletati`) e lo stesso foglio mostra lo spostamento: la riga si solleva,
 scorre al nuovo posto con i numeri che cambiano (parte piano, corre, frena piano, 1,5 secondi), resta ferma 2 secondi con «▲ +N» e il
-foglio si chiude; un avviso permette di annullare.
+foglio si chiude; un avviso permette di annullare. In Svago, sopra il gruppo (con almeno due opere e senza ricerca), il pulsante
+**«Riordina un film a caso»** (o «una serie», «un anime»…) apre lo stesso foglio per un'opera già vista scelta a caso.
 
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 

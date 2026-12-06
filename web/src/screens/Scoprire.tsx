@@ -8,6 +8,7 @@ import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
 import { GruppoFatte } from '../ui/GruppoFatte.tsx';
 import { useNav, type SubScoprire } from '../ui/nav.tsx';
+import { apriConfronto } from '../lib/confrontoClassifica.ts';
 
 const SUB: { id: SubScoprire; nome: string }[] = [
   { id: 'film', nome: 'Film' }, { id: 'serie', nome: 'Serie' }, { id: 'anime', nome: 'Anime' }, { id: 'gioco', nome: 'Giochi' },
@@ -28,6 +29,7 @@ const NOMI_CONTA: Record<SubScoprire, [string, string]> = {
 function contaScoprire(n: number, sub: SubScoprire): string { return `${n} ${NOMI_CONTA[sub][n === 1 ? 0 : 1]}`; }
 
 const NOMI_FATTI: Record<SubScoprire, string> = { film: 'Già visti', serie: 'Già viste', anime: 'Già visti', gioco: 'Già giocati', libro: 'Già letti', ricetta: 'Già fatte' };
+const NOMI_A_CASO: Record<SubScoprire, string> = { film: 'un film', serie: 'una serie', anime: 'un anime', gioco: 'un gioco', libro: 'un libro', ricetta: 'una ricetta' };
 const CHIAVE_FATTI = 'mytask.intrattenimento.fatti';
 /** Titolo della lista delle voci ancora da fare, che la separa dal gruppo delle già viste. */
 const NOMI_DA_FARE: Record<SubScoprire, string> = { film: 'Da vedere', serie: 'Da vedere', anime: 'Da vedere', gioco: 'Da giocare', libro: 'Da leggere', ricetta: 'Da cucinare' };
@@ -111,6 +113,9 @@ export function Scoprire() {
         <Seg nav uguali voci={SUB} attivo={sub} onChange={(s) => { nav.setScoprireSub(s); setSeme(Math.random()); }} />
       </div>
       <div className="scroll">
+        {fatti.length >= 2 && !filtro && (
+          <button type="button" className="btn sobrio cf-caso" onClick={() => apriConfronto(fatti[Math.floor(Math.random() * fatti.length)])}>Riordina {NOMI_A_CASO[sub]} a caso</button>
+        )}
         <GiaFatti key={sub} voci={fatti} nome={NOMI_FATTI[sub]} riordinabile={!filtro} />
         {lista.length === 0 && <Empty>{filtro ? 'Nessun risultato: prova con altre parole.' : 'Niente in lista.'}</Empty>}
         {lista.length > 0 && (

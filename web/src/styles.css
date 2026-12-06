@@ -1293,3 +1293,4 @@ html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: v
 /* il foglio «Meglio o peggio» si apre sopra la finestra della scheda (nel sito largo è a z-index 30) */
 .dim.dim-confronto { z-index: 40; }
 .sheet.confronto { z-index: 41; }
+.cf-caso { display: block; width: calc(100% - 32px); margin: 4px 16px 8px; }

@@ -2,11 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { clsx } from '../lib/util.ts';
 
 /** Quante note già completate si mostrano a ogni blocco. */
-export const BLOCCO_FATTE = 10;
+export const BLOCCO_FATTE = 30;
 
 /**
  * Gruppo collassabile delle note già completate, in cima alle liste (Svago, Attività, Curiosità): chiuso è una targhetta con il nome, il
- * numero e «Mostra ›»; aperto è un riquadro tinto nel colore primario con «Nascondi» e le righe, a blocchi di 10 con «Mostra altro» in
+ * numero e «Mostra ›»; aperto è un riquadro tinto nel colore primario con «Nascondi» e le righe, a blocchi di 30 righe con «Mostra altro» in
  * fondo. Aperto o chiuso resta com'era (salvato sul dispositivo con la chiave `chiave`). `children` riceve quante righe disegnare.
  */
 export function GruppoFatte({ nome, n, chiave, children }: { nome: string; n: number; chiave: string; children: (quante: number) => ReactNode }) {
