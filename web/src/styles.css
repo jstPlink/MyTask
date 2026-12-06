@@ -1290,3 +1290,6 @@ html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: v
 .rs-riga b { font-weight: 650; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rs-tag { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--accent); opacity: 0; transform: translateY(5px); transition: opacity .4s, transform .4s; }
 .rs-tag.on { opacity: 1; transform: none; }
+/* il foglio «Meglio o peggio» si apre sopra la finestra della scheda (nel sito largo è a z-index 30) */
+.dim.dim-confronto { z-index: 40; }
+.sheet.confronto { z-index: 41; }

@@ -90,7 +90,7 @@ function Foglio({ voce }: { voce: Item }) {
 
   return (
     <>
-      <div className="dim" onClick={risultato ? fine : chiudiConfronto} />
+      <div className="dim dim-confronto" onClick={risultato ? fine : chiudiConfronto} />
       {risultato ? (
         <RisultatoAnimato r={risultato} fine={fine} />
       ) : (
