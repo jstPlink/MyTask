@@ -22,6 +22,7 @@ import { PesiMargine } from './screens/PesiMargine.tsx';
 import { StoricoMargine } from './screens/StoricoMargine.tsx';
 import { RecensioneSheet } from './ui/Recensione.tsx';
 import { StatoMenu } from './ui/StatoMenu.tsx';
+import { ConfrontoClassifica } from './ui/ConfrontoClassifica.tsx';
 import { CompletamentoSheet } from './ui/CompletamentoSheet.tsx';
 import { AvanzamentoProgetto } from './ui/AvanzamentoProgetto.tsx';
 import { ControlloSessione } from './ui/ControlloSessione.tsx';
@@ -245,6 +246,7 @@ export function App() {
           {capture && <Capture />}
           <RecensioneSheet />
           <StatoMenu />
+          <ConfrontoClassifica />
           <CompletamentoSheet />
           <AvanzamentoProgetto />
           <ControlloSessione />
@@ -282,6 +284,7 @@ export function App() {
         {capture && <Capture />}
         <RecensioneSheet />
         <StatoMenu />
+        <ConfrontoClassifica />
         <CompletamentoSheet />
         <AvanzamentoProgetto />
         <ControlloSessione />

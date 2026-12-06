@@ -1264,3 +1264,11 @@ html[data-stile=morbido] .textarea { background: var(--surface2); }
 /* Morbido (chiaro e scuro): superficie = schede, filetti = sfondo, primario = testo, primario tenue = superficie 2, priorità bassa = testo secondario (non sono colori a parte) */
 html[data-stile=morbido][data-theme][data-tinta] { --surface: var(--card); --line: var(--bg); --accent: var(--ink); --accent-soft: var(--surface2); --p1: var(--mid); }
 html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: var(--card); }
+
+/* Foglio «Meglio o peggio» di Svago (ui/ConfrontoClassifica.tsx) e il suo pulsante sopra le opere già viste */
+.cf-apri { display: block; width: calc(100% - 32px); margin: 4px 16px 8px; }
+.cf-pos { flex: 0 0 auto; width: 26px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--mid); }
+.cf-titolo { font-size: 20px; line-height: 1.25; }
+.cf-azioni { display: flex; gap: 10px; margin: 18px 0 10px; }
+.cf-azioni .btn { flex: 1; padding: 14px; font-size: 16px; }
+.cf-indietro { width: 100%; }

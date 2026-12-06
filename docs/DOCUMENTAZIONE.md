@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.145.0
+- **Versione documento:** 0.148.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -266,6 +266,10 @@ delle voci da fare ha il suo titolo («Da vedere», «Da giocare», «Da leggere
 suo tipo con dentro la posizione, che è solo quella scelta dall'utente: tenendo premuta una riga (o trascinandola col mouse) la si
 sposta (`ordinaCompletati`, campo `ordine`, 0 = la preferita). Le opere mai spostate vengono dopo, le più recenti prima (quelle «In passato» per ultime)
 (`completatiCollezione`). Durante una ricerca le righe non si spostano.
+Sopra il gruppo, con almeno due opere completate e senza ricerca, il pulsante **«Metti in classifica: meglio o peggio»** apre un
+foglio (`ui/ConfrontoClassifica.tsx`, stato in `lib/confrontoClassifica.ts`): si sceglie un'opera già completata e la app chiede «è
+meglio o peggio di X?» partendo dall'opera a metà classifica e dimezzando a ogni risposta (pochi confronti anche con molte opere);
+si può tornare al confronto precedente. Alla fine l'opera prende il suo posto (`ordinaCompletati`) e un avviso permette di annullare.
 
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 
