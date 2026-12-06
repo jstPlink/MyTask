@@ -98,8 +98,7 @@ anche offline, e gira in Docker sul NAS dell'utente.
 
 Sotto i 900 px il sito è identico al telefono.
 
-- **Barra laterale** al posto delle schede: nome dell'app, campo **«Scrivi una nota…»** (scorciatoia N), **ricerca generale**
-  (scorciatoia /), Inbox con il contatore (separata da una linea), le sezioni principali con i conteggi (il gruppo
+- **Barra laterale** al posto delle schede: nome dell'app, campo **«Scrivi una nota…»**, **ricerca generale**, Inbox con il contatore (separata da una linea), le sezioni principali con i conteggi (il gruppo
   Svago mostra le sotto-sezioni solo quando è attivo); in fondo «Tema scuro/chiaro», «Impostazioni» (attiva
   anche nelle sue sottopagine), la versione e, solo offline, lo stato di sincronizzazione.
 - **Contenuto centrato:** colonna larga al massimo 760 px a destra della barra.
@@ -109,7 +108,7 @@ Sotto i 900 px il sito è identico al telefono.
   Inbox · Apri»; Esc svuota; mentre si scrive compaiono le note con le stesse parole.
 - **Ricerca** (`screens/Ricerca.tsx`): per parole, senza maiuscole né accenti, in titolo, note, «consigliato da», «con chi», zone
   e checklist; prima le voci aperte; da 2 lettere. Sul sito le schede non hanno una ricerca propria (sul telefono sì).
-- **Scorciatoie:** N (campo nuova nota), / (ricerca), Esc (svuota il campo, chiude finestra o ricerca).
+- **Tastiera:** Esc svuota il campo, chiude finestra o ricerca (nessuna scorciatoia per scrivere o cercare).
 - **Aggiornamento:** ogni 10 minuti, all'avvio e al ritorno sulla finestra il sito confronta la sua versione con `/api/health`;
   se il server è più nuovo compare «Nuova versione X disponibile» con «Aggiorna» (toglie service worker e cache e ricarica; i
   dati locali restano). Codice: `lib/aggiornamento.ts`; non nell'APK.
@@ -131,7 +130,8 @@ Tutto si salva sul dispositivo e si applica con attributi di `<html>` (`web/src/
   sono i colori della palette in uso nel tema chiaro o scuro attuale, con selettore e codice: sfondo, superficie, superficie 2,
   filetti, testo, testo secondario, colore primario, primario tenue, priorità bassa/media/alta; in più «Schede» nel Morbido e
   «Testo tenue» e «Bordo dei campi» nel Flat. Nel Morbido il testo tenue è il testo secondario, il contorno dei campi usa i filetti,
-  il campo degli appunti ha il colore dello sfondo e tutti i riquadri (anche quelli in evidenza) il colore «Schede». Un
+  il campo degli appunti ha il colore «Superficie 2», e tutti i riquadri (anche quelli in evidenza) il colore «Schede». Nel Morbido (chiaro e scuro) alcuni colori non sono a parte: superficie = schede,
+  filetti = sfondo, primario = testo, primario tenue = superficie 2, priorità bassa = testo secondario. Un
   colore cambiato ha «↺» e c'è «Ripristina i colori di base». «＋ Nuovo tema colore» crea un tema con un nome copiando i colori in uso
   (chiaro e scuro); i temi compaiono sotto le quattro palette, si scelgono, si rinominano e si eliminano. I colori vanno come proprietà
   sul tag `<html>` (vincono sul foglio di stile); il primario va anche al «+» del widget e la superficie alla barra di stato.

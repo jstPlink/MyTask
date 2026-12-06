@@ -65,12 +65,18 @@ async function applicaAzioni() {
 
 /** Colore primario della palette scelta nell'app, chiaro e scuro («#chiaro|#scuro»): il «+» del widget lo usa per il segno e il contorno. */
 const ACCENTI: Record<Tinta, string> = { grafite: '#4B5058|#C3C7CF', menta: '#2E7D63|#6FCF9B', panna: '#B0693A|#E6B084', ghiaccio: '#2F6DB0|#8DBDF0' };
+/** Testo di ogni palette (chiaro e scuro): nel Morbido il colore primario è il colore del testo. */
+const TESTI: Record<Tinta, string> = { grafite: '#3C3C3F|#F2F2F3', menta: '#36403B|#EDF3EF', panna: '#453F37|#F5EFE6', ghiaccio: '#36404B|#EBF1F8' };
 function accentoWidget(): string {
-  const t = getAspetto().tinta;
-  const [c, s] = (ACCENTI[t] ?? ACCENTI.grafite).split('|');
+  const a = getAspetto();
+  const t = a.tinta;
+  const [c0, s0] = (ACCENTI[t] ?? ACCENTI.grafite).split('|');
+  const [i0, i1] = TESTI[t].split('|');
   const ta = temaAttivo();
-  if (ta) return `${ta.chiaro['--accent'] ?? c}|${ta.scuro['--accent'] ?? s}`;
-  return `${colorePersonale(t, 'chiaro', '--accent') ?? c}|${colorePersonale(t, 'scuro', '--accent') ?? s}`;
+  const v = a.stile === 'morbido' ? '--ink' : '--accent';
+  const d = a.stile === 'morbido' ? [i0, i1] : [c0, s0];
+  if (ta) return `${ta.chiaro[v] ?? d[0]}|${ta.scuro[v] ?? d[1]}`;
+  return `${colorePersonale(t, 'chiaro', v) ?? d[0]}|${colorePersonale(t, 'scuro', v) ?? d[1]}`;
 }
 
 /** Colori delle priorità per il widget: vuoto = quelli originali (grigio, giallo, rosso), uguali in tutti gli stili e palette. */

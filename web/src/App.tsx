@@ -205,7 +205,7 @@ export function App() {
     return () => window.removeEventListener(EVENTO_APRI_NOTA, apri);
   }, [push]);
 
-  // scorciatoie da tastiera (schermi larghi): N nuova nota, / cerca, Esc chiude
+  // Esc da tastiera (schermi larghi): chiude
   useEffect(() => {
     if (!wide || !auth.token) return;
     const onKey = (e: KeyboardEvent) => {
@@ -218,9 +218,6 @@ export function App() {
         else if (scrivendo) t?.blur();
         return;
       }
-      if (scrivendo || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); (document.getElementById('nota-rapida') as HTMLInputElement | null)?.focus(); }
-      else if (e.key === '/') { e.preventDefault(); document.getElementById('ricerca')?.focus(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

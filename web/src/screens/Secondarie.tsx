@@ -318,9 +318,10 @@ function ScegliPalette({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
  */
 function ColoriTinta({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
   useSyncExternalStore(subscribeColori, getVersioneColori);
-  const voci = vociPerStile(useAspetto().stile);
+  const stile = useAspetto().stile;
   const ta = temaAttivo();
   const modo: ModoColori = document.documentElement.dataset.theme === 'dark' ? 'scuro' : 'chiaro';
+  const voci = vociPerStile(stile);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const base = useMemo(() => coloriDiBase(), [chiave, modo]);
   const cambiati = ta ? 0 : voci.filter((x) => colorePersonale(tinta, modo, x.v)).length;

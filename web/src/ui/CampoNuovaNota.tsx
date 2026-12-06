@@ -40,7 +40,6 @@ export function CampoNuovaNota() {
         onFocus={() => setAttivo(true)} onBlur={() => setAttivo(false)}
         onKeyDown={(e) => { if (e.key === 'Escape' && testo) { e.stopPropagation(); setTesto(''); } }}
       />
-      <kbd aria-hidden="true">{scrivendo ? '↵' : 'N'}</kbd>
       {attivo && scrivendo && (
         <div className="sb-nota-simili" onMouseDown={(e) => e.preventDefault()}>
           <div className="t2">

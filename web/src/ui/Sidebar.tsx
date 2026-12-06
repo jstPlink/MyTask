@@ -81,7 +81,6 @@ export function Sidebar() {
         <CampoNuovaNota />
         <div className="sb-cerca">
           <input id="ricerca" type="search" value={nav.query} onChange={(e) => nav.setQuery(e.target.value)} placeholder="Cerca…" aria-label="Cerca" />
-          <kbd aria-hidden="true">/</kbd>
         </div>
       </div>
 

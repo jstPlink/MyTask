@@ -346,7 +346,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 
 /* ---------- Attività raggruppate sotto il progetto ---------- */
 /* Il progetto: la testata ha il grigio che prima avevano i passi (--gp-head), i passi hanno lo stesso sfondo delle altre note, stesse linee sottili */
-.gp { --gl: color-mix(in srgb, var(--ink) 11%, var(--surface2)); --gp-head: color-mix(in srgb, var(--surface2) 50%, var(--bg)); background: transparent; border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--surface2)); border-radius: 14px; overflow: hidden; margin: 12px -5px; animation: entra .26s ease-out backwards; }
+.gp { --gl: color-mix(in srgb, var(--ink) 11%, var(--surface2)); --gp-head: var(--surface2); background: transparent; border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--surface2)); border-radius: 14px; overflow: hidden; margin: 12px -5px; animation: entra .26s ease-out backwards; }
 .altre-avviate { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 6px 0; border-radius: 12px; border: 1px dashed var(--line); font-size: 13px; font-weight: 650; color: var(--mid); }
 .altre-avviate:hover, .altre-avviate:active { background: var(--surface2); }
 .gp-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 8px 11px 10px; background: var(--gp-head); border-bottom: 1px solid var(--gl); text-align: left; }
@@ -856,8 +856,8 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
    priorità (punta verso il titolo) e la casella, della stessa misura (28 px); sezioni come titoletti, cartelle dei progetti con testata grigia piccola;
    pulsanti in alto e scheda attiva in basso con lo stesso fondo grigio e lo stesso filetto; barra delle schede staccata dall'ombra. Valgono solo con `data-stile=morbido`: gli stili Vetro e Base non cambiano. */
 html[data-stile=morbido] { --gp-head: var(--head-bg); }
-:root:not([data-stile=vetro]):not([data-stile=base]) { --card: color-mix(in srgb, var(--surface) 35%, var(--bg)); --card-sh: 0 3px 14px rgba(30, 30, 40, .15); --ctl-bg: var(--surface2); --ctl-bd: color-mix(in srgb, var(--ink) 12%, transparent); --head-bg: color-mix(in srgb, var(--ink) 10%, var(--surface2)); --tag: 28px; }
-:root[data-theme=dark]:not([data-stile=vetro]):not([data-stile=base]) { --card: color-mix(in srgb, var(--surface) 60%, var(--bg)); --card-sh: 0 3px 14px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .04); }
+:root:not([data-stile=vetro]):not([data-stile=base]) { --card: color-mix(in srgb, var(--surface) 35%, var(--bg)); --card-sh: 0 3px 14px rgba(30, 30, 40, .15); --ctl-bg: var(--surface2); --ctl-bd: color-mix(in srgb, var(--ink) 12%, transparent); --head-bg: var(--surface2); --tag: 28px; }
+:root[data-theme=dark]:not([data-stile=vetro]):not([data-stile=base]) { --card-sh: 0 3px 14px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .04); }
 
 /* sezioni: titoletto sopra le note, senza fascia */
 html:not([data-stile=vetro]):not([data-stile=base]) .sezione { margin: 14px 0 0; }
@@ -987,7 +987,7 @@ html[data-stile=base][data-theme=light][data-tinta=menta] { --bg: #E6EEE9; --sur
 html[data-stile=base][data-theme=light][data-tinta=panna] { --bg: #F0EBE0; --surface: #FBF8F1; --surface2: #E4DDCE; --line: #D5CCBB; --ink: #453F37; --mid: #70685D; --soft: #9A9184; --bordo-campo: #A89F90; }
 html[data-stile=base][data-theme=light][data-tinta=ghiaccio] { --bg: #E6EEF4; --surface: #F7FAFD; --surface2: #D5E2EE; --line: #BFD0E0; --ink: #36404B; --mid: #5F6E7E; --soft: #8A97A6; --bordo-campo: #96A4B3; }
 /* solo la testata della cartella di un progetto è più scura; le note sotto (e la testata «Passi» della pagina del progetto) restano come prima */
-html[data-righe=piatte] .gp-h:not(.gp-h-passi) { background: color-mix(in srgb, var(--ink) 9%, var(--surface2)); }
+html[data-righe=piatte] .gp-h:not(.gp-h-passi) { background: var(--surface2); }
 
 /* ---- Stile Flat: anche i colori d'accento seguono la palette (grafite: grigio ardesia; menta: verde; panna: terracotta; ghiaccio: azzurro), in chiaro e in scuro ---- */
 html[data-stile=base][data-tinta=grafite] { --accent-l: #4B5058; --accent-soft-l: #DCDDE0; --accent-d: #C3C7CF; --accent-soft-d: #2B2E34; }
@@ -1045,7 +1045,7 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
 .sub-pillole { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .scelta-pillola .scelta { margin-left: 0; }
 .scelta-pillola .scelta-menu { right: auto; left: 0; transform-origin: top left; }
-.scelta-btn.pillola-btn { gap: 6px; padding: 5px 11px 5px 10px; border-radius: 999px !important; background: color-mix(in srgb, var(--ink) 11%, var(--surface)) !important; box-shadow: none; font-size: 13px; color: var(--ink); }
+.scelta-btn.pillola-btn { gap: 6px; padding: 5px 11px 5px 10px; border-radius: 999px !important; background: var(--surface2) !important; box-shadow: none; font-size: 13px; color: var(--ink); }
 .scelta-btn.pillola-btn b { font-weight: 650; font-size: 13px; }
 .scelta-btn.pillola-btn .scelta-freccia { font-size: 11px; color: inherit; opacity: .7; }
 .scelta-btn.pillola-btn .badge-icona { display: none; } /* la pillola del tipo ha solo il nome; le icone restano nel menu */
@@ -1192,18 +1192,18 @@ html:not([data-stile=vetro]):not([data-stile=base]) .tabs button.on { color: var
 html:not([data-stile=vetro]):not([data-stile=base]) .tabs button.on .tab-in { background: var(--accent-soft); box-shadow: none; border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 
 /* ---- Morbido con i colori del Flat: le quattro palette (grafite, menta, panna, ghiaccio) e il loro accento, in chiaro e in scuro ---- */
-html[data-stile=morbido][data-theme=light][data-tinta=grafite] { --bg: #E8E8E9; --surface: #FAFAFA; --surface2: #D9D9DB; --line: #C9C9CC; --ink: #3C3C3F; --mid: #66666B; --soft: #909095; --bordo-campo: #9A9AA0; }
-html[data-stile=morbido][data-theme=light][data-tinta=menta] { --bg: #E6EEE9; --surface: #F7FBF8; --surface2: #D5E4DA; --line: #BFD3C6; --ink: #36403B; --mid: #5F6E66; --soft: #8A9890; --bordo-campo: #95A59B; }
-html[data-stile=morbido][data-theme=light][data-tinta=panna] { --bg: #F0EBE0; --surface: #FBF8F1; --surface2: #E4DDCE; --line: #D5CCBB; --ink: #453F37; --mid: #70685D; --soft: #9A9184; --bordo-campo: #A89F90; }
-html[data-stile=morbido][data-theme=light][data-tinta=ghiaccio] { --bg: #E6EEF4; --surface: #F7FAFD; --surface2: #D5E2EE; --line: #BFD0E0; --ink: #36404B; --mid: #5F6E7E; --soft: #8A97A6; --bordo-campo: #96A4B3; }
+html[data-stile=morbido][data-theme=light][data-tinta=grafite] { --bg: #CBCBCD; --card: #E5E5E6; --surface2: #D9D9DB; --ink: #3C3C3F; --mid: #66666B; --soft: #909095; --bordo-campo: #9A9AA0; }
+html[data-stile=morbido][data-theme=light][data-tinta=menta] { --bg: #C4D4C9; --card: #E0EBE3; --surface2: #D3E3DA; --p2: #DEBA02; --p3: #EA4D55; --ink: #36403B; --mid: #5F6E66; --soft: #8A9890; --bordo-campo: #95A59B; }
+html[data-stile=morbido][data-theme=light][data-tinta=panna] { --bg: #D7D0C1; --card: #EDE8DE; --surface2: #E4DDCE; --ink: #453F37; --mid: #70685D; --soft: #9A9184; --bordo-campo: #A89F90; }
+html[data-stile=morbido][data-theme=light][data-tinta=ghiaccio] { --bg: #BCCDDC; --card: #DBE6F0; --surface2: #D5E2EE; --ink: #36404B; --mid: #5F6E7E; --soft: #8A97A6; --bordo-campo: #96A4B3; }
 html[data-stile=morbido][data-tinta=grafite] { --accent-l: #4B5058; --accent-soft-l: #DCDDE0; --accent-d: #C3C7CF; --accent-soft-d: #2B2E34; }
 html[data-stile=morbido][data-tinta=menta] { --accent-l: #2E7D63; --accent-soft-l: #D3EBDD; --accent-d: #6FCF9B; --accent-soft-d: #17332A; }
 html[data-stile=morbido][data-tinta=panna] { --accent-l: #B0693A; --accent-soft-l: #F1DFCB; --accent-d: #E6B084; --accent-soft-d: #3A2C20; }
 html[data-stile=morbido][data-tinta=ghiaccio] { --accent-l: #2F6DB0; --accent-soft-l: #D2E4F5; --accent-d: #8DBDF0; --accent-soft-d: #1B2D42; }
-html[data-stile=morbido][data-theme=dark][data-tinta=grafite] { --bg: #0F0F10; --surface: #1E1E20; --surface2: #29292C; --line: #333336; --ink: #F2F2F3; --mid: #A6A6AB; --soft: #75757A; --bordo-campo: #5B5B60; }
-html[data-stile=morbido][data-theme=dark][data-tinta=menta] { --bg: #0D1210; --surface: #1A211E; --surface2: #232C28; --line: #2D3833; --ink: #EDF3EF; --mid: #9FB0A7; --soft: #6C7D74; --bordo-campo: #56655D; }
-html[data-stile=morbido][data-theme=dark][data-tinta=panna] { --bg: #14110D; --surface: #221E18; --surface2: #2D2820; --line: #38322A; --ink: #F5EFE6; --mid: #B3A999; --soft: #80776A; --bordo-campo: #675F53; }
-html[data-stile=morbido][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --surface: #19212A; --surface2: #222C37; --line: #2C3846; --ink: #EBF1F8; --mid: #9DAEC0; --soft: #6B7C8F; --bordo-campo: #546374; }
+html[data-stile=morbido][data-theme=dark][data-tinta=grafite] { --bg: #0F0F10; --card: #18181A; --surface2: #29292C; --ink: #F2F2F3; --mid: #A6A6AB; --soft: #75757A; --bordo-campo: #5B5B60; }
+html[data-stile=morbido][data-theme=dark][data-tinta=menta] { --bg: #0D1210; --card: #151B18; --surface2: #232C28; --ink: #EDF3EF; --mid: #9FB0A7; --soft: #6C7D74; --bordo-campo: #56655D; }
+html[data-stile=morbido][data-theme=dark][data-tinta=panna] { --bg: #14110D; --card: #1C1914; --surface2: #2D2820; --ink: #F5EFE6; --mid: #B3A999; --soft: #80776A; --bordo-campo: #675F53; }
+html[data-stile=morbido][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --card: #141B22; --surface2: #222C37; --ink: #EBF1F8; --mid: #9DAEC0; --soft: #6B7C8F; --bordo-campo: #546374; }
 /* ---- Morbido: priorità con i colori originali (grigio, giallo, rosso) in tutte le palette, come nel Flat (dalla 0.145.0; nella 0.142.0
    erano toni della palette). Il rosso delle scadenze (--warn) resta rosso; il fondo tenue delle targhette (--cs) viene dal colore del livello. ---- */
 html[data-stile=morbido][data-theme=light][data-tinta] { --warn: #D32F2F; --warn-soft: color-mix(in srgb, #D32F2F 12%, transparent); }
@@ -1225,9 +1225,7 @@ html[data-stile=vetro] .riga-a .r2 .tc .tc-b { background: color-mix(in srgb, va
 
 
 /* ---- Tema scuro: la testata dei progetti a metà fra la versione chiara di prima e il fondo (si nota senza risaltare) ---- */
-html[data-theme=dark]:not([data-stile=vetro]):not([data-stile=base]) { --head-bg: color-mix(in srgb, var(--ink) 3%, var(--surface2)); }
-html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp-h:not(.gp-h-passi) { background: color-mix(in srgb, var(--ink) 3%, var(--surface2)); }
-html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp { --gp-head: color-mix(in srgb, var(--ink) 3%, var(--surface2)); border-color: color-mix(in srgb, var(--ink) 34%, var(--surface2)); }
+html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp { --gp-head: var(--surface2); border-color: color-mix(in srgb, var(--ink) 34%, var(--surface2)); }
 html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp-h.gp-h-passi { border-color: color-mix(in srgb, var(--ink) 34%, var(--surface2)); }
 
 /* ---- Pulsante «+» della nuova nota (Flat e Morbido): chiaro, con il + e il contorno nel colore primario (l'accento della palette) ---- */
@@ -1262,5 +1260,7 @@ html:is([data-stile=base], [data-stile=morbido]) .fab, html:is([data-stile=base]
 /* ---- Morbido: un solo testo secondario (niente «testo tenue»), niente colore a parte per il bordo dei campi (usa i filetti),
    appunti della nota sul colore dello sfondo, e tutti i riquadri (anche quelli in evidenza) sul colore «Schede» ---- */
 html[data-stile=morbido][data-theme][data-tinta] { --soft: var(--mid); --bordo-campo: var(--line); }
-html[data-stile=morbido] .textarea { background: var(--bg); }
+html[data-stile=morbido] .textarea { background: var(--surface2); }
+/* Morbido (chiaro e scuro): superficie = schede, filetti = sfondo, primario = testo, primario tenue = superficie 2, priorità bassa = testo secondario (non sono colori a parte) */
+html[data-stile=morbido][data-theme][data-tinta] { --surface: var(--card); --line: var(--bg); --accent: var(--ink); --accent-soft: var(--surface2); --p1: var(--mid); }
 html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: var(--card); }

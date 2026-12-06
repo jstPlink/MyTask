@@ -11,25 +11,30 @@ export type ModoColori = 'chiaro' | 'scuro';
 export type ColoriPersonali = Partial<Record<Tinta, Partial<Record<ModoColori, Record<string, string>>>>>;
 
 /** I colori che si possono cambiare, nell'ordine in cui compaiono nell'app. */
-export const VOCI_COLORE: { v: string; nome: string; desc: string; stili?: Stile[] }[] = [
+export const VOCI_COLORE: { v: string; nome: string; desc: string; stili?: Stile[]; segue?: string }[] = [
   { v: '--bg', nome: 'Sfondo', desc: 'fondo delle pagine, campo degli appunti' },
   { v: '--card', nome: 'Schede', desc: 'note, riquadri, barra delle schede', stili: ['morbido'] },
-  { v: '--surface', nome: 'Superficie', desc: 'campi, targhette, barra di stato' },
+  { v: '--surface', nome: 'Superficie', desc: 'campi, targhette, barra di stato', segue: '--card' },
   { v: '--surface2', nome: 'Superficie 2', desc: 'pulsanti, testate dei progetti' },
-  { v: '--line', nome: 'Filetti', desc: 'linee di separazione e contorno dei campi' },
+  { v: '--line', nome: 'Filetti', desc: 'linee di separazione e contorno dei campi', segue: '--bg' },
   { v: '--ink', nome: 'Testo', desc: 'titoli, testo, targhetta del tempo' },
   { v: '--mid', nome: 'Testo secondario', desc: 'dettagli, riepiloghi, etichette, icone spente' },
   { v: '--soft', nome: 'Testo tenue', desc: 'etichette, icone spente', stili: ['base'] },
   { v: '--bordo-campo', nome: 'Bordo dei campi', desc: 'contorno di campi e caselle', stili: ['base'] },
-  { v: '--accent', nome: 'Colore primario', desc: 'Fatta, +, scheda scelta, Inizia' },
-  { v: '--accent-soft', nome: 'Primario tenue', desc: 'fondo della scheda scelta' },
-  { v: '--p1', nome: 'Priorità bassa', desc: 'targhetta della posizione' },
+  { v: '--accent', nome: 'Colore primario', desc: 'Fatta, +, scheda scelta, Inizia', segue: '--ink' },
+  { v: '--accent-soft', nome: 'Primario tenue', desc: 'fondo della scheda scelta', segue: '--surface2' },
+  { v: '--p1', nome: 'Priorità bassa', desc: 'targhetta della posizione', segue: '--mid' },
   { v: '--p2', nome: 'Priorità media', desc: 'targhetta della posizione' },
   { v: '--p3', nome: 'Priorità alta', desc: 'targhetta della posizione' },
 ];
 
-/** I colori che si possono cambiare nello stile dato (il Morbido ha «Schede», il Flat «Testo tenue» e «Bordo dei campi»). */
-export const vociPerStile = (stile: Stile) => VOCI_COLORE.filter((x) => !x.stili || x.stili.includes(stile));
+/**
+ * I colori che si possono cambiare nello stile dato (il Morbido ha «Schede», il Flat «Testo tenue» e «Bordo dei campi»).
+ * Nel Morbido alcuni colori sono sempre uguali a un altro (`segue`: superficie = schede, filetti = sfondo, primario = testo,
+ * primario tenue = superficie 2, priorità bassa = testo secondario, vedi `styles.css`) e non si cambiano a parte.
+ */
+export const vociPerStile = (stile: Stile) =>
+  VOCI_COLORE.filter((x) => (!x.stili || x.stili.includes(stile)) && !(stile === 'morbido' && x.segue));
 
 /** Tema colore creato dall'utente: parte da una palette («base», che dà anche gli stili delle regole) e ha tutti i colori, chiaro e scuro. */
 export interface TemaColore { id: string; nome: string; base: Tinta; chiaro: Record<string, string>; scuro: Record<string, string> }
@@ -101,7 +106,8 @@ function applicaColori() {
     if (k === '--accent') el.style.setProperty(modo === 'scuro' ? '--accent-d' : '--accent-l', v);
     if (k === '--accent-soft') el.style.setProperty(modo === 'scuro' ? '--accent-soft-d' : '--accent-soft-l', v);
   }
-  if (c['--surface'] && Capacitor.isNativePlatform()) void StatusBar.setBackgroundColor({ color: c['--surface'] }).catch(() => undefined);
+  const barra = c[ammesse.has('--surface') ? '--surface' : '--card'];
+  if (barra && Capacitor.isNativePlatform()) void StatusBar.setBackgroundColor({ color: barra }).catch(() => undefined);
 }
 
 /** Legge i colori salvati e li applica, poi li riapplica a ogni cambio di stile, palette o tema. Da chiamare dopo avviaTema. */
