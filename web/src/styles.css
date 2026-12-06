@@ -1266,9 +1266,27 @@ html[data-stile=morbido][data-theme][data-tinta] { --surface: var(--card); --lin
 html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: var(--card); }
 
 /* Foglio «Meglio o peggio» di Svago (ui/ConfrontoClassifica.tsx) e il suo pulsante sopra le opere già viste */
-.cf-apri { display: block; width: calc(100% - 32px); margin: 4px 16px 8px; }
+.cf-apri { margin-left: auto; flex: none; white-space: nowrap; }
 .cf-pos { flex: 0 0 auto; width: 26px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--mid); }
 .cf-titolo { font-size: 20px; line-height: 1.25; }
 .cf-azioni { display: flex; gap: 10px; margin: 18px 0 10px; }
 .cf-azioni .btn { flex: 1; padding: 14px; font-size: 16px; }
 .cf-indietro { width: 100%; }
+/* Spostamento animato in classifica: la riga si solleva, scorre al nuovo posto (parte piano, corre, frena piano) e il foglio si chiude */
+.sheet.risultato { padding: 10px 0 0; overflow: hidden; transition: translate .45s ease-in, opacity .45s ease-in; }
+.sheet.risultato.chiude { translate: 0 60px; opacity: 0; }
+.sheet.risultato .grip { margin-bottom: 8px; }
+.rs-vista { position: relative; overflow: hidden; }
+.rs-pista { position: relative; transition: transform 1.5s cubic-bezier(.75, 0, .2, 1); }
+.rs-riga { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 11px; padding: 0 16px; border-top: 1px solid var(--line); background: var(--surface); transition: transform 1.5s cubic-bezier(.75, 0, .2, 1), background .4s, box-shadow .4s; }
+.rs-riga.scelta { z-index: 2; }
+.rs-riga.alzata { background: var(--accent-soft); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.rs-riga.scelta:not(.alzata) { transition: transform .4s, background .4s, box-shadow .4s; }
+.rs-badge { flex: none; width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--soft); color: var(--mid); display: grid; place-items: center; overflow: hidden; font-size: 12.5px; transition: border-color .4s, color .4s; }
+.rs-riga.alzata .rs-badge { border-color: var(--accent); color: var(--accent); }
+.rs-num { display: block; height: 24px; overflow: hidden; line-height: 24px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rs-num > span { display: block; transition: transform 1.5s cubic-bezier(.75, 0, .2, 1); }
+.rs-num > span > span { display: block; height: 24px; }
+.rs-riga b { font-weight: 650; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-tag { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--accent); opacity: 0; transform: translateY(5px); transition: opacity .4s, transform .4s; }
+.rs-tag.on { opacity: 1; transform: none; }

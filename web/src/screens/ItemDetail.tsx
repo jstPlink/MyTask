@@ -20,6 +20,7 @@ import { cambiaStato, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.
 import { getItem, removeItem, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { apriStatoMenu } from '../lib/statoMenu.ts';
+import { apriConfronto } from '../lib/confrontoClassifica.ts';
 import { useRiordino } from '../ui/riordina.tsx';
 import { Back, DatiProgetto, ETICHETTA, ICONA_SVAGO, TargaSvago, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
 import { BadgeTipo } from '../ui/Icone.tsx';
@@ -221,6 +222,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
                 <b>{giaVista.pos}ª preferita</b>
                 <span>su {giaVista.tot} {NOMI_COMPLETATI[t] ?? 'già completate'}</span>
               </div>
+              {giaVista.tot >= 2 && <button type="button" className="btn sobrio cf-apri" onClick={() => apriConfronto(getItem(d.id) ?? d)}>Meglio o peggio</button>}
             </div>
           </div>
         )}

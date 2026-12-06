@@ -8,7 +8,6 @@ import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
 import { GruppoFatte } from '../ui/GruppoFatte.tsx';
 import { useNav, type SubScoprire } from '../ui/nav.tsx';
-import { apriConfronto } from '../lib/confrontoClassifica.ts';
 
 const SUB: { id: SubScoprire; nome: string }[] = [
   { id: 'film', nome: 'Film' }, { id: 'serie', nome: 'Serie' }, { id: 'anime', nome: 'Anime' }, { id: 'gioco', nome: 'Giochi' },
@@ -112,9 +111,6 @@ export function Scoprire() {
         <Seg nav uguali voci={SUB} attivo={sub} onChange={(s) => { nav.setScoprireSub(s); setSeme(Math.random()); }} />
       </div>
       <div className="scroll">
-        {fatti.length >= 2 && !filtro && (
-          <button type="button" className="btn sobrio cf-apri" onClick={() => apriConfronto(sub)}>Metti in classifica: meglio o peggio</button>
-        )}
         <GiaFatti key={sub} voci={fatti} nome={NOMI_FATTI[sub]} riordinabile={!filtro} />
         {lista.length === 0 && <Empty>{filtro ? 'Nessun risultato: prova con altre parole.' : 'Niente in lista.'}</Empty>}
         {lista.length > 0 && (

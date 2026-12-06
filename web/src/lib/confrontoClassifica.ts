@@ -1,16 +1,16 @@
-// Stato del foglio «Meglio o peggio» di Svago: quale tipo di opere si sta classificando (undefined = chiuso).
-// Piccolo store con ascoltatori; il disegno è in ui/ConfrontoClassifica.tsx.
-import type { SubScoprire } from '../ui/nav.tsx';
+// Stato del foglio «Meglio o peggio» (si apre dalla scheda di un'opera già vista): quale opera si sta mettendo in classifica
+// (undefined = chiuso). Piccolo store con ascoltatori; il disegno è in ui/ConfrontoClassifica.tsx.
+import type { Item } from '../../../shared/types.ts';
 
-let corrente: SubScoprire | undefined;
+let corrente: Item | undefined;
 const listeners = new Set<() => void>();
 
 export const getConfronto = () => corrente;
 export const subscribeConfronto = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 
-/** Apre il foglio per le opere già completate di questo tipo. */
-export function apriConfronto(tipo: SubScoprire) {
-  corrente = tipo;
+/** Apre il foglio per questa opera già completata. */
+export function apriConfronto(item: Item) {
+  corrente = item;
   listeners.forEach((l) => l());
 }
 
