@@ -109,6 +109,16 @@ export class Store {
     return this.db.prepare('SELECT id, email, hash FROM users WHERE email = ?').get(email) as Utente | undefined;
   }
 
+  /** Cambia la password di un utente (hash nuovo). */
+  setPassword(userId: number, hash: string) {
+    this.db.prepare('UPDATE users SET hash = ? WHERE id = ?').run(hash, userId);
+  }
+
+  /** Chiude tutte le sessioni dell'utente tranne quella indicata (dopo un cambio di password). */
+  deleteOtherSessions(userId: number, tokenHash: string) {
+    this.db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?').run(userId, tokenHash);
+  }
+
   createSession(userId: number, tokenHash: string, expires: number) {
     this.db.prepare('INSERT INTO sessions(token_hash, user_id, expires) VALUES (?, ?, ?)').run(tokenHash, userId, expires);
   }

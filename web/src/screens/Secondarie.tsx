@@ -11,7 +11,7 @@ import { riapri } from '../../../shared/recurrence.ts';
 import { useAspetto, useAuth, useItems, usePromemoriaTimer, useSyncStatus } from '../lib/hooks.ts';
 import { saveItem, setAuth } from '../lib/store.ts';
 import { chiaveTitolo } from '../../../shared/testo.ts';
-import { apiBase, codiceOrologioAttivo, creaCodiceOrologio, logout, revocaCodiceOrologio } from '../lib/api.ts';
+import { ErroreApi, PASSWORD_MIN, apiBase, cambiaPassword, codiceOrologioAttivo, creaCodiceOrologio, logout, revocaCodiceOrologio } from '../lib/api.ts';
 import { VERSIONE } from '../version.ts';
 import { aggiornaApp, piuNuova, versioneServer } from '../lib/aggiornamento.ts';
 import { isNative } from '../lib/native.ts';
@@ -442,6 +442,7 @@ export function Account() {
             <a className="btn solid" href={INSTALLER_WINDOWS} download style={{ padding: '7px 14px', minHeight: 0 }}>Scarica</a>
           </div>
         )}
+        <CambiaPassword />
         <CodiceOrologio />
         <div className="btns col" style={{ marginTop: 18 }}>
           <button className="btn danger" onClick={async () => { if (window.confirm('Uscire? I dati restano su questo dispositivo.')) { await logout(); await setAuth({ email: auth.email }); } }}>Esci</button>
@@ -453,6 +454,46 @@ export function Account() {
 }
 
 /** Orologio (Amazfit/Zepp OS): codice dedicato, mostrato una sola volta alla creazione, da incollare nelle impostazioni dell'app MyTask dentro l'app Zepp. Si può sostituire o revocare. */
+/** Cambio della password dell'account: attuale, nuova (almeno PASSWORD_MIN caratteri) e ripetizione; gli altri dispositivi dovranno rientrare. */
+function CambiaPassword() {
+  const [aperto, setAperto] = useState(false);
+  const [attuale, setAttuale] = useState('');
+  const [nuova, setNuova] = useState('');
+  const [ripeti, setRipeti] = useState('');
+  const [errore, setErrore] = useState<string>();
+  const [invio, setInvio] = useState(false);
+  const chiudi = () => { setAperto(false); setAttuale(''); setNuova(''); setRipeti(''); setErrore(undefined); };
+  const salva = async () => {
+    setErrore(undefined);
+    if (!attuale) return setErrore('Scrivi la password attuale');
+    if (nuova.length < PASSWORD_MIN) return setErrore(`La nuova password deve avere almeno ${PASSWORD_MIN} caratteri`);
+    if (nuova !== ripeti) return setErrore('Le due password nuove non coincidono');
+    setInvio(true);
+    try {
+      await cambiaPassword(attuale, nuova);
+      chiudi();
+      mostraToast('Password cambiata');
+    } catch (e) {
+      setErrore(e instanceof ErroreApi ? e.message : 'Non sono riuscito a cambiare la password');
+    } finally { setInvio(false); }
+  };
+  if (!aperto) return <div className="btns" style={{ marginTop: 18 }}><button className="btn" onClick={() => setAperto(true)}>Cambia password</button></div>;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void salva(); }} style={{ marginTop: 18 }}>
+      <Sec a="Cambia password" />
+      <div className="field"><input type="password" autoComplete="current-password" placeholder="Password attuale" aria-label="Password attuale" value={attuale} onChange={(e) => setAttuale(e.target.value)} style={{ textAlign: 'left' }} /></div>
+      <div className="field"><input type="password" autoComplete="new-password" placeholder={`Nuova password (almeno ${PASSWORD_MIN} caratteri)`} aria-label="Nuova password" value={nuova} onChange={(e) => setNuova(e.target.value)} style={{ textAlign: 'left' }} /></div>
+      <div className="field"><input type="password" autoComplete="new-password" placeholder="Ripeti la nuova password" aria-label="Ripeti la nuova password" value={ripeti} onChange={(e) => setRipeti(e.target.value)} style={{ textAlign: 'left' }} /></div>
+      {errore && <div className="t2 warn" style={{ padding: '6px 0' }}>{errore}</div>}
+      <div className="t2">Sugli altri dispositivi dovrai rientrare con la nuova password.</div>
+      <div className="btns" style={{ marginTop: 8, gap: 8 }}>
+        <button type="submit" className="btn solid" disabled={invio}>{invio ? 'Salvo…' : 'Salva la password'}</button>
+        <button type="button" className="btn" onClick={chiudi}>Annulla</button>
+      </div>
+    </form>
+  );
+}
+
 function CodiceOrologio() {
   const [attivo, setAttivo] = useState<boolean | undefined>();
   const [codice, setCodice] = useState<string | undefined>();

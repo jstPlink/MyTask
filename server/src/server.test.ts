@@ -200,7 +200,7 @@ test('registrazione: crea l\'account, restituisce un token e poi si può acceder
 test('registrazione: email o password non valide, email già usata', async () => {
   const { app, registra } = await setupRegistrazione(true);
   assert.equal((await registra('non-una-email', 'una-password-lunga')).statusCode, 400);
-  assert.equal((await registra('a@example.com', 'corta')).statusCode, 400);
+  assert.equal((await registra('a@example.com', 'abcd')).statusCode, 400);
   assert.equal((await registra('tu@example.com', 'una-password-lunga')).statusCode, 409);
   assert.equal((await registra('a@example.com', 'una-password-lunga')).statusCode, 201);
   assert.equal((await registra('A@example.com', 'una-password-lunga')).statusCode, 409);
@@ -272,4 +272,23 @@ test('migrazione: un database con un solo utente passa al formato multiutente se
   assert.equal(di_nuovo.changesSince(id, 0).length, 2);
   di_nuovo.close();
   fs.rmSync(cartella, { recursive: true, force: true });
+});
+
+test('cambio password: serve quella attuale, chiude le altre sessioni e vale per il prossimo accesso', async () => {
+  const config = loadConfig({ email: 'tu@example.com', password: 'una-password-lunga', webDir: '/nonexistent' });
+  const app = await buildApp({ config, store: new Store(':memory:') });
+  const entra = async (password: string) => app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'tu@example.com', password } });
+  const t1 = ((await entra('una-password-lunga')).json() as { token: string }).token;
+  const t2 = ((await entra('una-password-lunga')).json() as { token: string }).token;
+  const cambia = (token: string | undefined, attuale: string, nuova: string) =>
+    app.inject({ method: 'POST', url: '/api/auth/password', headers: token ? { authorization: `Bearer ${token}` } : {}, payload: { attuale, nuova } });
+  assert.equal((await cambia(undefined, 'x', 'abcde')).statusCode, 401);
+  assert.equal((await cambia(t1, 'sbagliata', 'abcde')).statusCode, 403);
+  assert.equal((await cambia(t1, 'una-password-lunga', 'abcd')).statusCode, 400);
+  assert.equal((await cambia(t1, 'una-password-lunga', 'abcde')).statusCode, 200);
+  assert.equal((await entra('una-password-lunga')).statusCode, 401);
+  assert.equal((await entra('abcde')).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/orologio/token', headers: { authorization: `Bearer ${t2}` } })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/orologio/token', headers: { authorization: `Bearer ${t1}` } })).statusCode, 200);
+  await app.close();
 });

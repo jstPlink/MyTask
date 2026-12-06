@@ -54,7 +54,7 @@ function itemValido(x: unknown): x is Item {
 }
 
 /** Lunghezza minima e massima della password di un nuovo account. */
-export const PASSWORD_MIN = 10;
+export const PASSWORD_MIN = 5;
 const PASSWORD_MAX = 200;
 
 /** Controllo semplice dell'indirizzo email (qualcosa@dominio.estensione, al massimo 254 caratteri). */
@@ -63,7 +63,7 @@ function emailValida(email: string): boolean {
 }
 
 /**
- * Crea il server. Rotte: `GET /api/health` (versione), `POST /api/auth/login`, `/registra` (se `MYTASK_REGISTRAZIONE=true`) e `/logout`, `GET /api/me`,
+ * Crea il server. Rotte: `GET /api/health` (versione), `POST /api/auth/login`, `/registra` (se `MYTASK_REGISTRAZIONE=true`), `/password` e `/logout`, `GET /api/me`,
  * `POST /api/sync` (invia le modifiche, riceve quelle dopo `since`). Tutte tranne health e login richiedono
  * il token `Bearer`. Al primo avvio crea il primo utente da `MYTASK_EMAIL` e `MYTASK_PASSWORD`; ogni utente vede solo i suoi dati.
  */
@@ -139,6 +139,24 @@ export async function buildApp({ config, store, now = Date.now }: AppDeps): Prom
     store.createSession(id, hashToken(token), now() + SESSIONE_MS);
     store.purgeSessions(now());
     return reply.code(201).send({ token, email });
+  });
+
+  // cambio password: serve quella attuale; le altre sessioni (altri dispositivi) vengono chiuse
+  const limiteCambioPassword = new RateLimiter(5, 15 * 60 * 1000);
+  app.post('/api/auth/password', async (req, reply) => {
+    const s = autentica(req);
+    if (!s) return reply.code(401).send({ error: 'non_autenticato' });
+    if (!limiteCambioPassword.attempt(String(s.userId), now())) return reply.code(429).send({ error: 'troppi_tentativi' });
+    const body = req.body as { attuale?: unknown; nuova?: unknown } | null;
+    const attuale = typeof body?.attuale === 'string' ? body.attuale : '';
+    const nuova = typeof body?.nuova === 'string' ? body.nuova : '';
+    const user = store.getUser(s.email);
+    if (!user || !verifyPassword(attuale, user.hash)) return reply.code(403).send({ error: 'password_errata' });
+    if (nuova.length < PASSWORD_MIN || nuova.length > PASSWORD_MAX) return reply.code(400).send({ error: 'password_non_valida' });
+    store.setPassword(user.id, hashPassword(nuova));
+    store.deleteOtherSessions(user.id, hashToken((req.headers.authorization ?? '').slice(7)));
+    limiteCambioPassword.reset(String(s.userId));
+    return { ok: true };
   });
 
   app.post('/api/auth/logout', async (req) => {

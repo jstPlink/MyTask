@@ -291,7 +291,7 @@ della settimana; sul sito largo una griglia in cui si spunta qualsiasi giorno. U
 - **Notifica del timer:** 7.12.
 - **Account:** email, ultima sincronizzazione (lo stato compare solo se si è offline, si sincronizza o ci sono modifiche da
   inviare), riepilogo delle voci locali (totali, per tipo, possibili doppioni), versione dell'app e del server (con avviso se
-  diverse), codice per l'orologio (crea, sostituisci, revoca), «Scarica MyTask per Windows» (solo sul sito), esci.
+  diverse), «Cambia password» (attuale, nuova, ripeti; minimo 5 caratteri), codice per l'orologio (crea, sostituisci, revoca), «Scarica MyTask per Windows» (solo sul sito), esci.
 - **Bilanciatore della priorità** (`PesiPriorita`): quattro cursori (data di scadenza, importanza, tempo stimato, età; riportati a
   somma 100%, di base 45/35/10/10), due curve (scadenza ed età) con il punto da trascinare per la curvatura, «Ripristina» e
   l'anteprima delle prime 15 attività. Si sincronizza (chiave `bilanciatore`, `lib/pesi.ts`) e cambia subito ordine, colori e
@@ -534,7 +534,7 @@ l'app resta aperta; completandone una subentra un'altra senza rimescolare. Quell
 | App Android | Capacitor (la web app impacchettata) con notifiche locali e widget |
 | App Windows | Electron (`desktop/`) |
 | Orologio | Mini-app Zepp OS (`orologio/`) |
-| Accesso | Email e password; HTTPS e accesso da fuori tramite **Cloudflare Tunnel** |
+| Accesso | Email e password (almeno 5 caratteri; si cambia da Impostazioni > Account con `POST /api/auth/password`, che chiude le altre sessioni); HTTPS e accesso da fuori tramite **Cloudflare Tunnel** |
 
 ### 8.1 Server (`server/src`)
 

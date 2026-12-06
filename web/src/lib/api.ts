@@ -41,7 +41,7 @@ export async function login(email: string, password: string): Promise<{ token: s
 }
 
 /** Lunghezza minima della password di un nuovo account (la stessa del server). */
-export const PASSWORD_MIN = 10;
+export const PASSWORD_MIN = 5;
 
 /** Il server permette di creare nuovi account? Lo dice `/api/health`; senza risposta vale «no». */
 export async function registrazioneAttiva(): Promise<boolean> {
@@ -73,6 +73,24 @@ export async function registra(email: string, password: string): Promise<{ token
   }
   if (!res.ok) throw new ErroreApi(res.status, `Errore del server (${res.status})`);
   return res.json();
+}
+
+/** Cambia la password dell'account (serve quella attuale); sugli altri dispositivi bisognerà rientrare. Gli errori hanno messaggi pronti da mostrare. */
+export async function cambiaPassword(attuale: string, nuova: string): Promise<void> {
+  const { token } = getAuth();
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase()}/api/auth/password`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token ?? ''}` }, body: JSON.stringify({ attuale, nuova }),
+    });
+  } catch {
+    throw new ErroreApi(0, 'Nessuna connessione al server');
+  }
+  if (res.status === 403) throw new ErroreApi(403, 'La password attuale non è giusta');
+  if (res.status === 429) throw new ErroreApi(429, 'Troppi tentativi, riprova tra qualche minuto');
+  if (res.status === 400) throw new ErroreApi(400, `La nuova password deve avere almeno ${PASSWORD_MIN} caratteri`);
+  if (res.status === 404) throw new ErroreApi(404, 'Il server non è ancora aggiornato');
+  if (!res.ok) throw new ErroreApi(res.status, `Errore del server (${res.status})`);
 }
 
 /** Chiude la sessione sul server (se offline non fa nulla: la sessione scade da sola). */
