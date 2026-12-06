@@ -1,6 +1,6 @@
 // Migrazioni dei dati locali, eseguite all'avvio e a ogni sincronizzazione (idempotenti: dopo la prima non fanno nulla).
 import type { Item } from '../../../shared/types.ts';
-import { checklistInPassi, eliminaPersone, nonAvviabileDaFare, ripristinaChecklistProgetto, inboxNonAssegnata, senzaCampiSvago, senzaDataSvago, spostaInNote } from '../../../shared/migrazioni.ts';
+import { animeInSerie, checklistInPassi, eliminaPersone, nonAvviabileDaFare, ripristinaChecklistProgetto, inboxNonAssegnata, senzaCampiSvago, senzaDataSvago, spostaInNote } from '../../../shared/migrazioni.ts';
 import { today } from '../../../shared/dates.ts';
 import { getItems, saveMany } from './store.ts';
 import { newId } from './util.ts';
@@ -11,7 +11,7 @@ let inCorso = false;
 /**
  * Sistema i dati già presenti sul dispositivo (anche quelli in arrivo dal server). Le regole sono in shared/migrazioni.ts:
  * persone e checklist (esclusa quella dei progetti) passano nelle note; la checklist di un progetto finita nelle note
- * torna nel suo campo e poi, con le altre righe di checklist di un progetto, diventa un passo vero (`checklistInPassi`); le note «Persona» della vecchia importazione vengono eliminate; le note in Inbox mai toccate create come «attività» diventano «non assegnate»; le opere dello svago e le ricette perdono date e promemoria e poi i campi che non hanno più (interesse, piattaforma, genere…); le note che non sono attività rimaste «in corso» o «in pausa» tornano «da fare».
+ * torna nel suo campo e poi, con le altre righe di checklist di un progetto, diventa un passo vero (`checklistInPassi`); le note «Persona» della vecchia importazione vengono eliminate; le note in Inbox mai toccate create come «attività» diventano «non assegnate»; gli anime diventano serie; le opere dello svago e le ricette perdono date e promemoria e poi i campi che non hanno più (interesse, piattaforma, genere…); le note che non sono attività rimaste «in corso» o «in pausa» tornano «da fare».
  * Restituisce quante voci ha cambiato.
  */
 export function sistemaPersoneEChecklist(items: Item[] = getItems()): number {
@@ -19,7 +19,7 @@ export function sistemaPersoneEChecklist(items: Item[] = getItems()): number {
   const cambiate = new Map<string, Item>();
   for (const i of items) {
     const senzaData = senzaDataSvago(i);
-    const x = eliminaPersone(i) ?? spostaInNote(i) ?? ripristinaChecklistProgetto(i, newId) ?? inboxNonAssegnata(i) ?? senzaCampiSvago(senzaData ?? i) ?? senzaData;
+    const x = animeInSerie(i) ?? eliminaPersone(i) ?? spostaInNote(i) ?? ripristinaChecklistProgetto(i, newId) ?? inboxNonAssegnata(i) ?? senzaCampiSvago(senzaData ?? i) ?? senzaData;
     const ferma = nonAvviabileDaFare(x ?? i);
     if (ferma ?? x) cambiate.set(i.id, (ferma ?? x)!);
   }

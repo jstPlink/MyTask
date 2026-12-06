@@ -136,7 +136,7 @@ export function DaParte() {
 
 // Filtri per tipo della lista dei completati (undefined = tutti).
 const FILTRI_ARCHIVIO: Record<string, Tipo[] | undefined> = {
-  Tutto: undefined, Film: ['film'], Serie: ['serie'], Anime: ['anime'], Libri: ['libro'], Giochi: ['gioco'], Attività: ['azione', 'progetto', 'esperienza'],
+  Tutto: undefined, Film: ['film'], Serie: ['serie'], Libri: ['libro'], Giochi: ['gioco'], Attività: ['azione', 'progetto', 'esperienza'],
 };
 
 /**

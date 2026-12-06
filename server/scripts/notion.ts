@@ -149,9 +149,9 @@ function prepara(r: Regole) {
 }
 
 /** Tipi in cui si divide il tipo Notion "Video". */
-const VIDEO_TIPI: Tipo[] = ['film', 'serie', 'anime'];
+const VIDEO_TIPI: Tipo[] = ['film', 'serie'];
 /** Tipi che hanno `interesse` (invece di `importanza`). */
-const COLLEZIONI: Tipo[] = ['film', 'serie', 'anime', 'gioco', 'libro', 'ricetta', 'curiosita', 'esperienza'];
+const COLLEZIONI: Tipo[] = ['film', 'serie', 'gioco', 'libro', 'ricetta', 'curiosita', 'esperienza'];
 
 /** Tipo di Notion → tipo di MyTask di partenza (le regole possono cambiarlo). */
 const TIPO_NOTION: Record<string, Tipo> = {
@@ -220,7 +220,7 @@ export function converti(righe: RigaNotion[], now: number, oggi: string, regole:
     const base = TIPO_NOTION[v.riga.type] ?? 'azione';
     let tipo: Tipo = base;
     if (R.tipoForzato[v.key]) tipo = R.tipoForzato[v.key];
-    else if (v.riga.type === 'Video') tipo = R.anime.has(v.key) ? 'anime' : R.serie.has(v.key) ? 'serie' : 'film';
+    else if (v.riga.type === 'Video') tipo = R.anime.has(v.key) || R.serie.has(v.key) ? 'serie' : 'film';
     else if (tipiNotion.includes('Video') && v.riga.type === 'Info') tipo = 'film'; // duplicato Info + Video
     v.tipo = tipo;
     v.daSistema = tipo !== base;

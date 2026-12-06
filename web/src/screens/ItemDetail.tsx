@@ -33,7 +33,7 @@ import { listaGameDesign, punteggioGameDesign } from '../../../shared/gamedesign
 import { margineAtteso, stimaPer, tempoAtteso } from '../../../shared/stima.ts';
 import { avviabile, stimaBloccata } from '../../../shared/sessione.ts';
 
-// Nella tendina «Tipo» film, serie, anime, gioco e libro sono un solo gruppo «Intrattenimento»
+// Nella tendina «Tipo» film, serie, gioco e libro sono un solo gruppo «Intrattenimento»
 // (la tendina «Sezione» sotto sceglie quale); gli altri tipi corrispondono a un gruppo ciascuno.
 // Un tipo fuori elenco (per esempio «nota», la bozza non assegnata dell'Inbox) viene aggiunto alle voci
 // finché la voce lo ha, così la tendina mostra sempre il valore reale.
@@ -53,7 +53,7 @@ const HA_INTERESSE = (t: Tipo) => t === 'esperienza' || t === 'gamedesign'; // s
 const GIORNI_PRIMA = [1, 2, 3, 5, 7, 14, 30];
 
 /** Come si chiamano, nella barra della stellina, le opere completate di ciascun tipo. */
-const NOMI_COMPLETATI: Partial<Record<Tipo, string>> = { film: 'film già visti', serie: 'serie già viste', anime: 'anime già visti', gioco: 'giochi già giocati', libro: 'libri già letti', ricetta: 'ricette già fatte' };
+const NOMI_COMPLETATI: Partial<Record<Tipo, string>> = { film: 'film già visti', serie: 'serie già viste', gioco: 'giochi già giocati', libro: 'libri già letti', ricetta: 'ricette già fatte' };
 
 /** Editor di una voce. `id` apre una voce esistente; `nuovo` precompila una voce da creare (tipo, titolo…). */
 export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }) {

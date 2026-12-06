@@ -13,7 +13,7 @@ type Passo = { altri: Item[]; lo: number; hi: number };
 /** Il risultato da animare: la classifica com'era (`prima`) e com'è diventata (`dopo`, solo gli id), con l'opera spostata. */
 type Risultato = { prima: { id: string; titolo: string }[]; dopo: string[]; scelto: string };
 
-const NOMI_OPERA: Record<string, string> = { film: 'film', serie: 'serie', anime: 'anime', gioco: 'gioco', libro: 'libro', ricetta: 'ricetta' };
+const NOMI_OPERA: Record<string, string> = { film: 'film', serie: 'serie', gioco: 'gioco', libro: 'libro', ricetta: 'ricetta' };
 
 const RIGA = 40;       // altezza di una riga nel foglio animato (px)
 const VISIBILI = 5;    // righe visibili insieme

@@ -4,19 +4,19 @@
 
 export type Tipo =
   | 'azione' | 'progetto' | 'esperienza' | 'routine'
-  | 'film' | 'serie' | 'anime' | 'gioco' | 'libro' | 'ricetta'
+  | 'film' | 'serie' | 'gioco' | 'libro' | 'ricetta'
   | 'curiosita' | 'gamedesign' | 'persona'
   /** Nota non ancora smistata: il tipo lo sceglie l'utente quando la smista dall'Inbox. */
   | 'nota';
 
 /** Tipi raggruppati sotto "Intrattenimento" nella scelta del tipo. */
-export const TIPI_INTRATTENIMENTO: Tipo[] = ['film', 'serie', 'anime', 'gioco', 'libro'];
+export const TIPI_INTRATTENIMENTO: Tipo[] = ['film', 'serie', 'gioco', 'libro'];
 /** Tipi che si guardano: sono quelli proposti da «Cosa guardo stasera». */
-export const TIPI_VIDEO: Tipo[] = ['film', 'serie', 'anime'];
+export const TIPI_VIDEO: Tipo[] = ['film', 'serie'];
 
 export const NOMI_TIPO: Record<Tipo, string> = {
   azione: 'Attività', progetto: 'Progetto', esperienza: 'Esperienza', routine: 'Routine',
-  film: 'Film', serie: 'Serie', anime: 'Anime', gioco: 'Gioco', libro: 'Libro', ricetta: 'Ricetta',
+  film: 'Film', serie: 'Serie', gioco: 'Gioco', libro: 'Libro', ricetta: 'Ricetta',
   curiosita: 'Curiosità', gamedesign: 'Game design', persona: 'Persona', nota: 'Non assegnata',
 };
 

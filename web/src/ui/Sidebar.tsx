@@ -30,7 +30,7 @@ function CambiaTema() {
 }
 
 const SUB_SCOPRIRE: { id: SubScoprire; nome: string }[] = [
-  { id: 'film', nome: 'Film' }, { id: 'serie', nome: 'Serie' }, { id: 'anime', nome: 'Anime' }, { id: 'gioco', nome: 'Giochi' },
+  { id: 'film', nome: 'Film' }, { id: 'serie', nome: 'Serie' }, { id: 'gioco', nome: 'Giochi' },
   { id: 'libro', nome: 'Libri' }, { id: 'ricetta', nome: 'Ricette' },
 ];
 
@@ -56,8 +56,8 @@ export function Sidebar() {
       azioni: listaAzioni(items, oggi).length,
       progetti: listaProgetti(items, oggi).length,
       esperienze: esp.conData.length + esp.perZona.reduce((s, [, l]) => s + l.length, 0),
-      film: per('film'), serie: per('serie'), anime: per('anime'), gioco: per('gioco'), libro: per('libro'), ricetta: per('ricetta'),
-      intrattenimento: collezione(items, ['film', 'serie', 'anime', 'gioco', 'libro', 'ricetta']).length,
+      film: per('film'), serie: per('serie'), gioco: per('gioco'), libro: per('libro'), ricetta: per('ricetta'),
+      intrattenimento: collezione(items, ['film', 'serie', 'gioco', 'libro', 'ricetta']).length,
       curiosita: curiosita(items).length,
       inbox: inbox(items).length,
     } as Record<string, number>;

@@ -10,7 +10,7 @@ export type Tab = 'oggi' | 'fare' | 'scoprire' | 'curiosita' | 'routine';
 
 /** Routine per ora nascoste in tutta l'app (scheda, tipo della nota, sezione in Priorità, promemoria): `true` le rimette. I dati restano. */
 export const ROUTINE_VISIBILI = false;
-export type SubScoprire = 'film' | 'serie' | 'anime' | 'gioco' | 'libro' | 'ricetta';
+export type SubScoprire = 'film' | 'serie' | 'gioco' | 'libro' | 'ricetta';
 
 /** Schermate che si aprono sopra una scheda. `item` senza `id` è una voce nuova (precompilata da `nuovo`). */
 export type Screen =

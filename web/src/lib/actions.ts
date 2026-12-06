@@ -23,7 +23,7 @@ export function nuovaVoce(p: Partial<Item> & { tipo: Tipo; titolo: string }): It
 }
 
 /** Tipi per cui, prima di segnarli fatti, si chiede un commento (foglio «Com'è andata?»). */
-const TIPI_CON_VOTO = new Set<Tipo>(['film', 'serie', 'anime', 'gioco', 'libro', 'ricetta']);
+const TIPI_CON_VOTO = new Set<Tipo>(['film', 'serie', 'gioco', 'libro', 'ricetta']);
 
 /** Il progetto com'è adesso: passi (checklist e voci figlie) e avanzamento; il passo `idTarget` risulta ancora da fare. */
 function fotografaProgetto(progetto: Item, idTarget: string) {

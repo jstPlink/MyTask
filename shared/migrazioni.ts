@@ -47,7 +47,7 @@ export function inboxNonAssegnata(i: Item): Item | undefined {
 }
 
 /**
- * Le opere dello svago (film, serie, anime, giochi, libri) e le ricette non hanno date: quelle rimaste (per esempio dalla vecchia
+ * Le opere dello svago (film, serie, giochi, libri) e le ricette non hanno date: quelle rimaste (per esempio dalla vecchia
  * importazione) le facevano risultare scadute senza che si potessero togliere. Si tolgono data, scadenza e promemoria.
  */
 export function senzaDataSvago(i: Item): Item | undefined {
@@ -57,7 +57,7 @@ export function senzaDataSvago(i: Item): Item | undefined {
 }
 
 /**
- * Le note dello svago (film, serie, anime, giochi, libri, ricette) hanno solo titolo, note e cronologia: interesse, piattaforma,
+ * Le note dello svago (film, serie, giochi, libri, ricette) hanno solo titolo, note e cronologia: interesse, piattaforma,
  * consigliato da, con chi, durata, pagine, genere, mood ed energia rimasti nei dati si svuotano.
  */
 export function senzaCampiSvago(i: Item): Item | undefined {
@@ -102,4 +102,9 @@ export function checklistInPassi(progetto: Item, tutti: Item[], nuovoId: () => s
 export function nonAvviabileDaFare(i: Item): Item | undefined {
   if (i.eliminato || avviabile(i) || (i.stato !== 'in_corso' && i.stato !== 'in_pausa')) return undefined;
   return { ...i, stato: 'da_fare', inCorsoTs: undefined };
+}
+
+/** Il tipo «anime» non esiste più: gli anime sono serie (hanno più episodi). */
+export function animeInSerie(i: Item): Item | undefined {
+  return (i.tipo as string) === 'anime' ? { ...i, tipo: 'serie' } : undefined;
 }

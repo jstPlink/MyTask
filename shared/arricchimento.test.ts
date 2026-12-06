@@ -11,7 +11,7 @@ test('arricchimento: riconosce il tipo giusto dalla descrizione', () => {
   assert.ok(!descrizioneCompatibile('film', 'album di McCoy Tyner del 1962'));
   assert.ok(!descrizioneCompatibile('film', 'serie televisiva statunitense'));
   assert.ok(descrizioneCompatibile('serie', 'serie televisiva statunitense (2008-2013)'));
-  assert.ok(descrizioneCompatibile('anime', 'anime'));
+  assert.ok(descrizioneCompatibile('serie', 'anime giapponese'), 'gli anime sono serie');
   assert.ok(descrizioneCompatibile('gioco', 'videogioco action/RPG a tema fantasy del 2015'));
   assert.ok(descrizioneCompatibile('libro', 'romanzo di Umberto Eco'));
 });

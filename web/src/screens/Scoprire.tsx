@@ -11,28 +11,28 @@ import { useNav, type SubScoprire } from '../ui/nav.tsx';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
 
 const SUB: { id: SubScoprire; nome: string }[] = [
-  { id: 'film', nome: 'Film' }, { id: 'serie', nome: 'Serie' }, { id: 'anime', nome: 'Anime' }, { id: 'gioco', nome: 'Giochi' },
+  { id: 'film', nome: 'Film' }, { id: 'serie', nome: 'Serie' }, { id: 'gioco', nome: 'Giochi' },
   { id: 'libro', nome: 'Libri' }, { id: 'ricetta', nome: 'Ricette' },
 ];
 
 /**
- * Scheda Svago: in alto la ricerca, poi i segmenti dei tipi (film, serie, anime, giochi, libri, ricette) e la lista del tipo scelto.
- * Ogni riga ha l'icona del suo tipo al posto del pallino (pellicola per film, serie e anime, gamepad, libro, cappello da chef) e le
+ * Scheda Svago: in alto la ricerca, poi i segmenti dei tipi (film, serie, giochi, libri, ricette) e la lista del tipo scelto.
+ * Ogni riga ha l'icona del suo tipo al posto del pallino (pellicola per film e serie, gamepad, libro, cappello da chef) e le
  * voci da fare sono in ordine casuale, nuovo a ogni ingresso nella sezione. Sopra c'è il gruppo collassabile delle voci già
  * completate, in un ordine scelto tenendo premuta una riga (la classifica delle preferite): stessa icona del tipo, con il numero
  * della posizione dentro. Le icone sono grigie e tutte della stessa misura.
  */
 /** Riepilogo in alto: «3 film», «1 serie tv», «2 giochi»… per la sezione aperta. */
 const NOMI_CONTA: Record<SubScoprire, [string, string]> = {
-  film: ['film', 'film'], serie: ['serie tv', 'serie tv'], anime: ['anime', 'anime'], gioco: ['gioco', 'giochi'], libro: ['libro', 'libri'], ricetta: ['ricetta', 'ricette'],
+  film: ['film', 'film'], serie: ['serie tv', 'serie tv'], gioco: ['gioco', 'giochi'], libro: ['libro', 'libri'], ricetta: ['ricetta', 'ricette'],
 };
 function contaScoprire(n: number, sub: SubScoprire): string { return `${n} ${NOMI_CONTA[sub][n === 1 ? 0 : 1]}`; }
 
-const NOMI_FATTI: Record<SubScoprire, string> = { film: 'Già visti', serie: 'Già viste', anime: 'Già visti', gioco: 'Già giocati', libro: 'Già letti', ricetta: 'Già fatte' };
-const NOMI_A_CASO: Record<SubScoprire, string> = { film: 'un film', serie: 'una serie', anime: 'un anime', gioco: 'un gioco', libro: 'un libro', ricetta: 'una ricetta' };
+const NOMI_FATTI: Record<SubScoprire, string> = { film: 'Già visti', serie: 'Già viste', gioco: 'Già giocati', libro: 'Già letti', ricetta: 'Già fatte' };
+const NOMI_A_CASO: Record<SubScoprire, string> = { film: 'un film', serie: 'una serie', gioco: 'un gioco', libro: 'un libro', ricetta: 'una ricetta' };
 const CHIAVE_FATTI = 'mytask.intrattenimento.fatti';
 /** Titolo della lista delle voci ancora da fare, che la separa dal gruppo delle già viste. */
-const NOMI_DA_FARE: Record<SubScoprire, string> = { film: 'Da vedere', serie: 'Da vedere', anime: 'Da vedere', gioco: 'Da giocare', libro: 'Da leggere', ricetta: 'Da cucinare' };
+const NOMI_DA_FARE: Record<SubScoprire, string> = { film: 'Da vedere', serie: 'Da vedere', gioco: 'Da giocare', libro: 'Da leggere', ricetta: 'Da cucinare' };
 
 /** Numero pseudo-casuale stabile per una voce e un seme: serve a mescolare le voci da fare senza che cambino ordine a ogni modifica. */
 function mescola(id: string, seme: number): number {
@@ -94,7 +94,7 @@ function RigheFatte({ voci, quante, posizione, riordinabile }: { voci: Item[]; q
 export function Scoprire() {
   const nav = useNav();
   const items = useItems();
-  const sub = nav.scoprireSub;
+  const sub: SubScoprire = SUB.some((x) => x.id === nav.scoprireSub) ? nav.scoprireSub : 'serie'; // un vecchio «anime» salvato nella cronologia diventa «serie»
   const [q, setQ] = useState('');
   // seme dell'ordine casuale delle voci da fare: nuovo a ogni ingresso nella scheda e a ogni cambio di sezione
   const [seme, setSeme] = useState(Math.random);

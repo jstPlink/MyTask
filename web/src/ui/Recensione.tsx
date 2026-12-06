@@ -8,7 +8,7 @@ import { mostraToast } from '../lib/toast.ts';
 import { BadgeTipo } from './Icone.tsx';
 import { useLayer } from './nav.tsx';
 
-/** Si apre al segno di fatto su film, serie, anime, giochi, libri e ricette: un commento facoltativo, poi la voce risulta fatta oggi. Niente voto: conta l'ordine delle preferite. */
+/** Si apre al segno di fatto su film, serie, giochi, libri e ricette: un commento facoltativo, poi la voce risulta fatta oggi. Niente voto: conta l'ordine delle preferite. */
 export function RecensioneSheet() {
   const item = useSyncExternalStore(subscribeRecensione, getRecensione);
   const [commento, setCommento] = useState('');

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
-import { checklistInPassi, eliminaPersone, nonAvviabileDaFare, senzaCampiSvago, senzaDataSvago } from './migrazioni.ts';
+import { animeInSerie, checklistInPassi, eliminaPersone, nonAvviabileDaFare, senzaCampiSvago, senzaDataSvago } from './migrazioni.ts';
 import { avviabile } from './sessione.ts';
 
 const mk = (p: Partial<Item>): Item => ({ id: 'x', tipo: 'azione', titolo: 'T', stato: 'da_fare', creato: 1, aggiornato: 1, ...p });
@@ -59,4 +59,11 @@ test("avvio: solo le attività si avviano; le altre note rimaste in corso o in p
   assert.equal(nonAvviabileDaFare(mk({ tipo: 'film', stato: 'in_pausa' }))?.stato, 'da_fare');
   assert.equal(nonAvviabileDaFare(mk({ tipo: 'azione', stato: 'in_corso' })), undefined);
   assert.equal(nonAvviabileDaFare(mk({ tipo: 'film', stato: 'fatto' })), undefined);
+});
+
+test('migrazioni: gli anime diventano serie', () => {
+  const base = { stato: 'fatto' as const, creato: 1, aggiornato: 1, titolo: 'Naruto', id: 'a' };
+  assert.equal(animeInSerie({ ...base, tipo: 'anime' as never })?.tipo, 'serie');
+  assert.equal(animeInSerie({ ...base, tipo: 'serie' }), undefined);
+  assert.equal(animeInSerie({ ...base, tipo: 'film' }), undefined);
 });

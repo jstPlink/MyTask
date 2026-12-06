@@ -44,7 +44,7 @@ test('conversione: tipi, duplicati, note, persone', () => {
   assert.equal(per('Un film di esempio')?.consigliatoDa, 'Mario');
   assert.equal(per('Un film di esempio')?.interesse, 4);
   assert.equal(per('Un titolo su Netflix')?.piattaforma, 'Netflix');
-  assert.equal(per('Un anime di esempio')?.tipo, 'anime');
+  assert.equal(per('Un anime di esempio')?.tipo, 'serie');
   assert.equal(per('Un videogioco')?.tipo, 'gioco');
 
   // Film romantico compare una volta sola, come film, con la priorità più alta

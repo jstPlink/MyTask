@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.151.0
+- **Versione documento:** 0.152.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -75,7 +75,7 @@ anche offline, e gira in Docker sul NAS dell'utente.
 |---|---|
 | **Priorità** (codice `oggi`) | Targhetta del margine di stima, poi le attività più prioritarie, «In arrivo» e poche curiosità a caso (7.7) |
 | **Attività** (codice `fare`) | Un elenco con tre pulsanti di filtro (Attività, Progetti, Esperienze): attività per priorità con i passi dei progetti, sotto le esperienze |
-| **Svago** (codice `scoprire`) | Film, Serie, Anime, Giochi, Libri, Ricette, con le opere già viste |
+| **Svago** (codice `scoprire`) | Film, Serie (anche gli anime), Giochi, Libri, Ricette, con le opere già viste |
 | **Curiosità** | Cose da approfondire |
 | **Routine** | Abitudini (7.6). **Nascoste** in tutta l'app dalla 0.135.0: `ROUTINE_VISIBILI = false` in `web/src/ui/nav.tsx` toglie scheda, voce della barra laterale, tipo, sezione in Priorità e promemoria; i dati restano |
 | **Inbox** | Note catturate al volo, ancora da smistare |
@@ -164,7 +164,7 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 - **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
   di stato. Da sinistra: **targhetta di posizione** (freccetta col numero in classifica, colore del livello: nel Morbido tre toni della palette, negli altri stili grigio, ambra, rosso;
   per le curiosità la lampadina col «?»; nello svago l'icona del tipo al posto del pallino: pellicola (fotogramma orizzontale con le
-  tacchette e la finestra larga) per film, serie e anime, gamepad per i giochi, libro (due pagine sovrapposte un po' disallineate) per i
+  tacchette e la finestra larga) per film e serie, gamepad per i giochi, libro (due pagine sovrapposte un po' disallineate) per i
   libri, cappello da chef per le ricette. Lampadina e icone dello svago sono **grigie** (corpo riempito di grigio chiaro) e tutte della
   stessa misura; solo le targhette di priorità hanno un colore. Le opere già viste hanno la **stessa icona** con dentro la posizione tra le
   preferite (`TargaSvago`, disegni in `DISEGNI_SVAGO`). Il contorno è sottile, 1 px come la targhetta di priorità;
@@ -255,7 +255,7 @@ le righe **non sono barrate** e la loro data si legge rispetto al **giorno del c
 
 ### 5.3 Svago (`screens/Scoprire.tsx`)
 
-In alto la ricerca (solo telefono), poi sei sotto-schede della stessa larghezza (Film, Serie, Anime, Giochi, Libri, Ricette). Niente
+In alto la ricerca (solo telefono), poi cinque sotto-schede della stessa larghezza (Film, Serie, Giochi, Libri, Ricette; gli anime stanno in Serie). Niente
 filtro per piattaforma. Le voci da fare compaiono in **ordine casuale**, nuovo a ogni ingresso nella scheda o nella sezione;
 ogni riga ha l'icona del suo tipo (4.3).
 
@@ -272,7 +272,7 @@ partendo dall'opera a metà classifica e dimezzando a ogni risposta (pochi confr
 confronto precedente. Alla fine l'ordine si salva (`ordinaCompletati`) e lo stesso foglio mostra lo spostamento: la riga si solleva,
 scorre al nuovo posto con i numeri che cambiano (parte piano, corre, frena piano, 1,5 secondi), resta ferma 2 secondi con «▲ +N» e il
 foglio si chiude; un avviso permette di annullare. In Svago, sopra il gruppo (con almeno due opere e senza ricerca), il pulsante
-**«Riordina un film a caso»** (o «una serie», «un anime»…) apre lo stesso foglio per un'opera già vista scelta a caso.
+**«Riordina un film a caso»** (o «una serie», «un gioco»…) apre lo stesso foglio per un'opera già vista scelta a caso.
 
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 
@@ -342,7 +342,7 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
      col dito; trascinamento col mouse); «Aggiungi un passo» crea una nota in fondo (7.5).
    - **Esperienza:** Data, Interesse, **Luogo** (`zona`, con i luoghi già usati come chip) e «Apri in Google Maps».
    - **Curiosità:** nessun campo proprio.
-   - **Svago e ricette** (film, serie, anime, giochi, libri, ricette): nessun campo proprio, solo titolo, note e cronologia.
+   - **Svago e ricette** (film, serie, giochi, libri, ricette): nessun campo proprio, solo titolo, note e cronologia.
    - **Game design** (solo note vecchie: il tipo non si crea più): Interesse, Tempo stimato, Difficoltà e la priorità calcolata
      (`shared/gamedesign.ts`).
    - **Routine:** Attiva, Momento della giornata, Frequenza, Obiettivo minimo, ora del promemoria.
@@ -377,7 +377,7 @@ IndexedDB. Obbligatori: `id`, `tipo`, `titolo`, `stato`, `creato`, `aggiornato`.
 
 | Campo | Note |
 |---|---|
-| `tipo` | azione, progetto, esperienza, routine, film, serie, anime, gioco, libro, ricetta, curiosita, gamedesign (solo dati vecchi); `nota` = non assegnata (Inbox); `persona` solo nei dati vecchi (eliminate all'avvio) |
+| `tipo` | azione, progetto, esperienza, routine, film, serie, gioco, libro, ricetta, curiosita, gamedesign (solo dati vecchi); «anime» non esiste più: le voci vecchie diventano serie all'avvio (`animeInSerie`); `nota` = non assegnata (Inbox); `persona` solo nei dati vecchi (eliminate all'avvio) |
 | `stato` | `da_fare`, `in_corso`, `in_pausa`, `fatto`, `saltato` (conta come fatta), `parcheggiato` (= archiviata). «Scaduto» non è uno stato |
 | `creato`, `aggiornato` | millisecondi; `aggiornato` decide chi vince nella sincronizzazione |
 | `eliminato` | cancellazione logica, così arriva agli altri dispositivi |
@@ -478,7 +478,7 @@ luogo interesse e data pesano metà ciascuno. **Posizione:** chiesta al telefono
 
 ### 7.10 Arricchimento da internet (`shared/arricchimento.ts`, `web/src/lib/arricchimento.ts`)
 
-Per film, serie, anime, giochi e libri con le note vuote l'app cerca in background una breve descrizione (le prime frasi di
+Per film, serie, giochi e libri con le note vuote l'app cerca in background una breve descrizione (le prime frasi di
 Wikipedia, trovata tramite Wikidata; solo il titolo va su internet) e la mette nelle note. Nessun altro campo: le note dello svago
 hanno solo titolo, note e cronologia, e la migrazione `senzaCampiSvago` svuota interesse, piattaforma, genere, mood, energia, durata e
 pagine rimasti nei dati. Una voce alla volta con una pausa; `descrittoIl` ricorda la ricerca.

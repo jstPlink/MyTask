@@ -200,3 +200,4 @@ Storico dei cambiamenti, una riga per versione (la più recente in fondo). Molte
 | 2026-12-06 | 0.149.0 | **«Meglio o peggio» nella scheda dell'opera:** il pulsante passa da Svago alla scheda dell'opera già vista; a fine confronto il foglio mostra la riga che scorre al nuovo posto con i numeri che cambiano (curva piano-veloce-piano, 2 secondi fermo, poi si chiude). |
 | 2026-12-06 | 0.150.0 | **«Meglio o peggio» sopra la scheda:** nel sito largo il foglio si apriva sotto la finestra della scheda dell'opera; ora sta sopra a tutto. |
 | 2026-12-06 | 0.151.0 | **Già fatte a blocchi di 30** in Svago, Attività e Curiosità (prima 10); in Svago il pulsante «Riordina un film a caso» sopra le opere già viste. |
+| 2026-12-06 | 0.152.0 | **Tolta la sezione Anime:** gli anime sono serie (più episodi). Il tipo «anime» sparisce da Svago, barra laterale, scelte e filtri; le voci già salvate diventano serie all'avvio e alla sincronizzazione. |

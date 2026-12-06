@@ -110,8 +110,8 @@ export function ClasseCasella(s: Stato): string {
 export const LAMPADINA = <><path className="riemp" d="M12 2.6a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.6h6c0-1.1.3-1.9 1-2.6A6 6 0 0 0 12 2.6z" /><path className="riemp" d="M9 15.7h6v2.4a1.4 1.4 0 0 1-1.4 1.4h-3.2A1.4 1.4 0 0 1 9 18.1z" /><path d="M10.8 21.4h2.4" /><path className="segno" d="M10.3 7.5a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7" /><path className="segno" d="M12 13v.1" /></>;
 /** Icona dello svago che prende il posto del pallino nelle righe di Svago. */
 export type IconaSvago = keyof typeof DISEGNI_SVAGO;
-/** Icona di ciascun tipo di Svago: pellicola per film, serie e anime, gamepad, libro, cappello da chef. */
-export const ICONA_SVAGO: Record<string, IconaSvago> = { film: 'pellicola', serie: 'pellicola', anime: 'pellicola', gioco: 'gamepad', libro: 'libro', ricetta: 'cappello' };
+/** Icona di ciascun tipo di Svago: pellicola per film e serie, gamepad, libro, cappello da chef. */
+export const ICONA_SVAGO: Record<string, IconaSvago> = { film: 'pellicola', serie: 'pellicola', gioco: 'gamepad', libro: 'libro', ricetta: 'cappello' };
 
 /**
  * Targhetta di una voce di Svago: l'icona del tipo (pellicola, gamepad, libro, cappello) in grigio, la stessa per le voci da fare e per

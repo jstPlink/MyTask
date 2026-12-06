@@ -5,7 +5,7 @@ import type { Item, Tipo } from './types.ts';
 import { chiaveTitolo } from './testo.ts';
 
 /** Tipi di voce che si arricchiscono. */
-export const TIPI_ARRICCHIBILI: Tipo[] = ['film', 'serie', 'anime', 'gioco', 'libro'];
+export const TIPI_ARRICCHIBILI: Tipo[] = ['film', 'serie', 'gioco', 'libro'];
 
 /** Ogni quanti giorni si riprova per una voce che non è stata trovata. */
 export const GIORNI_RIPROVA = 30;
@@ -13,8 +13,7 @@ export const GIORNI_RIPROVA = 30;
 /** Come si presenta, nella descrizione breve di un risultato, un elemento di ciascun tipo. */
 const RE_DESCRIZIONE: Partial<Record<Tipo, RegExp>> = {
   film: /\bfilm\b|lungometraggio|cortometraggio/,
-  serie: /serie televisiva|serie tv|television series|web series|miniserie|sitcom|telenovela/,
-  anime: /anime|serie animata|animated series|serie televisiva animata/,
+  serie: /serie televisiva|serie tv|television series|web series|miniserie|sitcom|telenovela|anime|serie animata|animated series/,
   gioco: /videogioc|video ?game|gioco/,
   libro: /romanzo|libro|novel|saggio|raccolta|racconto|fumetto|manga|\bbook\b|poema|opera letteraria/,
 };
