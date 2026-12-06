@@ -3,12 +3,15 @@ import { today } from '../../../shared/dates.ts';
 import { completa } from '../../../shared/recurrence.ts';
 import { NOMI_TIPO } from '../../../shared/types.ts';
 import { chiudiRecensione, getRecensione, subscribeRecensione } from '../lib/recensione.ts';
-import { saveItem } from '../lib/store.ts';
+import { completatiCollezione } from '../../../shared/views.ts';
+import { apriConfronto } from '../lib/confrontoClassifica.ts';
+import { getItems, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { BadgeTipo } from './Icone.tsx';
 import { useLayer } from './nav.tsx';
 
-/** Si apre al segno di fatto su film, serie, giochi, libri e ricette: un commento facoltativo, poi la voce risulta fatta oggi. Niente voto: conta l'ordine delle preferite. */
+/** Si apre al segno di fatto su film, serie, giochi, libri e ricette: un commento facoltativo, poi la voce risulta fatta oggi e, se ci sono altre opere già completate dello stesso tipo, si apre il foglio «Meglio o peggio»
+ * per metterla al suo posto in classifica. Niente voto: conta l'ordine delle preferite. */
 export function RecensioneSheet() {
   const item = useSyncExternalStore(subscribeRecensione, getRecensione);
   const [commento, setCommento] = useState('');
@@ -34,6 +37,8 @@ export function RecensioneSheet() {
     saveItem(dopo);
     chiudiRecensione();
     mostraToast('Segnato come fatto', { label: 'Annulla', fn: () => saveItem(prima) });
+    // le domande per metterla in classifica: aspetta che il foglio del commento si sia chiuso del tutto
+    if (completatiCollezione(getItems(), [dopo.tipo]).length >= 2) window.setTimeout(() => apriConfronto(dopo), 300);
   };
 
   return (

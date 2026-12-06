@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Item } from '../../../shared/types.ts';
 import { completatiCollezione } from '../../../shared/views.ts';
+import { postoScelto, prossimaDomanda, type Risposta } from '../../../shared/classifica.ts';
 import { ordinaCompletati } from '../lib/actions.ts';
 import { chiudiConfronto, getConfronto, subscribeConfronto } from '../lib/confrontoClassifica.ts';
 import { mostraToast } from '../lib/toast.ts';
@@ -8,8 +9,6 @@ import { useItems } from '../lib/hooks.ts';
 import { clsx } from '../lib/util.ts';
 import { useLayer } from './nav.tsx';
 
-/** Il passo in corso del confronto: l'opera da collocare tra `altri` (già in classifica), cercando il suo posto tra `lo` e `hi`. */
-type Passo = { altri: Item[]; lo: number; hi: number };
 /** Il risultato da animare: la classifica com'era (`prima`) e com'è diventata (`dopo`, solo gli id), con l'opera spostata. */
 type Risultato = { prima: { id: string; titolo: string }[]; dopo: string[]; scelto: string };
 
@@ -21,7 +20,9 @@ const MOVIMENTO_MS = 1500;
 
 /**
  * Foglio «Meglio o peggio»: dalla scheda di un'opera già vista la si confronta con quelle già in classifica, «è meglio o peggio di X?»,
- * partendo da quella a metà e dimezzando a ogni risposta (ricerca binaria: bastano pochi confronti anche con tante opere).
+ * Le domande sono tante da collocare bene l'opera e crescono con le opere già viste (regole in `shared/classifica.ts`): prima si dimezza
+ * la classifica per trovare il posto, poi si controlla con le due opere vicine e con altre sparse in tutta la classifica; una risposta data
+ * male viene smentita dalle altre (vince il posto che contraddice meno risposte).
  * Alla fine l'ordine si salva (come quello trascinato a mano) e lo stesso foglio mostra lo spostamento: la riga si solleva, scorre
  * al nuovo posto con i numeri che cambiano (parte piano, corre, frena piano), resta ferma 2 secondi e il foglio si chiude.
  */
@@ -43,16 +44,14 @@ function Foglio({ voce }: { voce: Item }) {
   // classifica di partenza e opere con cui confrontarsi: restano quelle di quando si apre, anche se i dati cambiano a fine confronto
   const [prima] = useState(() => completatiCollezione(items, [voce.tipo]).map((i) => ({ id: i.id, titolo: i.titolo })));
   const [altri] = useState(() => completatiCollezione(items, [voce.tipo]).filter((i) => i.id !== voce.id));
-  const [passo, setPasso] = useState<Passo>({ altri, lo: 0, hi: altri.length });
-  const [storia, setStoria] = useState<Passo[]>([]);
+  const [risposte, setRisposte] = useState<Risposta[]>([]);
   const [risultato, setRisultato] = useState<Risultato>();
   const finito = useRef(false);
   const vecchio = prima.findIndex((p) => p.id === voce.id);
-  const corrente = passo;
 
   /** Salva la classifica con l'opera inserita in posizione `k` (0 = la preferita) e passa all'animazione. */
-  const concludi = (p: Passo, k: number) => {
-    const nuovi = p.altri.map((i) => i.id);
+  const concludi = (k: number) => {
+    const nuovi = altri.map((i) => i.id);
     nuovi.splice(k, 0, voce.id);
     if (k === vecchio) { chiudiConfronto(); mostraToast(`«${voce.titolo}» resta al n. ${k + 1} di ${nuovi.length}`); return; }
     ordinaCompletati(nuovi);
@@ -60,18 +59,14 @@ function Foglio({ voce }: { voce: Item }) {
   };
 
   /** Risposta: meglio = sta sopra l'opera messa a confronto, peggio = sta sotto. */
-  const rispondi = (p: Passo, meglio: boolean) => {
-    const meta = Math.floor((p.lo + p.hi) / 2);
-    const lo = meglio ? p.lo : meta + 1;
-    const hi = meglio ? meta : p.hi;
-    if (lo >= hi) { concludi(p, lo); return; }
-    setStoria((s) => [...s, p]);
-    setPasso({ ...p, lo, hi });
+  const rispondi = (indice: number, meglio: boolean) => {
+    const nuove = [...risposte, { indice, meglio }];
+    if (prossimaDomanda(altri.length, nuove) === undefined) { concludi(postoScelto(altri.length, nuove)); return; }
+    setRisposte(nuove);
   };
 
   const indietro = () => {
-    const ultimo = storia[storia.length - 1];
-    if (ultimo) { setStoria(storia.slice(0, -1)); setPasso(ultimo); }
+    if (risposte.length) setRisposte(risposte.slice(0, -1));
     else chiudiConfronto();
   };
 
@@ -86,7 +81,8 @@ function Foglio({ voce }: { voce: Item }) {
   };
 
   const nome = NOMI_OPERA[voce.tipo] ?? 'opera';
-  const contro = corrente.altri[Math.floor((corrente.lo + corrente.hi) / 2)];
+  const indiceContro = prossimaDomanda(altri.length, risposte);
+  const contro = indiceContro === undefined ? undefined : altri[indiceContro];
 
   return (
     <>
@@ -100,15 +96,15 @@ function Foglio({ voce }: { voce: Item }) {
             <div className="t2" style={{ marginBottom: 8 }}>Servono almeno due {nome} già completati per metterli in classifica.</div>
           ) : (
             <>
-              <div className="t2" style={{ marginBottom: 4 }}>Confronto {storia.length + 1}</div>
+              <div className="t2" style={{ marginBottom: 4 }}>Confronto {risposte.length + 1}</div>
               <div className="t1 cf-titolo">{voce.titolo}</div>
               <div className="t2" style={{ margin: '10px 0 4px' }}>è meglio o peggio di</div>
               <div className="t1 cf-titolo">{contro.titolo}</div>
               <div className="cf-azioni">
-                <button className="btn solid" onClick={() => rispondi(corrente, true)}>Meglio</button>
-                <button className="btn solid" onClick={() => rispondi(corrente, false)}>Peggio</button>
+                <button className="btn solid" onClick={() => rispondi(indiceContro!, true)}>Meglio</button>
+                <button className="btn solid" onClick={() => rispondi(indiceContro!, false)}>Peggio</button>
               </div>
-              <button className="btn sobrio cf-indietro" onClick={indietro}>{storia.length ? 'Torna al confronto precedente' : 'Annulla'}</button>
+              <button className="btn sobrio cf-indietro" onClick={indietro}>{risposte.length ? 'Torna al confronto precedente' : 'Annulla'}</button>
             </>
           )}
         </div>

@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.152.0
+- **Versione documento:** 0.153.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -40,6 +40,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/types.ts` | Il modello `Item` e i nomi di tipi e stati |
 | `shared/priority.ts` | Punteggio 0-100, livelli di colore, pesi e curve del bilanciatore |
 | `shared/views.ts` | Le liste: `vistaOggi` (Priorità), classifica unica, Attività, Progetti, Esperienze, ricerche, curiosità del turno |
+| `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (ricerca a metà, controlli, voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
 | `shared/sessione.ts` | Cronometro «in corso» (sessione di lavoro), blocco della stima, notifiche periodiche del timer |
 | `shared/dataNota.ts` | Data a scadenza o fissa, etichette delle date, «In arrivo», testi dei promemoria |
@@ -268,8 +269,11 @@ sposta (`ordinaCompletati`, campo `ordine`, 0 = la preferita). Le opere mai spos
 (`completatiCollezione`). Durante una ricerca le righe non si spostano.
 Nella scheda di un'opera già vista (barra grigia «Nª preferita su N») c'è il pulsante **«Meglio o peggio»** (con almeno due opere
 completate): apre un foglio (`ui/ConfrontoClassifica.tsx`, stato in `lib/confrontoClassifica.ts`) che chiede «è meglio o peggio di X?»
-partendo dall'opera a metà classifica e dimezzando a ogni risposta (pochi confronti anche con molte opere); si può tornare al
-confronto precedente. Alla fine l'ordine si salva (`ordinaCompletati`) e lo stesso foglio mostra lo spostamento: la riga si solleva,
+con tante domande da collocarla bene, che crescono con le opere già viste (`shared/classifica.ts`, con test): prima si dimezza la
+classifica per trovare il posto (circa log2 delle opere), poi altrettante domande di controllo, con le due opere vicine e con altre sparse
+in tutta la classifica (con 100 opere circa 14 domande, con 10 circa 7); ogni risposta è un voto e vince il posto che ne contraddice
+meno, quindi una risposta data male lontano dal posto finale viene smentita. Si può tornare al confronto precedente. Il foglio si apre da solo anche appena si segna come fatta una ricetta, un film, un gioco, un libro o una serie
+(dopo il commento, se ci sono già altre opere completate dello stesso tipo): «Annulla» la lascia in fondo alla classifica. Alla fine l'ordine si salva (`ordinaCompletati`) e lo stesso foglio mostra lo spostamento: la riga si solleva,
 scorre al nuovo posto con i numeri che cambiano (parte piano, corre, frena piano, 1,5 secondi), resta ferma 2 secondi con «▲ +N» e il
 foglio si chiude; un avviso permette di annullare. In Svago, sopra il gruppo (con almeno due opere e senza ricerca), il pulsante
 **«Riordina un film a caso»** (o «una serie», «un gioco»…) apre lo stesso foglio per un'opera già vista scelta a caso.
