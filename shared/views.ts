@@ -422,19 +422,28 @@ export function cercaVoci(items: Item[], q: string, max = 60): Item[] {
     .map(({ i }) => i);
 }
 
+/** Articoli, preposizioni e congiunzioni: non dicono di cosa parla una nota. La stessa lista è in `NotaRapidaActivity.java`. */
+const PAROLE_VUOTE = new Set(('il lo la le gli un uno una di del dello della dei degli delle dell da dal dallo dalla dai dagli dalle dall ' +
+  'in nel nello nella nei negli nelle nell su sul sullo sulla sui sugli sulle sull al allo alla ai agli alle all con col per tra fra ed od che').split(' '));
+
+/** Le parole di un testo, staccate anche all'apostrofo («dell'amore» sono due). */
+const paroleDi = (testo: string) => chiaveTitolo(testo).split(/[ ']+/).filter(Boolean);
+
 /**
  * Note con le parole scritte nel titolo, anche in forme diverse (stessa radice): serve a non inserire due volte la stessa nota.
+ * La radice si cerca solo all'inizio delle parole del titolo; articoli e preposizioni non contano, a meno che non ci sia altro.
  * Prima quelle con più parole in comune, poi le aperte, poi le più recenti.
  */
 export function cercaSimili(items: Item[], q: string, max = 30): Item[] {
-  const parole = chiaveTitolo(q).split(' ').filter((p) => p.length >= 2);
+  const scritte = paroleDi(q).filter((p) => p.length >= 2);
+  const piene = scritte.filter((p) => !PAROLE_VUOTE.has(p));
+  const parole = piene.length ? piene : scritte;
   if (parole.length === 0) return [];
   const radici = parole.map((p) => (p.length > 5 ? p.slice(0, p.length - 2) : p));
   const minimo = parole.length <= 2 ? 1 : Math.ceil(parole.length / 2);
   // solo il titolo: note, genere, piattaforma e descrizioni prese da internet facevano comparire note senza le parole scritte
-  const chiave = (i: Item) => chiaveTitolo(i.titolo);
   return live(items)
-    .map((i) => { const k = chiave(i); return { i, punti: radici.filter((r) => k.includes(r)).length }; })
+    .map((i) => { const titolo = paroleDi(i.titolo); return { i, punti: radici.filter((r) => titolo.some((p) => p.startsWith(r))).length }; })
     .filter((x) => x.punti >= minimo)
     .sort((a, b) => b.punti - a.punti || Number(isClosed(a.i)) - Number(isClosed(b.i)) || b.i.aggiornato - a.i.aggiornato)
     .slice(0, max)

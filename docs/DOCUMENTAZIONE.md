@@ -40,6 +40,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/types.ts` | Il modello `Item` e i nomi di tipi e stati |
 | `shared/priority.ts` | Punteggio 0-100, livelli di colore, pesi e curve del bilanciatore |
 | `shared/views.ts` | Le liste: `vistaOggi` (Priorità), classifica unica, Attività, Progetti, Esperienze, ricerche, curiosità del turno |
+| `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
 | `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (quarti, terzi, metà; voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
 | `shared/sessione.ts` | Cronometro «in corso» (sessione di lavoro), blocco della stima, notifiche periodiche del timer |
@@ -294,6 +295,11 @@ come fatta una ricetta, un film, un gioco, un libro o una serie (dopo il comment
 tipo): «Annulla» la lascia in fondo alla classifica. In Svago, dentro il gruppo aperto (con almeno due opere), il pulsante
 **«Riordina un film a caso»** (o «una serie», «un gioco»…) apre lo stesso foglio per un'opera già vista scelta a caso.
 
+**«Cosa guardo stasera?»** (`ui/SceltaStasera.tsx`, regole in `shared/scelta.ts`): in Svago, sopra le voci da fare, quando sono almeno
+due («Cosa gioco stasera?», «Cosa leggo?», «Cosa cucino?» nelle altre sezioni). Fino a **10** voci a caso si sfidano a duelli: si tocca
+quella che si preferisce, che resta e affronta la successiva (10 voci = 9 duelli). «Questo no» la scarta e, se ce ne sono altre, ne
+entra una nuova. Alla fine la scelta si può aprire, oppure «Rifai». Non salva niente e non tocca la classifica.
+
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 
 In cima il gruppo collassabile **«Già approfondite»** (`mytask.curiosita.fatte`) con le curiosità completate, le più recenti prima.
@@ -330,7 +336,8 @@ Voci in un elenco unico, senza intestazioni di gruppo; in fondo la versione.
 Il «+» del telefono apre «Cosa ti è venuto in mente?» (sul sito si scrive nel campo della barra laterale). Il testo **non viene
 interpretato**: «Salva in Inbox» (o Invio) crea una nota **non assegnata** (tipo `nota`, `inbox: true`); «Salva e apri» la salva e
 apre la sua scheda. Mentre si scrive compaiono le note con le stesse parole **nel titolo** (non in note, genere o altri campi),
-anche in forme diverse (`cercaSimili` in `shared/views.ts`); le righe sono le stesse della ricerca (`ui/RigaNota.tsx`). Dettatura dove il browser la offre. Funziona offline. La stessa cattura c'è nel widget (8.5).
+anche in forme diverse (`cercaSimili` in `shared/views.ts`: la radice vale solo all'inizio di una parola, articoli e
+preposizioni non contano); le righe sono le stesse della ricerca (`ui/RigaNota.tsx`). Dettatura dove il browser la offre. Funziona offline. La stessa cattura c'è nel widget (8.5).
 
 ## 6. Scheda di una voce (`screens/ItemDetail.tsx`)
 

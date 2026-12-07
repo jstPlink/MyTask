@@ -7,6 +7,7 @@ import { Empty, Fab, Row, Seg, Top, Sezione } from '../ui/kit.tsx';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
 import { GruppoFatte } from '../ui/GruppoFatte.tsx';
+import { SceltaStasera } from '../ui/SceltaStasera.tsx';
 import { useNav, type SubScoprire } from '../ui/nav.tsx';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
 
@@ -109,6 +110,7 @@ export function Scoprire() {
         <GiaFatti key={sub} voci={fatti} sub={sub} />
         <Seg nav uguali voci={SUB} attivo={sub} onChange={(s) => { nav.setScoprireSub(s); setSeme(Math.random()); }} />
         {lista.length === 0 && <Empty>Niente in lista.</Empty>}
+        {lista.length >= 2 && <SceltaStasera key={`scelta-${sub}`} voci={lista} sub={sub} />}
         {lista.length > 0 && (
           <Sezione titolo={NOMI_DA_FARE[sub]} dettaglio={lista.length}>
             {lista.map((i) => <RigaCollezione key={i.id} i={i} />)}

@@ -23,6 +23,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -70,6 +73,10 @@ public class NotaRapidaActivity extends Activity {
         return n.replaceAll("[^a-z0-9' ]", " ").replaceAll("\\s+", " ").trim();
     }
 
+    /** Articoli, preposizioni e congiunzioni: la stessa lista di PAROLE_VUOTE in shared/views.ts. */
+    private static final Set<String> PAROLE_VUOTE = new HashSet<>(Arrays.asList(("il lo la le gli un uno una di del dello della dei degli delle dell da dal dallo dalla dai dagli dalle dall "
+            + "in nel nello nella nei negli nelle nell su sul sullo sulla sui sugli sulle sull al allo alla ai agli alle all con col per tra fra ed od che").split(" ")));
+
     /** Una nota dell'archivio che contiene le parole scritte. */
     private static class Simile {
         int punti;
@@ -79,7 +86,7 @@ public class NotaRapidaActivity extends Activity {
         String meta;
     }
 
-    /** Come cercaSimili dell'app: parole con la stessa radice; prima più parole in comune, poi le aperte, poi le più recenti. */
+    /** Come cercaSimili dell'app: parole con la stessa radice a inizio parola, senza contare articoli e preposizioni; prima più parole in comune, poi le aperte, poi le più recenti. */
     private void aggiornaSimili(String testo) {
         elenco.removeAllViews();
         String q = chiave(testo);
@@ -88,19 +95,25 @@ public class NotaRapidaActivity extends Activity {
             scorrevole.setVisibility(View.GONE);
             return;
         }
-        List<String> radici = new ArrayList<>();
-        for (String p : q.split(" ")) {
-            if (p.length() >= 2) radici.add(p.length() > 5 ? p.substring(0, p.length() - 2) : p);
+        List<String> scritte = new ArrayList<>();
+        List<String> piene = new ArrayList<>();
+        for (String p : q.split("[ ']+")) {
+            if (p.length() < 2) continue;
+            scritte.add(p);
+            if (!PAROLE_VUOTE.contains(p)) piene.add(p);
         }
+        List<String> radici = new ArrayList<>();
+        for (String p : piene.isEmpty() ? scritte : piene) radici.add(p.length() > 5 ? p.substring(0, p.length() - 2) : p);
         List<Simile> trovate = new ArrayList<>();
         if (!radici.isEmpty()) {
             int minimo = radici.size() <= 2 ? 1 : (int) Math.ceil(radici.size() / 2.0);
             for (int i = 0; i < archivio.length(); i++) {
                 JSONObject o = archivio.optJSONObject(i);
                 if (o == null) continue;
-                String k = o.optString("k", "");
+                // con lo spazio davanti a ogni parola, « radice» si trova solo all'inizio
+                String k = " " + o.optString("k", "").replace('\'', ' ');
                 int punti = 0;
-                for (String r : radici) if (k.contains(r)) punti++;
+                for (String r : radici) if (k.contains(" " + r)) punti++;
                 if (punti < minimo) continue;
                 Simile s = new Simile();
                 s.punti = punti;

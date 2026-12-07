@@ -206,6 +206,12 @@ test('cattura: trova le note con le stesse parole anche in forme diverse', () =>
   // le parole contano solo nel titolo, non nelle note o nel genere
   const d = mk({ tipo: 'film', titolo: 'Berlin Calling', note: 'Un film tedesco', genere: 'film musicale' });
   assert.ok(!cercaSimili([d], 'scaricare film').includes(d));
+  // articoli e preposizioni non contano e le radici valgono solo a inizio parola
+  const lago = mk({ titolo: 'Lago del Predil' });
+  const fabbrica = mk({ tipo: 'film', titolo: 'La fabbrica di cioccolato' });
+  const cioccolatini = mk({ titolo: "Comprare dell'ottimo cioccolatino" });
+  assert.deepEqual(cercaSimili([lago, fabbrica, cioccolatini], 'la fabbrica di cioccolato').map((i) => i.id), [fabbrica.id, cioccolatini.id]);
+  assert.deepEqual(cercaSimili([cioccolatini], 'ottimo').map((i) => i.id), [cioccolatini.id], "la parola dopo l'apostrofo si trova");
 });
 
 test('ordine: segue il punteggio della formula e cambia con i pesi', () => {

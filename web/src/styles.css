@@ -1362,3 +1362,26 @@ html:root .cb.cb.done { border-radius: 50%; }
 .rr.chiusa .rr-t1 { color: var(--mid); }
 .rr-dx { flex: none; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--mid); font-variant-numeric: tabular-nums; }
 .rr-dx .spunta { color: var(--ink); }
+/* ---------- «Cosa guardo stasera?» (Svago) ---------- */
+.sc-vai, .sc-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; border: 0; border-radius: var(--r-g, 16px); font-weight: 750; font-size: 14px; cursor: pointer; }
+.sc-vai, .sc-btn.pieno { background: var(--accent); color: var(--on-accent); box-shadow: var(--card-sh, var(--shadow)); }
+.sc-vai { margin: 4px 0 10px; }
+.sc-btn:not(.pieno) { background: var(--surface2); color: var(--ink); margin-top: 10px; }
+.sheet.sc-foglio { z-index: 41; }
+.sc-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 2px 8px; }
+.sc-testa b { font-size: 16px; }
+.sc-testa span { color: var(--mid); font-weight: 700; font-size: 12px; white-space: nowrap; }
+.sc-barra { height: 6px; border-radius: 3px; background: var(--surface2); margin: 0 2px 14px; overflow: hidden; }
+.sc-barra i { display: block; height: 100%; border-radius: 3px; background: var(--ink); transition: width .25s; }
+.sc-voce { animation: appare .2s ease-out; }
+.sc-scheda { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 7px; width: 100%; min-height: 118px; padding: 16px; border: 0; border-radius: 20px; background: var(--bg); color: var(--ink); box-shadow: var(--card-sh, var(--shadow)); text-align: center; cursor: pointer; }
+.sc-scheda strong { font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
+.sc-scheda small { color: var(--mid); font-size: 11.5px; font-weight: 700; }
+.sc-scheda:active, .sc-vai:active, .sc-btn:active { transform: scale(.97); }
+.sc-targa { padding: 2px 9px; border-radius: 9px; background: var(--ink); color: var(--surface); font-size: 11px; font-weight: 800; }
+.sc-no { display: block; margin: 4px auto 0; padding: 4px 10px; border: 0; background: none; color: var(--mid); font-weight: 700; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.sc-o { text-align: center; color: var(--mid); font-weight: 800; margin: 6px 0 10px; }
+.sc-fine { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0 18px; text-align: center; }
+.sc-fine small { color: var(--mid); font-weight: 700; font-size: 12px; }
+.sc-fine strong { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.sc-due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
