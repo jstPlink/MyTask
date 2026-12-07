@@ -4,9 +4,7 @@ import type { Item } from './types.ts';
 import { diffDays, addDays, addMonths, startOfWeek, formatShort } from './dates.ts';
 import { chiavePriorita, daysOverdue, livelloPriorita, impostaPesi, normalizzaPesi, PESI_PREDEFINITI, score } from './priority.ts';
 import { completa, nextOccurrence } from './recurrence.ts';
-import { dueToday, toggleOggi, weekCount } from './routine.ts';
-import { curiositaDaSmaltire, classificaPriorita, posizionePriorita, stimaProgetto, vistaOggi, avanzamento, listaProgetti, listaAzioni, cambiaCompletamento, completatiCollezione, posizioneCompletato, raggruppaPerProgetto, cercaSimili } from './views.ts';
-import { listaGameDesign, punteggioGameDesign } from './gamedesign.ts';
+import { curiositaDaSmaltire, esperienzeProposte, classificaPriorita, posizionePriorita, stimaProgetto, vistaOggi, avanzamento, listaProgetti, listaAzioni, cambiaCompletamento, completatiCollezione, posizioneCompletato, raggruppaPerProgetto, cercaSimili } from './views.ts';
 
 const NOW = Date.UTC(2026, 9, 15, 10, 0, 0);
 const OGGI = '2026-10-15';
@@ -68,17 +66,6 @@ test('ricorrenza: completare sposta la scadenza, non chiude la voce', () => {
   const semplice = completa(mk({}), OGGI, NOW);
   assert.equal(semplice.stato, 'fatto');
   assert.equal(semplice.completatoIl, OGGI);
-});
-
-test('routine: la quota settimanale la toglie da Oggi quando è raggiunta', () => {
-  let r = mk({ tipo: 'routine', volteSettimana: 2 });
-  assert.equal(dueToday(r, OGGI), true);
-  r = toggleOggi(r, '2026-10-12', NOW);
-  r = toggleOggi(r, '2026-10-13', NOW);
-  assert.equal(weekCount(r, OGGI), 2);
-  assert.equal(dueToday(r, OGGI), false);
-  assert.equal(dueToday(toggleOggi(r, OGGI, NOW), OGGI), true); // fatta oggi: resta visibile, spuntata
-  assert.equal(dueToday({ ...r, stato: 'parcheggiato' }, OGGI), false);
 });
 
 test('Oggi: un progetto compare con il solo prossimo passo', () => {
@@ -174,7 +161,7 @@ test('titoli: maiuscole, accenti e apostrofi non contano', async () => {
   assert.notEqual(chiaveTitolo('Serie s1'), chiaveTitolo('Serie s2'));
 });
 
-test('notifiche native: promemoria, insistenza e routine', async () => {
+test('notifiche native: promemoria e insistenza', async () => {
   const { pianificaNotifiche } = await import('./pianifica.ts');
   const ora = new Date(2026, 9, 15, 10, 0, 0); // giovedì 15 ottobre 2026, 10:00
   const scad = mk({ titolo: 'Scadenza', fine: '2026-10-20', promemoria: [{ giorniPrima: 1, ora: '09:00' }, { giorniPrima: 7, ora: '09:00' }] });
@@ -194,11 +181,6 @@ test('notifiche native: promemoria, insistenza e routine', async () => {
   assert.equal(new Set(ins.map((x) => x.id)).size, 14);
   assert.equal(pianificaNotifiche([{ ...insiste, stato: 'fatto' }], ora).length, 0);
 
-  const r = mk({ tipo: 'routine', titolo: 'Leggere', oraPromemoria: '22:30', log: ['2026-10-15'] });
-  const rn = pianificaNotifiche([r], ora, 3);
-  assert.equal(rn.length, 2); // oggi già fatta: restano domani e dopodomani
-  assert.equal(new Date(rn[0].quando).getDate(), 16);
-  assert.equal(pianificaNotifiche([{ ...r, stato: 'parcheggiato' }], ora).length, 0);
 });
 
 test('ricerca: tutte le parole, anche nelle note, senza accenti né maiuscole', async () => {
@@ -224,29 +206,6 @@ test('cattura: trova le note con le stesse parole anche in forme diverse', () =>
   // le parole contano solo nel titolo, non nelle note o nel genere
   const d = mk({ tipo: 'film', titolo: 'Berlin Calling', note: 'Un film tedesco', genere: 'film musicale' });
   assert.ok(!cercaSimili([d], 'scaricare film').includes(d));
-});
-
-test('game design: pesa più l\'interesse, poi il tempo, infine la difficoltà', () => {
-  const base = { interesse: 3, sforzoMin: 600, difficolta: 3 };
-  const p = (x: Partial<Item>) => punteggioGameDesign(mk({ tipo: 'gamedesign', ...base, ...x }));
-  const dInteresse = p({ interesse: 5 }) - p({ interesse: 1 });
-  const dTempo = p({ sforzoMin: 60 }) - p({ sforzoMin: 43200 });
-  const dDifficolta = p({ difficolta: 1 }) - p({ difficolta: 5 });
-  assert.ok(dInteresse > dTempo && dTempo > dDifficolta);
-  assert.equal(Math.round(dInteresse), 50);
-  assert.equal(Math.round(dTempo), 30);
-  assert.equal(Math.round(dDifficolta), 20);
-  assert.equal(Math.round(p({ interesse: 5, sforzoMin: 60, difficolta: 1 })), 100);
-  assert.equal(Math.round(p({ interesse: 1, sforzoMin: 43200, difficolta: 5 })), 0);
-  assert.equal(Math.round(punteggioGameDesign(mk({ tipo: 'gamedesign', interesse: 3 }))), 50); // senza tempo e difficoltà restano neutri
-});
-
-test('game design: la lista è in ordine di priorità e salta archiviate e bozze', () => {
-  const a = mk({ tipo: 'gamedesign', titolo: 'A', interesse: 5, sforzoMin: 60, difficolta: 1 });
-  const b = mk({ tipo: 'gamedesign', titolo: 'B', interesse: 2, sforzoMin: 43200, difficolta: 5 });
-  const c = mk({ tipo: 'gamedesign', titolo: 'C', interesse: 5, stato: 'parcheggiato' });
-  const d = mk({ tipo: 'gamedesign', titolo: 'D', interesse: 5, inbox: true });
-  assert.deepEqual(listaGameDesign([b, c, d, a]).map((e) => e.item.titolo), ['A', 'B']);
 });
 
 test('ordine: segue il punteggio della formula e cambia con i pesi', () => {
@@ -465,4 +424,25 @@ test('priorità: una nota con la data fissa futura non scavalca le prime tre', (
   // una scadenza vicina («entro») invece entra al posto della terza, come prima
   const entro = mk({ titolo: 'Entro domani', importanza: 1, inizio: '2026-10-16' });
   assert.ok(vistaOggi([...alte, entro], OGGI, NOW).fare.some((e) => e.item.id === entro.id));
+});
+
+test('priorità: tre esperienze diverse, una con data prossima, una vicina e una interessante', () => {
+  const es = (p: Partial<Item>) => mk({ tipo: 'esperienza', ...p });
+  const passata = es({ inizio: '2026-10-01', fine: '2026-10-01', interesse: 1 });
+  const prossima = es({ inizio: '2026-10-20', fine: '2026-10-20', interesse: 1 });
+  const lontana = es({ inizio: '2026-12-01', fine: '2026-12-01', interesse: 1 });
+  const vicine = Array.from({ length: 12 }, () => es({ interesse: 1 }));
+  const belle = Array.from({ length: 3 }, () => es({ interesse: 5 }));
+  const tutte = [passata, prossima, lontana, ...vicine, ...belle];
+  const luogo = (i: Item) => (vicine.includes(i) ? { lat: 45 + vicine.indexOf(i) / 100, lon: 7 } : undefined);
+  for (let seme = 1; seme <= 20; seme++) {
+    const r = esperienzeProposte(tutte, OGGI, seme, { lat: 45, lon: 7 }, luogo);
+    assert.equal(r.length, 3);
+    assert.equal(r[0].item.id, prossima.id);
+    assert.ok(vicine.slice(0, 10).includes(r[1].item), 'tra le 10 più vicine');
+    assert.ok(r[1].km !== undefined);
+    assert.ok(belle.includes(r[2].item) || r[2].item.interesse === 1, 'tra le 10 più interessanti');
+    assert.equal(new Set(r.map((e) => e.item.id)).size, 3);
+  }
+  assert.equal(esperienzeProposte(tutte, OGGI, 1).length, 2, 'senza posizione manca quella vicina');
 });

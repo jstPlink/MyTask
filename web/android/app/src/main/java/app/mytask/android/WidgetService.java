@@ -113,14 +113,14 @@ public class WidgetService extends RemoteViewsService {
                 int col;
                 String numero;
                 if (curiosita) {
-                    col = sec; // lampadina grigia, come nell'app: solo le attività hanno il colore della priorità
+                    col = ink; // nel colore del testo, come nell'app: solo le attività hanno il colore della priorità
                     numero = "?";
                 } else {
                     col = WidgetDati.priorita(c, s, o.optInt("l", 1)); // colori della palette scelta nell'app (Morbido), o quelli di base
                     numero = String.valueOf(rank);
                 }
                 v.setViewVisibility(R.id.rank_img, View.VISIBLE);
-                RigaFlat.immagine(v, R.id.rank_img, RigaFlat.targhetta(c, curiosita, col, numero));
+                RigaFlat.immagine(v, R.id.rank_img, RigaFlat.targhetta(c, curiosita, col, Color.parseColor(s ? "#1D1F23" : "#FAFAFA"), numero));
             } else {
                 v.setViewVisibility(R.id.rank_img, View.INVISIBLE);
             }

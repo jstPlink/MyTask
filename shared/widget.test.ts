@@ -57,11 +57,10 @@ test('widget: la sessione «Inizia» mostra il task, il tempo accumulato e l\'in
   assert.equal(lavoroWidget([], { stato: 'lavoro', taskId: 'x', inizio: 1, aggiornato: 1 }), null, 'task sparito');
 });
 
-test('widget: archivio compatto con testo di ricerca normalizzato, senza contatti ed eliminate', () => {
+test('widget: archivio compatto con testo di ricerca normalizzato, senza le eliminate', () => {
   const a = mk({ titolo: "Chiamare l'idraulico", note: 'Perdita nel Bagno' });
-  const p = mk({ tipo: 'persona', titolo: 'Marco' });
   const e = mk({ titolo: 'Vecchia', eliminato: true });
-  const arch = archivioWidget([a, p, e]);
+  const arch = archivioWidget([a, e]);
   assert.equal(arch.length, 1);
   assert.equal(arch[0].c, 0);
   assert.ok(arch[0].k.includes('perdita nel bagno'));

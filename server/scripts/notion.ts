@@ -137,10 +137,8 @@ function prepara(r: Regole) {
     serie: new Set(r.serie.map(norm)),
     anime: new Set(r.anime.map(norm)),
     tipoForzato: tabella(r.tipoForzato),
-    routine: tabella(r.routine),
     zone: tabella(r.zone),
     personeVoce: tabella(r.personeVoce),
-    daContattare: new Set(r.daContattare),
     noteSpeciali: tabella(r.noteSpeciali),
     aree: r.aree.map(([nome, re]) => [nome, new RegExp(re, 'i')] as const),
     rigide: new Set(r.rigide.map(norm)),
@@ -172,7 +170,6 @@ interface Voce {
 export interface Report {
   righeIniziali: number;
   voci: number;
-  persone: number;
   perTipo: Record<string, number>;
   duplicatiUniti: string[];
   riclassificate: { titolo: string; da: string; a: string }[];
@@ -189,14 +186,14 @@ export interface Report {
 const NOMI_TIPI_NOTION = (t: string) => t || '(vuoto)';
 
 /**
- * Converte le righe di Notion in voci di MyTask (più le persone nominate dalle regole) e un report di quello che ha deciso.
+ * Converte le righe di Notion in voci di MyTask e un report di quello che ha deciso.
  * Priorità: importanza per attività e progetti, interesse per le collezioni. Un orario d'inizio rende la scadenza rigida.
  * Un padre con figli diventa un progetto con sotto-attività se è aperto, altrimenti una voce con checklist.
  */
 export function converti(righe: RigaNotion[], now: number, oggi: string, regole: Regole = REGOLE_ESEMPIO): { items: Item[]; report: Report } {
   const R = prepara(regole);
   const report: Report = {
-    righeIniziali: righe.length, voci: 0, persone: 0, perTipo: {}, duplicatiUniti: [], riclassificate: [],
+    righeIniziali: righe.length, voci: 0, perTipo: {}, duplicatiUniti: [], riclassificate: [],
     checklist: [], sottoTask: [], campiEstratti: [], linkPuliti: [], daVerificare: [], scadute: [], senzaPriorita: 0,
   };
 
@@ -238,7 +235,6 @@ export function converti(righe: RigaNotion[], now: number, oggi: string, regole:
   const eFiglio = new Set([...figliDi.values()].flat().map((v) => v.key));
 
   const items: Item[] = [];
-  const nomiPersone = new Map<string, boolean>(); // nome → daContattare
 
   function costruisci(v: Voce, extra: Partial<Item> = {}): Item {
     const r = v.riga;
@@ -284,8 +280,8 @@ export function converti(righe: RigaNotion[], now: number, oggi: string, regole:
     const speciale = R.noteSpeciali[norm(testo)];
     const campi: string[] = [];
     if (speciale) {
-      if (speciale.consigliatoDa) { item.consigliatoDa = speciale.consigliatoDa; campi.push(`consigliato da ${speciale.consigliatoDa}`); nomiPersone.set(speciale.consigliatoDa, false); }
-      if (speciale.conChi) { item.conChi = speciale.conChi; campi.push(`con ${speciale.conChi}`); nomiPersone.set(speciale.conChi, false); }
+      if (speciale.consigliatoDa) { item.consigliatoDa = speciale.consigliatoDa; campi.push(`consigliato da ${speciale.consigliatoDa}`); }
+      if (speciale.conChi) { item.conChi = speciale.conChi; campi.push(`con ${speciale.conChi}`); }
       if (speciale.piattaforma) { item.piattaforma = speciale.piattaforma; campi.push(speciale.piattaforma); }
       if (speciale.genere) { item.genere = speciale.genere; campi.push(`genere ${speciale.genere}`); }
       testo = speciale.note ?? '';
@@ -295,22 +291,11 @@ export function converti(righe: RigaNotion[], now: number, oggi: string, regole:
 
     // persone, zona, area
     const p = R.personeVoce[v.key];
-    if (p) { item.persone = p; for (const n of p) if (!nomiPersone.has(n)) nomiPersone.set(n, R.daContattare.has(n)); }
+    if (p) item.persone = p;
     if (R.zone[v.key]) item.zona = R.zone[v.key];
     if (v.tipo === 'azione' || v.tipo === 'progetto') {
       const area = R.aree.find(([, re]) => re.test(item.titolo))?.[0];
       if (area) item.area = area;
-    }
-
-    // routine
-    if (v.tipo === 'routine') {
-      const cfg = R.routine[v.key];
-      if (cfg) {
-        item.fascia = cfg.fascia; item.obiettivo = cfg.obiettivo; item.stato = cfg.stato;
-        if (cfg.volteSettimana) item.volteSettimana = cfg.volteSettimana;
-      }
-      delete item.interesse; delete item.importanza;
-      item.log = [];
     }
 
     // voci da verificare a mano
@@ -344,21 +329,11 @@ export function converti(righe: RigaNotion[], now: number, oggi: string, regole:
     items.push(item);
   }
 
-  // 4. persone
-  for (const [nome, daContattare] of nomiPersone) {
-    items.push({
-      id: idStabile('persona', norm(nome)), tipo: 'persona', titolo: nome, stato: 'da_fare', creato: now, aggiornato: now,
-      daContattare: daContattare || R.daContattare.has(nome) || undefined,
-    });
-  }
-  report.persone = nomiPersone.size;
-
-  // 5. riepiloghi
+  // 4. riepiloghi
   for (const i of items) report.perTipo[NOMI_TIPO[i.tipo]] = (report.perTipo[NOMI_TIPO[i.tipo]] ?? 0) + 1;
-  report.voci = items.filter((i) => i.tipo !== 'persona').length;
+  report.voci = items.length;
   const aperte = items.filter((i) => i.stato !== 'fatto' && i.stato !== 'saltato' && i.stato !== 'parcheggiato');
   report.scadute = aperte
-    .filter((i) => i.tipo !== 'persona' && i.tipo !== 'routine')
     .filter((i) => ((i.fine ?? i.inizio) ?? '9999') < oggi)
     .map((i) => `${i.titolo} (${i.fine ?? i.inizio ?? 'senza data'})`);
 
@@ -373,7 +348,7 @@ export function reportMarkdown(r: Report, oggi: string): string {
 
 Data: ${oggi}
 
-Righe lette dall'export: **${r.righeIniziali}**. Voci create in MyTask: **${r.voci}**, più **${r.persone}** persone.
+Righe lette dall'export: **${r.righeIniziali}**. Voci create in MyTask: **${r.voci}**.
 
 ## Voci per tipo
 

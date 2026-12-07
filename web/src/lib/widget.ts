@@ -63,20 +63,22 @@ async function applicaAzioni() {
   }
 }
 
-/** Colore primario della palette scelta nell'app, chiaro e scuro («#chiaro|#scuro»): il «+» del widget lo usa per il segno e il contorno. */
-const ACCENTI: Record<Tinta, string> = { grafite: '#4B5058|#C3C7CF', menta: '#2E7D63|#6FCF9B', panna: '#B0693A|#E6B084', ghiaccio: '#2F6DB0|#8DBDF0' };
-/** Testo di ogni palette (chiaro e scuro): nel Morbido il colore primario è il colore del testo. */
+/** Testo e sfondo di ogni palette (chiaro|scuro): il «+» del widget è pieno nel colore del testo, con la croce nel colore dello sfondo. */
 const TESTI: Record<Tinta, string> = { grafite: '#3C3C3F|#F2F2F3', menta: '#36403B|#EDF3EF', panna: '#453F37|#F5EFE6', ghiaccio: '#36404B|#EBF1F8' };
-function accentoWidget(): string {
+const SFONDI_MORBIDO: Record<Tinta, string> = { grafite: '#CBCBCD|#0F0F10', menta: '#C4D4C9|#0D1210', panna: '#D7D0C1|#14110D', ghiaccio: '#BCCDDC|#0D1117' };
+const SFONDI_FLAT: Record<Tinta, string> = { grafite: '#E8E8E9|#0F0F10', menta: '#E6EEE9|#0D1210', panna: '#F0EBE0|#14110D', ghiaccio: '#E6EEF4|#0D1117' };
+/** Quello che va al widget: «testoChiaro|testoScuro|sfondoChiaro|sfondoScuro» della palette scelta nell'app (o del tema creato). */
+function coloriPiuWidget(): string {
   const a = getAspetto();
   const t = a.tinta;
-  const [c0, s0] = (ACCENTI[t] ?? ACCENTI.grafite).split('|');
-  const [i0, i1] = TESTI[t].split('|');
   const ta = temaAttivo();
-  const v = a.stile === 'morbido' ? '--ink' : '--accent';
-  const d = a.stile === 'morbido' ? [i0, i1] : [c0, s0];
-  if (ta) return `${ta.chiaro[v] ?? d[0]}|${ta.scuro[v] ?? d[1]}`;
-  return `${colorePersonale(t, 'chiaro', v) ?? d[0]}|${colorePersonale(t, 'scuro', v) ?? d[1]}`;
+  const coppia = (v: '--ink' | '--bg', base: string) => {
+    const d = base.split('|');
+    if (ta) return [ta.chiaro[v] ?? d[0], ta.scuro[v] ?? d[1]];
+    return [colorePersonale(t, 'chiaro', v) ?? d[0], colorePersonale(t, 'scuro', v) ?? d[1]];
+  };
+  const sfondi = a.stile === 'morbido' ? SFONDI_MORBIDO : SFONDI_FLAT;
+  return [...coppia('--ink', TESTI[t] ?? TESTI.grafite), ...coppia('--bg', sfondi[t] ?? sfondi.grafite)].join('|');
 }
 
 /** Colori delle priorità per il widget: vuoto = quelli originali (grigio, giallo, rosso), uguali in tutti gli stili e palette. */
@@ -87,7 +89,7 @@ async function spingiLista() {
   try {
     const items = getItems();
     const lavoro = lavoroWidget(items, getSessione());
-    await Widget.aggiorna({ righe: JSON.stringify(righeWidget(items, today(), 20, getSemeCuriosita())), archivio: JSON.stringify(archivioWidget(items)), lavoro: lavoro ? JSON.stringify(lavoro) : '', accento: accentoWidget(), priorita: prioritaWidget() });
+    await Widget.aggiorna({ righe: JSON.stringify(righeWidget(items, today(), 20, getSemeCuriosita())), archivio: JSON.stringify(archivioWidget(items)), lavoro: lavoro ? JSON.stringify(lavoro) : '', accento: coloriPiuWidget(), priorita: prioritaWidget() });
   } catch (e) {
     console.warn('Widget: aggiornamento non riuscito', e);
   }
@@ -101,7 +103,7 @@ export function avviaWidget() {
   subscribe(spingi);
   subscribeSessione(spingi);
   subscribeSemeCuriosita(spingi); // curiosità nuove a ogni apertura: anche il widget le mostra
-  subscribeColori(spingi); // colori personali: il «+» del widget prende il nuovo primario
+  subscribeColori(spingi); // colori personali: il «+» del widget prende i nuovi testo e sfondo
   subscribeAspetto(spingi); // cambio di palette: il «+» del widget e le targhette prendono i nuovi colori
   void CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) void ciclo(); });
   setInterval(spingi, 5 * 60_000);

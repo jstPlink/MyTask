@@ -85,7 +85,7 @@ html[data-stile=vetro] .sb-n { border-radius: 999px; background: var(--v-chip) !
 html[data-stile=vetro] .sb-n.warn { background: rgba(var(--bad-rgb), .12) !important; color: var(--bad) !important; }
 html[data-stile=vetro] .sb-sep, html[data-stile=vetro] .sb-group { border-color: var(--v-hair) !important; background-color: transparent; }
 html[data-stile=vetro] .sb-sep { background: var(--v-hair) !important; }
-html[data-stile=vetro] .sb-cerca, html[data-stile=vetro] .sb-nota { border: var(--v-edge) !important; border-radius: 14px !important; background: var(--v-chip) !important; min-height: 44px; }
+html[data-stile=vetro] .sb-nota { border: var(--v-edge) !important; border-radius: 14px !important; background: var(--v-chip) !important; min-height: 44px; }
 html[data-stile=vetro] .sezione, html[data-stile=vetro] .card, html[data-stile=vetro] .gruppo, html[data-stile=vetro] .day, html[data-stile=vetro] .sm-card, html[data-stile=vetro] .avz-foglio, html[data-stile=vetro] .imp-blocco { }
 html[data-stile=vetro] .sezione { margin: 14px 0 0; padding: 16px; border: var(--v-edge); border-radius: 22px; background: var(--v-glass); box-shadow: var(--v-glass-sh); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); overflow: hidden; }
 html[data-stile=vetro] .sezione:first-child { margin-top: 14px; }
@@ -132,9 +132,9 @@ html[data-stile=vetro] .chip.on { background: var(--acc) !important; border-colo
 html[data-stile=vetro] .seg { border-radius: 16px !important; padding: 3px; }
 html[data-stile=vetro] .seg button { min-height: 40px; border-radius: 13px !important; font-size: 13px; font-weight: 600; color: var(--mute) !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
 html[data-stile=vetro] .seg button.on { background: var(--v-sel) !important; color: var(--acc) !important; }
-html[data-stile=vetro] .badge, html[data-stile=vetro] .pill, html[data-stile=vetro] .pill-sync, html[data-stile=vetro] .badge-sper { border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; background: var(--v-chip); border: 1px solid var(--v-hair); color: var(--ink); }
+html[data-stile=vetro] .badge, html[data-stile=vetro] .pill-sync, html[data-stile=vetro] .badge-sper { border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; background: var(--v-chip); border: 1px solid var(--v-hair); color: var(--ink); }
 html[data-stile=vetro] .badge.solid { border-color: var(--acc); }
-html[data-stile=vetro] .pill.done, html[data-stile=vetro] .pill-sync::before { background-color: var(--acc); }
+html[data-stile=vetro] .pill-sync::before { background-color: var(--acc); }
 html[data-stile=vetro] .toggle { background: var(--acc) !important; border: 1px solid var(--acc); width: 46px; height: 28px; border-radius: 999px; }
 html[data-stile=vetro] .toggle::after { right: 3px; top: 3px; width: 20px; height: 20px; background: var(--onacc) !important; }
 html[data-stile=vetro] .toggle.off { background: var(--v-chip) !important; border-color: rgba(255, 255, 255, .22); box-shadow: none !important; }
@@ -149,9 +149,6 @@ html[data-stile=vetro] .slider-tr { background: var(--v-chip) !important; }
 html[data-stile=vetro] .slider-tr i { background: linear-gradient(to right, var(--acc), var(--acc2)) !important; }
 html[data-stile=vetro] .imp-gradi button { background: var(--v-chip) !important; color: var(--mute) !important; border: 1px solid var(--v-hair); }
 html[data-stile=vetro] .imp-gradi button.on { background: var(--acc) !important; color: var(--onacc) !important; }
-html[data-stile=vetro] .week i { background: var(--v-chip) !important; border-color: var(--v-hair) !important; }
-html[data-stile=vetro] .week i.on { background: var(--acc) !important; border-color: var(--acc) !important; }
-html[data-stile=vetro] .week i.today { border-color: var(--acc2) !important; }
 html[data-stile=vetro] .sr-barra, html[data-stile=vetro] .lv-barra, html[data-stile=vetro] .ic-barra, html[data-stile=vetro] .prio-bar { background: rgba(255, 255, 255, .10); border-radius: 999px; }
 html[data-stile=vetro] .sr-barra i, html[data-stile=vetro] .ic-barra i { background: linear-gradient(90deg, var(--acc), var(--acc2)); border-radius: 999px; }
 html[data-stile=vetro] .oltre .sr-barra i, html[data-stile=vetro] .ic-barra.oltre i { background: var(--bad); }

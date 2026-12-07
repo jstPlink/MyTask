@@ -67,66 +67,39 @@ final class RigaFlat {
         return h > 0 ? h + " h" + (r > 0 ? " " + r + " min" : "") : minuti + " min";
     }
 
-    /** Targhetta di posizione: attività = freccetta 32 x 30 dp, curiosità = pallino; fondo appena colorato (16%), contorno 1 dp, numero nel colore. */
-    /** Tracciati della lampadina col «?» (coordinate 24 x 24, come `LAMPADINA` in web/src/ui/kit.tsx). */
-    private static final String[] LAMPADINA = {
-        "M12 2.6a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.6h6c0-1.1.3-1.9 1-2.6A6 6 0 0 0 12 2.6z",
-        "M9 15.7h6v2.4a1.4 1.4 0 0 1-1.4 1.4h-3.2A1.4 1.4 0 0 1 9 18.1z",
-        "M10.8 21.4h2.4",
-        "M10.3 7.5a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7",
-        "M12 13v.1",
-    };
+    /** Targhetta a punta, lampadina e «?» (coordinate 24 x 24, come le icone in web/src/ui/Icone.tsx). */
+    private static final String PUNTA = "M5 2h10l6 7.5c1.1 1.5 1.1 3.5 0 5L15 22H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z";
+    private static final String BULBO = "M12 1.8a7.8 7.8 0 0 1 7.8 7.8c0 3.2-2.1 4.9-3.3 6.8-.8 1.2-.8 2.5-1.1 3.7-.4 1.4-1.7 2.1-3.4 2.1s-3-.7-3.4-2.1c-.3-1.2-.3-2.5-1.1-3.7-1.2-1.9-3.3-3.6-3.3-6.8A7.8 7.8 0 0 1 12 1.8z";
+    private static final String DOMANDA = "M9.6 8.2a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 1.9-2.4 3.5";
 
-    static Bitmap targhetta(Context c, boolean curiosita, int colore, String numero) {
+    /**
+     * Targhetta di posizione 32 x 30 dp, come nell'app: forma piena nel colore `colore` con l'ombra sfumata verso il basso. Per le
+     * attività è la targhetta a punta con dentro il numero, per le curiosità la lampadina col «?»; numero e «?» sono nel colore del fondo.
+     */
+    static Bitmap targhetta(Context c, boolean curiosita, int colore, int fondo, String numero) {
         float d = dp(c, 1);
         Bitmap b = Bitmap.createBitmap(Math.round(32 * d), Math.round(30 * d), Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
-        Path f = new Path();
+        float u = 28 * d / 24f; // un'unità del disegno
+        Matrix m = new Matrix();
+        m.setScale(u, u);
+        m.postTranslate(2 * d, 0);
+        Path forma = PathParser.createPathFromPathData(curiosita ? BULBO : PUNTA);
+        forma.transform(m);
+        Paint pieno = p(colore, Paint.Style.FILL, 0);
+        pieno.setShadowLayer(3 * d, 0, 2 * d, Color.argb(0x52, 0, 0, 0));
+        cv.drawPath(forma, pieno);
+        cv.concat(m); // da qui in poi si disegna nelle coordinate 24 x 24
         if (curiosita) {
-            f.addOval(new RectF(1.5f * d, 1 * d, 30.5f * d, 29 * d), Path.Direction.CW);
-        } else {
-            f.moveTo(4.5f * d, 1.5f * d);
-            f.lineTo(23.3f * d, 1.5f * d);
-            f.lineTo(29.6f * d, 12.19f * d);
-            f.quadTo(30.8f * d, 15 * d, 29.6f * d, 17.81f * d);
-            f.lineTo(23.3f * d, 28.5f * d);
-            f.lineTo(4.5f * d, 28.5f * d);
-            f.quadTo(1.2f * d, 28.5f * d, 1.2f * d, 24.4f * d);
-            f.lineTo(1.2f * d, 5.6f * d);
-            f.quadTo(1.2f * d, 1.5f * d, 4.5f * d, 1.5f * d);
-            f.close();
-        }
-        if (!curiosita) {
-            cv.drawPath(f, p(Color.argb(0x29, Color.red(colore), Color.green(colore), Color.blue(colore)), Paint.Style.FILL, 0));
-            cv.drawPath(f, p(colore, Paint.Style.STROKE, d));
-        }
-        Paint t = p(colore, Paint.Style.FILL, 0);
-        t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        t.setTextAlign(Paint.Align.CENTER);
-        t.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15.5f, c.getResources().getDisplayMetrics()));
-        if (curiosita) {
-            // lampadina con il punto interrogativo nel bulbo (stessa icona dell'app) al posto del pallino, grande quanto lui
-            float lato = 29 * d;
-            Matrix m = new Matrix();
-            m.setScale(lato / 24f, lato / 24f);
-            m.postTranslate(16 * d - lato / 2, 15 * d - lato / 2);
-            // contorno sottile (1 dp, come la targhetta di priorità), il «?» un filo più marcato
-            Paint l = p(colore, Paint.Style.STROKE, d);
-            Paint segno = p(colore, Paint.Style.STROKE, 1.6f * d);
-            l.setStrokeCap(Paint.Cap.ROUND);
-            l.setStrokeJoin(Paint.Join.ROUND);
-            // bulbo riempito di un grigio più chiaro (20%), come nell'app
-            Paint riemp = p(Color.argb(0x33, Color.red(colore), Color.green(colore), Color.blue(colore)), Paint.Style.FILL, 0);
-            for (int k = 0; k < LAMPADINA.length; k++) {
-                Path q = PathParser.createPathFromPathData(LAMPADINA[k]);
-                q.transform(m);
-                if (k <= 1) cv.drawPath(q, riemp); // bulbo e attacco a vite riempiti
-                cv.drawPath(q, k >= 3 ? segno : l);
-            }
+            cv.drawPath(PathParser.createPathFromPathData(DOMANDA), p(fondo, Paint.Style.STROKE, 2.4f));
+            cv.drawCircle(12, 16, 1.4f, p(fondo, Paint.Style.FILL, 0));
             return b;
         }
-        float y = 15 * d - (t.ascent() + t.descent()) / 2;
-        cv.drawText(numero, 14 * d, y, t);
+        Paint t = p(fondo, Paint.Style.FILL, 0);
+        t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        t.setTextAlign(Paint.Align.CENTER);
+        t.setTextSize(numero.length() > 2 ? 8f : numero.length() > 1 ? 9.8f : 12f);
+        cv.drawText(numero, 11, 12.3f - (t.ascent() + t.descent()) / 2, t);
         return b;
     }
 
@@ -177,8 +150,8 @@ final class RigaFlat {
         return b;
     }
 
-    /** Pulsante «+» della nota veloce, 70 dp: quadrato arrotondato con il fondo dato, il segno e il contorno (2 dp) nel colore primario. */
-    static Bitmap piu(Context c, int colore, int fondo) {
+    /** Pulsante «+» della nota veloce, 70 dp: quadrato arrotondato pieno nel colore `fondo`, senza contorno, con la croce nel colore `croce`. */
+    static Bitmap piu(Context c, int fondo, int croce) {
         float d = dp(c, 1);
         int n = Math.round(70 * d);
         Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
@@ -186,8 +159,7 @@ final class RigaFlat {
         RectF r = new RectF(d, d, n - d, n - d);
         float raggio = 22 * d;
         cv.drawRoundRect(r, raggio, raggio, p(fondo, Paint.Style.FILL, 0));
-        cv.drawRoundRect(r, raggio, raggio, p(colore, Paint.Style.STROKE, 2 * d));
-        Paint segno = p(colore, Paint.Style.STROKE, 3.6f * d);
+        Paint segno = p(croce, Paint.Style.STROKE, 3.6f * d);
         segno.setStrokeCap(Paint.Cap.ROUND);
         float m = n / 2f, l = 14 * d;
         cv.drawLine(m - l, m, m + l, m, segno);

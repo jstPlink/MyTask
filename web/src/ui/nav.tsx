@@ -6,18 +6,16 @@ import type { Item } from '../../../shared/types.ts';
 // legati al tasto "indietro" del telefono tramite `useLayer`.
 
 /** Le cinque schede principali (sul sito largo sono le voci della barra laterale). */
-export type Tab = 'oggi' | 'fare' | 'scoprire' | 'curiosita' | 'routine';
+export type Tab = 'oggi' | 'fare' | 'esperienze' | 'scoprire' | 'curiosita';
 
-/** Routine per ora nascoste in tutta l'app (scheda, tipo della nota, sezione in Priorità, promemoria): `true` le rimette. I dati restano. */
-export const ROUTINE_VISIBILI = false;
 export type SubScoprire = 'film' | 'serie' | 'gioco' | 'libro' | 'ricetta';
 
 /** Schermate che si aprono sopra una scheda. `item` senza `id` è una voce nuova (precompilata da `nuovo`). */
 export type Screen =
   | { k: 'item'; id?: string; nuovo?: Partial<Item> }
-  | { k: 'pesimargine' } | { k: 'altro' } | { k: 'inbox' } | { k: 'archivio' } | { k: 'daparte' }
+  | { k: 'pesimargine' } | { k: 'altro' } | { k: 'inbox' } | { k: 'archivio' }
   | { k: 'aspetto' } | { k: 'account' } | { k: 'timer' }
-  | { k: 'pesi' } | { k: 'storicomargine' };
+  | { k: 'pesi' } | { k: 'storicomargine' } | { k: 'cerca' };
 
 /** Valore del contesto di navigazione, fornito da App. */
 export interface Nav {
@@ -49,7 +47,7 @@ export interface Nav {
   vai: (s: Screen) => void;
   /** Id della voce aperta nell'editor, se c'è. */
   openId: string | undefined;
-  /** Testo della ricerca nella barra laterale (sito largo): se non è vuoto compare la schermata Ricerca. */
+  /** Testo della ricerca: sul sito largo si scrive nella barra laterale, sul telefono nella schermata `cerca` (resta tornando da una nota). */
   query: string;
   setQuery: (q: string) => void;
   /** Apre l'editor per una nuova voce del tipo indicato. */

@@ -30,19 +30,13 @@ const MIN_PER_QUARTI = 8;
  *    capire in quale quarto sta, e se due si contraddicono se ne accorge.
  * 2. Le due domande dopo dividono in tre parti quello che resta: a un terzo e a due terzi.
  * 3. Poi solo a metà, di metà in metà, finché il posto è uno solo.
- * Con `soloMeta` (il riordino da zero dei film, dove si fanno centinaia di confronti) si dimezza e basta, sempre; con `fermaA` ci si ferma
- * quando restano pochi posti possibili e si sceglie quello in mezzo (un ordine meno preciso, ma con meno domande).
  * Con poche opere (meno di ${MIN_PER_QUARTI}) si dimezza e basta. Con 100 opere sono circa 8 domande, con 169 circa 9.
  */
-/** Come cambiano le domande: `soloMeta` = si dimezza e basta; `fermaA` = ci si ferma quando restano al massimo tanti posti possibili (si sceglie quello in mezzo). */
-export interface OpzioniDomande { soloMeta?: boolean; fermaA?: number }
-
-export function prossimaDomanda(n: number, risposte: Risposta[], opz: OpzioniDomande = {}): number | undefined {
-  const soloMeta = opz.soloMeta ?? false, fermaA = Math.max(1, opz.fermaA ?? 1);
+export function prossimaDomanda(n: number, risposte: Risposta[]): number | undefined {
   if (n === 0) return undefined;
   const fatte = new Set(risposte.map((r) => r.indice));
   const k = risposte.length;
-  if (n >= MIN_PER_QUARTI && !soloMeta) {
+  if (n >= MIN_PER_QUARTI) {
     if (k < 3) {
       const i = Math.floor((n * (k + 1)) / 4);
       if (!fatte.has(i)) return i;
@@ -56,7 +50,7 @@ export function prossimaDomanda(n: number, risposte: Risposta[], opz: OpzioniDom
     }
   }
   const posti = postiPossibili(n, risposte);
-  if (posti.length <= fermaA) return undefined;
+  if (posti.length === 1) return undefined;
   const meta = posti[Math.floor((posti.length - 1) / 2)];
   if (!fatte.has(meta)) return meta;
   return posti.find((s) => s < n && !fatte.has(s));
@@ -66,12 +60,4 @@ export function prossimaDomanda(n: number, risposte: Risposta[], opz: OpzioniDom
 export function postoScelto(n: number, risposte: Risposta[]): number {
   const posti = postiPossibili(n, risposte);
   return posti[Math.floor((posti.length - 1) / 2)];
-}
-
-/** Quante domande servono in tutto, circa, per il riordino da zero con le fasce: ogni film si confronta solo con quelli della sua fascia e si ferma a 3 posti. */
-export function stimaDomandeRiordino(nFilm: number, fasce = 5): number {
-  const perFascia = Math.ceil(nFilm / fasce);
-  let tot = 0;
-  for (let altri = 1; altri < perFascia; altri++) if (altri + 1 > 3) tot += Math.ceil(Math.log2((altri + 1) / 3));
-  return Math.round(tot * fasce);
 }

@@ -1,12 +1,12 @@
 /**
  * Schermate secondarie, raggiunte da «Impostazioni» (telefono: pulsante tondo con i tre puntini in cima alle schede; sito largo: barra laterale).
- * Impostazioni, Inbox, Archiviate, Completato, Aspetto e Account.
+ * Impostazioni, Inbox, Completato, Aspetto e Account.
  * Sono tutte colonne semplici con «Indietro» in cima, uguali su telefono e sito largo.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { NOMI_TIPO, type Item, type Tipo } from '../../../shared/types.ts';
 import { formatShortYear, monthKey, monthLabel, today } from '../../../shared/dates.ts';
-import { completatiCollezione, daParte, archivio, dataChiusura, inbox } from '../../../shared/views.ts';
+import { archivio, dataChiusura, inbox } from '../../../shared/views.ts';
 import { riapri } from '../../../shared/recurrence.ts';
 import { useAspetto, useAuth, useItems, usePromemoriaTimer, useSyncStatus } from '../lib/hooks.ts';
 import { saveItem, setAuth } from '../lib/store.ts';
@@ -21,17 +21,16 @@ import { impostaPromemoriaTimer } from '../lib/promemoriaTimer.ts';
 import { chiediPermessoSito, permessoSito, type PermessoSito } from '../lib/notificaTimerSito.ts';
 import { INTERVALLI_PROMEMORIA_MIN } from '../../../shared/sessione.ts';
 import { mostraToast } from '../lib/toast.ts';
-import { stimaDomandeRiordino } from '../../../shared/classifica.ts';
-import { avviaRiordino, copiaOrdineDisponibile, proseguiRiordino, riordinoInCorso, ripristinaOrdineFilm } from '../lib/confrontoClassifica.ts';
 import { Back, Chips, Empty, Field, Row, Sec, Seg, Top } from '../ui/kit.tsx';
 import { useNav } from '../ui/nav.tsx';
 import { clsx } from '../lib/util.ts';
+import { Freccia } from '../ui/Icone.tsx';
 
 // ------------------------------------------------------------------ Altro
 
 /**
  * «Impostazioni» (telefono: pallino con i tre puntini in cima alle schede; sito e computer: voce nella barra laterale):
- * archiviate, completate, aspetto, notifica del timer, account, bilanciatori della priorità e del margine e, in fondo,
+ * completate, aspetto, notifica del timer, account, bilanciatori della priorità e del margine e, in fondo,
  * la versione dell'app, che si tocca per aggiornare quando il server ne ha una più nuova.
  */
 export function Altro() {
@@ -40,55 +39,22 @@ export function Altro() {
   const a = useAspetto();
   const pt = usePromemoriaTimer();
   const nArch = useMemo(() => archivio(items).length, [items]);
-  const nParte = useMemo(() => daParte(items).length, [items]);
-  const voce = (nome: string, valore: string | number | undefined, k: Parameters<typeof nav.push>[0]) => (
-    <button className="field link" onClick={() => nav.push(k)}><b style={{ fontWeight: 620 }}>{nome}</b><span className="muted">{valore !== undefined ? `${valore} ›` : '›'}</span></button>
+  const voce = (nome: string, valore: string | number | undefined, k: Parameters<typeof nav.push>[0], classe?: string) => (
+    <button className={clsx('field link', classe)} onClick={() => nav.push(k)}><b style={{ fontWeight: 620 }}>{nome}</b><span className="muted">{valore} <Freccia /></span></button>
   );
   return (
     <>
       <Back />
       <Top title="Impostazioni" />
       <div className="scroll">
-        <Sec a="Note" />
-        {voce('Note archiviate', nParte || undefined, { k: 'daparte' })}
         {voce('Note completate', nArch, { k: 'archivio' })}
-        <Sec a="App" />
         {voce('Aspetto', `${{ morbido: 'Morbido', vetro: 'Vetro', base: 'Flat' }[a.stile]} · ${a.tema === 'sistema' ? 'Sistema' : a.tema === 'chiaro' ? 'Chiaro' : 'Scuro'}`, { k: 'aspetto' })}
         {voce('Notifica del timer', pt.attivo ? `ogni ${pt.ogniMinuti} min` : 'disattivata', { k: 'timer' })}
+        {voce('Bilanciatore della priorità', undefined, { k: 'pesi' }, 'provvisoria')}
+        {voce('Bilanciatore del margine', undefined, { k: 'pesimargine' }, 'provvisoria')}
         {voce('Account', undefined, { k: 'account' })}
-        <Sec a="Bilanciatori" />
-        {voce('Bilanciatore della priorità', undefined, { k: 'pesi' })}
-        {voce('Bilanciatore del margine', undefined, { k: 'pesimargine' })}
-        <Sec a="Debug" />
-        <DebugClassifica />
-        <Sec a="Versione" />
         <VersioneApp />
       </div>
-    </>
-  );
-}
-
-/**
- * Debug della classifica dei film già visti: «Riordina tutti i film da zero» azzera l'ordine (tenendone una copia) e li rimette in
- * classifica uno alla volta con le domande «meglio o peggio»; si può interrompere e riprendere, o tornare all'ordine di prima.
- */
-function DebugClassifica() {
-  const items = useItems();
-  const nFilm = useMemo(() => completatiCollezione(items, ['film']).length, [items]);
-  const [, ridisegna] = useState(0);
-  const incorso = riordinoInCorso();
-  const copia = copiaOrdineDisponibile();
-  const domande = stimaDomandeRiordino(nFilm).toLocaleString('it-IT');
-  const parti = () => {
-    if (!window.confirm(`Azzero l'ordine di ${nFilm} film già visti. Prima scegli una fascia per ognuno (molto bello, bello, neutro, brutto, molto brutto), poi li metto in ordine con circa ${domande} domande «meglio o peggio» dentro ogni fascia. Si può interrompere e riprendere. L'ordine di prima resta salvato per tornare indietro. Continuare?`)) return;
-    avviaRiordino('film');
-    ridisegna((x) => x + 1);
-  };
-  return (
-    <>
-      {incorso && <button className="field link" onClick={() => proseguiRiordino()}><b style={{ fontWeight: 620 }}>Continua il riordino dei film</b><span className="muted">{incorso.rimasti} {incorso.fase === 'fasce' ? 'da valutare' : 'da mettere'} ›</span></button>}
-      <button className="field link" disabled={nFilm < 2} onClick={parti}><b style={{ fontWeight: 620 }}>Riordina tutti i film da zero</b><span className="muted">{nFilm} film ›</span></button>
-      {copia && <button className="field link" onClick={() => { ripristinaOrdineFilm(); ridisegna((x) => x + 1); }}><b style={{ fontWeight: 620 }}>Ripristina l'ordine di prima</b><span className="muted">›</span></button>}
     </>
   );
 }
@@ -113,7 +79,7 @@ function VersioneApp() {
   return (
     <button className="field link" onClick={() => { void tocca(); }}>
       <b style={{ fontWeight: 620 }}>Versione {VERSIONE}</b>
-      <span className={nuova ? 'warn' : 'muted'}>{nuova ? `${isNative() ? 'disponibile' : 'aggiorna a'} ${server} ›` : server ? 'aggiornata ›' : 'controlla ›'}</span>
+      <span className={nuova ? 'warn' : 'muted'}>{nuova ? `${isNative() ? 'disponibile' : 'aggiorna a'} ${server}` : server ? 'aggiornata' : 'controlla'} <Freccia /></span>
     </button>
   );
 }
@@ -140,36 +106,15 @@ export function Inbox() {
   );
 }
 
-// ------------------------------------------------------------------ Archiviate
-
-/** Note archiviate (stato «parcheggiato»): non compaiono nelle liste, si ripristinano aprendole. */
-export function DaParte() {
-  const nav = useNav();
-  const items = useItems();
-  const lista = useMemo(() => daParte(items), [items]);
-  return (
-    <>
-      <Back label="Impostazioni" />
-      <Top title="Archiviate" sub={`${lista.length} ${lista.length === 1 ? 'voce archiviata' : 'voci archiviate'}`} />
-      <div className="scroll">
-        {lista.length === 0 && <Empty>Qui finiscono le voci che archivi. Aprine una per ripristinarla.</Empty>}
-        {lista.map((i) => (
-          <Row key={i.id} titolo={i.titolo} check="none" conNote={!!i.note?.trim()} onOpen={() => nav.push({ k: 'item', id: i.id })} meta={NOMI_TIPO[i.tipo]} />
-        ))}
-      </div>
-    </>
-  );
-}
-
 // ------------------------------------------------------------------ Completato
 
 // Filtri per tipo della lista dei completati (undefined = tutti).
 const FILTRI_ARCHIVIO: Record<string, Tipo[] | undefined> = {
-  Tutto: undefined, Film: ['film'], Serie: ['serie'], Libri: ['libro'], Giochi: ['gioco'], Attività: ['azione', 'progetto', 'esperienza'],
+  Tutto: undefined, Film: ['film'], Serie: ['serie'], Libri: ['libro'], Giochi: ['gioco'], Ricette: ['ricetta'], Attività: ['azione', 'progetto', 'esperienza'],
 };
 
 /**
- * Diario di ciò che è fatto o saltato (non le routine né i passi dei progetti), dal più recente, con una sezione per mese
+ * Diario di ciò che è fatto o saltato (non i passi dei progetti), dal più recente, con una sezione per mese
  * (e in fondo «In passato» per quelle completate senza data).
  * Il segno di spunta di una riga riapre la nota.
  */
@@ -560,13 +505,13 @@ const INSTALLER_WINDOWS = `https://github.com/jstPlink/MyTask/releases/download/
 
 /**
  * Riepilogo delle voci non eliminate salvate su questo dispositivo: il totale comprende tutto (aperte, completate e archiviate,
- * passi dei progetti, routine, film, curiosità…). I possibili doppioni sono voci dello stesso tipo, con lo stesso titolo (a
+ * passi dei progetti, film, curiosità…). I possibili doppioni sono voci dello stesso tipo, con lo stesso titolo (a
  * parità di progetto): servono a capire se il totale è gonfiato da copie.
  */
 function useRiepilogoVoci() {
   const items = useItems();
   return useMemo(() => {
-    const vive = items.filter((i) => !i.eliminato && i.tipo !== 'persona'); // i contatti della vecchia importazione non si contano più
+    const vive = items.filter((i) => !i.eliminato);
     const chiuse = vive.filter((i) => i.stato === 'fatto' || i.stato === 'saltato').length;
     const archiviate = vive.filter((i) => i.stato === 'parcheggiato').length;
     const perTipo = new Map<string, number>();

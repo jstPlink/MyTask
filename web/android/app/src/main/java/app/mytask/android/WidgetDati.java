@@ -159,14 +159,17 @@ final class WidgetDati {
         }
     }
 
-    /** Colore primario della palette dell'app per il widget chiaro o scuro (l'app manda «#chiaro|#scuro»); senza, il grafite. */
-    static int accento(Context c, boolean scuro) {
+    /**
+     * Colori del «+» per il widget chiaro o scuro: {testo (fondo del pulsante), sfondo (croce)}. L'app manda
+     * «testoChiaro|testoScuro|sfondoChiaro|sfondoScuro»; senza, quelli del grafite.
+     */
+    static int[] coloriPiu(Context c, boolean scuro) {
         String[] a = prefs(c).getString("accento", "").split("\\|");
         try {
-            if (a.length == 2) return android.graphics.Color.parseColor(a[scuro ? 1 : 0]);
+            if (a.length == 4) return new int[] { android.graphics.Color.parseColor(a[scuro ? 1 : 0]), android.graphics.Color.parseColor(a[scuro ? 3 : 2]) };
         } catch (Exception ignored) {
         }
-        return android.graphics.Color.parseColor(scuro ? "#C3C7CF" : "#4B5058");
+        return new int[] { android.graphics.Color.parseColor(scuro ? "#F2F2F3" : "#3C3C3F"), android.graphics.Color.parseColor(scuro ? "#0F0F10" : "#CBCBCD") };
     }
 
     static void salvaAccento(Context c, String valore) {

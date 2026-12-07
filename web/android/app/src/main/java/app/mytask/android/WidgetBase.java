@@ -74,10 +74,11 @@ public abstract class WidgetBase extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.vuoto, apriApp);
         v.setOnClickPendingIntent(R.id.radice, apriApp); // sfondo e margini del widget
 
-        // «+» come nell'app: fondo chiaro (scuro nel tema scuro) con il segno e il contorno nel colore primario della palette
+        // «+» come nell'app: pieno nel colore del testo della palette, con la croce nel colore dello sfondo
         v.setInt(R.id.nota, "setBackgroundResource", 0);
         v.setViewPadding(R.id.nota, 0, 0, 0, 0);
-        RigaFlat.immagine(v, R.id.nota, RigaFlat.piu(c, WidgetDati.accento(c, s), android.graphics.Color.parseColor(s ? "#1D1F23" : "#FAFAFA")));
+        int[] piu = WidgetDati.coloriPiu(c, s);
+        RigaFlat.immagine(v, R.id.nota, RigaFlat.piu(c, piu[0], piu[1]));
         return v;
     }
 }

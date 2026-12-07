@@ -8,7 +8,7 @@ leggero da far girare in Docker sul NAS. La documentazione completa è in [docs/
 - **Priorità:** le poche attività più importanti secondo un punteggio calcolato (scadenza, importanza, tempo stimato, età), le date fisse in arrivo e qualche curiosità a caso.
 - **Attività:** attività, progetti (con passi ordinabili) ed esperienze, queste anche ordinate «per te» (interesse, data, distanza). **Intrattenimento:** film, serie (anche gli anime), giochi, libri e ricette, con «Cosa guardo stasera». **Curiosità**.
 - **Cattura rapida:** una riga di testo (o la voce) diventa una nota non assegnata in Inbox, da smistare; mostra le note già esistenti con le stesse parole. Ricerca in tutte le voci.
-- **Stati e tempo:** ogni nota è da fare, in corso, in pausa, fatta o archiviata; mentre è in corso un cronometro a tutto schermo misura il tempo, che affina le stime (margine delle stime).
+- **Stati e tempo:** ogni nota è da fare, in corso, in pausa o fatta; mentre è in corso un cronometro a tutto schermo misura il tempo, che affina le stime (margine delle stime).
 - **Notifiche, widget e orologio:** promemoria delle scadenze anche ad app Android chiusa; widget «Oggi» (chiaro e scuro) con nota veloce; mini-app per Amazfit (`orologio/`).
 - Sul computer: barra laterale, dettaglio in finestra e scorciatoie da tastiera (N nuova nota, / ricerca, Esc chiude).
 
@@ -54,7 +54,7 @@ Il login dell'app (email e password) resta comunque obbligatorio, con un limite 
 ### Importare i dati da Notion (una volta sola)
 
 Il file `..._all.csv` esportato da Notion non va su GitHub (contiene i tuoi dati). Lo smistamento dipende dai tuoi dati
-(quali titoli sono serie, quali voci sono progetti o routine, nomi di persone, luoghi), quindi le regole stanno in
+(quali titoli sono serie, quali voci sono progetti, nomi di persone, luoghi), quindi le regole stanno in
 due file: `server/scripts/regole.esempio.ts` (pubblico, generico) e `server/scripts/regole.locale.ts` (tuo, ignorato da git).
 Per prepararle copia l'esempio in `regole.locale.ts` e adattalo.
 
@@ -88,7 +88,7 @@ L'APK non si costruisce su GitHub: si costruisce in locale (vedi `docs/DOCUMENTA
 2. Apri MyTask, scrivi l'indirizzo del server (quello del tunnel Cloudflare), email e password, e consenti le notifiche.
 
 Per aggiornare si installa il nuovo APK: si mette sopra il precedente e i dati restano. Le notifiche
-(scadenze, insistenza, routine) sono programmate nel telefono e arrivano anche ad app chiusa; dopo un riavvio del telefono
+(scadenze, insistenza) sono programmate nel telefono e arrivano anche ad app chiusa; dopo un riavvio del telefono
 si riattivano da sole.
 
 Firma: l'APK è firmato con una chiave pubblica inclusa nel repository (`web/android/app/public-signing.keystore`), che serve

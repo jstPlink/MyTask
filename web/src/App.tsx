@@ -5,14 +5,14 @@ import { App as CapApp } from '@capacitor/app';
 import { useMediaQuery } from './lib/media.ts';
 import { isNative } from './lib/native.ts';
 import { chiudiToast } from './lib/toast.ts';
-import { NavContext, ROUTINE_VISIBILI, type Nav, type Screen, type SubScoprire, type Tab } from './ui/nav.tsx';
+import { NavContext, type Nav, type Screen, type SubScoprire, type Tab } from './ui/nav.tsx';
 import { TabBar } from './ui/kit.tsx';
 import { Sidebar } from './ui/Sidebar.tsx';
 import { Oggi } from './screens/Oggi.tsx';
 import { Fare } from './screens/Fare.tsx';
+import { Esperienze } from './screens/Esperienze.tsx';
 import { Scoprire } from './screens/Scoprire.tsx';
 import { Curiosita } from './screens/Curiosita.tsx';
-import { Routine } from './screens/Routine.tsx';
 import { Ricerca } from './screens/Ricerca.tsx';
 import { ItemDetail } from './screens/ItemDetail.tsx';
 import { Capture } from './screens/Capture.tsx';
@@ -29,7 +29,7 @@ import { ControlloSessione } from './ui/ControlloSessione.tsx';
 import { InCorso } from './ui/InCorso.tsx';
 import { focusAperto } from './lib/focus.ts';
 import { EVENTO_APRI_NOTA, EVENTO_PRIORITA, consumaRichiestaApri, consumaRichiestaPriorita } from './lib/widget.ts';
-import { Account, Altro, Archivio, Aspetto, DaParte, Inbox, NotificaTimer } from './screens/Secondarie.tsx';
+import { Account, Altro, Archivio, Aspetto, Inbox, NotificaTimer } from './screens/Secondarie.tsx';
 
 // Radice dell'interfaccia: sceglie tra accesso, layout stretto (telefono: una schermata + barra delle schede) e
 // layout largo (computer: barra laterale e voce aperta in finestra), e gestisce la navigazione.
@@ -49,13 +49,13 @@ function Schermata({ s }: { s: Screen }) {
     case 'altro': return <Altro />;
     case 'inbox': return <Inbox />;
     case 'archivio': return <Archivio />;
-    case 'daparte': return <DaParte />;
     case 'aspetto': return <Aspetto />;
     case 'timer': return <NotificaTimer />;
     case 'account': return <Account />;
     case 'pesi': return <PesiPriorita />;
     case 'pesimargine': return <PesiMargine />;
     case 'storicomargine': return <StoricoMargine />;
+    case 'cerca': return <Ricerca />;
   }
 }
 
@@ -230,9 +230,9 @@ export function App() {
     <>
       {tab === 'oggi' && <Oggi />}
       {tab === 'fare' && <Fare />}
+      {tab === 'esperienze' && <Esperienze />}
       {tab === 'scoprire' && <Scoprire />}
       {tab === 'curiosita' && <Curiosita />}
-      {tab === 'routine' && (ROUTINE_VISIBILI ? <Routine /> : <Oggi />)}
     </>
   );
 

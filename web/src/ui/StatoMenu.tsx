@@ -5,6 +5,7 @@ import { clsx } from '../lib/util.ts';
 import { ClasseCasella } from './kit.tsx';
 import { useLayer } from './nav.tsx';
 import { avviabile } from '../../../shared/sessione.ts';
+import { PAROLA_FATTO } from '../../../shared/types.ts';
 
 /** Foglio con gli stati di una nota: da fare, in corso, in pausa, fatta, archiviata («in corso» e «in pausa» solo per le attività). */
 export function StatoMenu() {
@@ -32,7 +33,7 @@ export function StatoMenu() {
         {STATI_NOTA.filter((s) => avviabile(item) || (s.id !== 'in_corso' && s.id !== 'in_pausa')).map((s) => (
           <button key={s.id} className={clsx('stato-voce', attuale === s.id && 'on')} onClick={() => { chiudiStatoMenu(); cambiaStato(item, s.id); }}>
             <span className={clsx('cb', ClasseCasella(s.id))} aria-hidden="true" />
-            <span><b>{s.nome}</b><small>{s.descr}</small></span>
+            <span><b>{(s.id === 'fatto' && PAROLA_FATTO[item.tipo]) || s.nome}</b><small>{s.descr}</small></span>
           </button>
         ))}
       </div>

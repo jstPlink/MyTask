@@ -57,7 +57,8 @@ a { color: var(--accent); }
 .tabs button i { width: 20px; height: 20px; border: 1.8px solid currentColor; border-radius: 7px; }
 .tabs button.on { color: var(--accent); font-weight: 700; }
 .tabs button.on i { background: var(--accent); }
-.fab { position: absolute; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 60px); width: 71px; height: 71px; border-radius: 23px; background: var(--accent); color: var(--on-accent); font-size: 36px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); z-index: 5; padding: 0; }
+html .tabs button .ic { color: var(--ink); } /* le icone hanno tutte lo stesso tono: la scheda attiva si riconosce dal contenitore */
+.fab { position: absolute; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 60px); width: 71px; height: 71px; border-radius: 23px; background: var(--ink); color: var(--bg); font-size: 36px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); z-index: 5; padding: 0; }
 
 .sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 18px 0 2px; display: flex; justify-content: space-between; font-weight: 600; }
 .row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); border-left: 0; width: 100%; }
@@ -111,10 +112,6 @@ a { color: var(--accent); }
 .dim { position: absolute; inset: 0; background: rgba(0,0,0,.4); z-index: 20; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 26px 26px 0 0; padding: 16px 18px calc(env(safe-area-inset-bottom) + 18px); box-shadow: 0 -12px 34px rgba(0,0,0,.28); z-index: 21; max-height: 88%; overflow-y: auto; }
 .grip { width: 40px; height: 4px; background: var(--line); border-radius: 2px; margin: 0 auto 14px; }
-.week { display: flex; gap: 4px; margin-top: 7px; }
-.week i { flex: 1; height: 22px; border: 1px solid var(--line); background: var(--surface2); border-radius: 6px; }
-.week i.on { background: var(--accent); border-color: var(--accent); }
-.week i.today { border: 2px solid var(--accent); }
 .opt { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); width: 100%; }
 .opt .sw2 { width: 26px; height: 26px; border-radius: 50%; flex: none; }
 .opt.sel .t1 { color: var(--accent); }
@@ -146,8 +143,6 @@ a { color: var(--accent); }
 .circ-badge { position: absolute; top: -3px; right: -3px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
 
 /* ================= Layout per schermi larghi: barra laterale + area principale ================= */
-.pill { display: flex; align-items: center; gap: 7px; width: 100%; font-size: 12.5px; padding: 7px 10px; border-radius: 10px; background: var(--surface2); margin-bottom: 6px; text-align: left; color: var(--ink); }
-.pill.done { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 .shell { height: 100dvh; display: grid; grid-template-columns: 288px minmax(0, 1fr); background: var(--bg); position: relative; overflow: hidden; }
 
@@ -207,12 +202,23 @@ a { color: var(--accent); }
 .row .line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 /* ---------- Tendine con icona e gruppi del modulo ---------- */
-.badge-icona { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.badge-icona { display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--ink); }
+/* icone dei tipi a due toni (ui/Icone.tsx): forma tenue e particolare pieno, nel colore del testo */
+.dt { overflow: visible; }
+.dt .tono { fill: currentColor; stroke: none; opacity: .24; }
+.dt .pieno { fill: currentColor; stroke: none; }
+.dt .segno { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dt .segno.sottile { stroke-width: 1.8; }
+.dt:has(.forma) { filter: drop-shadow(0 2px 3px rgba(30, 30, 40, .32)); } /* ombra sfumata verso il basso, come quella dei pannelli */
+:root[data-theme=dark] .dt:has(.forma) { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
+.dt .forma .tondo { stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; } /* le montagne, con le cime arrotondate */
+.dt .tratto { fill: color-mix(in srgb, currentColor 10%, transparent); stroke: currentColor; stroke-width: 1.4; stroke-dasharray: 2.6 2.2; stroke-linejoin: round; }
+.dt .numero { fill: var(--card, var(--surface)); stroke: none; font-weight: 900; font-variant-numeric: tabular-nums; }
 .scelta { position: relative; margin-left: auto; }
 .scelta-btn { display: inline-flex; align-items: center; gap: 9px; padding: 5px 8px 5px 6px; border-radius: 12px; }
 .scelta-btn:hover { background: var(--surface2); }
 .scelta-btn b { font-weight: 650; color: var(--ink); }
-.scelta-freccia { color: var(--soft); font-size: 12px; }
+.scelta-freccia { color: var(--soft); display: inline-flex; }
 .scelta-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 210px; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 .scelta-menu li { margin: 0; }
 /* tendine lunghe (per esempio l'elenco dei progetti): scorrono e non sforano, i nomi lunghi si accorciano */
@@ -327,11 +333,9 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .row.p1, .row.p2, .row.p3 { border-left: 0; padding: 12px 0; align-items: center; }
 .row.p1 .cb, .row.p2 .cb, .row.p3 .cb { margin-top: 0; }
 .row .rank { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--c, var(--soft)); color: var(--c, var(--mid)); background: var(--cs, var(--surface2)); display: grid; place-items: center; font-weight: 900; font-size: 15.5px; }
-/* targhetta di posizione: attività = freccetta 32 x 30 con fondo appena colorato e numero nel colore della priorità; curiosità = pallino 30 x 30 (vedi .rank-int); ferma */
-.row .rank.et { width: 32px; height: 30px; border: 0; border-radius: 0; background: none; position: relative; padding-right: 4px; color: var(--c, var(--soft)); }
-.row .rank.et svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.row .rank.et path { fill: color-mix(in srgb, var(--c, var(--soft)) 16%, transparent); stroke: var(--c, var(--soft)); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.row .rank.et b { position: relative; font-weight: 900; font-size: 15.5px; color: var(--c, var(--soft)); }
+/* targhetta di posizione: attività = la targhetta a punta piena nel colore della priorità, col numero dentro; curiosità = la lampadina; ferma */
+.row .rank.et { width: 32px; height: 30px; border: 0; border-radius: 0; background: none; position: relative; padding: 0; color: var(--c, var(--soft)); }
+.row .rank.et svg { width: 30px; height: 30px; display: block; overflow: visible; }
 .row.sel.p1, .row.sel.p2, .row.sel.p3 { background: var(--accent-soft); }
 
 /* ---------- Giorno scelto (finestra del mese) e barra in basso a cinque schede ---------- */
@@ -378,16 +382,12 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .title-input::placeholder { color: var(--mid); font-weight: 650; }
 .prio.p2 { --c: var(--p2); --cs: var(--amber-soft); }
 .prio-testa { display: flex; align-items: center; gap: 14px; }
-.prio-n { position: relative; width: 52px; height: 48px; flex: none; padding-right: 5px; color: var(--c); display: grid; place-items: center; }
-.prio-n svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.prio-n path { fill: color-mix(in srgb, var(--c) 22%, transparent); stroke: var(--c); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.prio.p1 .prio-n path { fill: var(--surface2); }
-.prio-n b { position: relative; font-size: 26px; font-weight: 900; }
+.prio-n { width: 52px; height: 48px; flex: none; color: var(--c); display: grid; place-items: center; }
+.prio-n svg { width: 46px; height: 46px; display: block; overflow: visible; }
 /* opera già vista: barra grigia con l'icona del tipo e la posizione tra le preferite dentro */
 .prio.psvago { --c: var(--soft); }
 .prio-svago { position: relative; width: 50px; height: 50px; flex: none; }
-.prio-svago .rank-svago { position: absolute; inset: 4px; display: block; color: var(--mid); }
-.prio-svago .rank-svago b { font-size: 16px; font-weight: 900; }
+.prio-svago .rank-svago { position: absolute; inset: 2px; display: block; color: var(--ink); }
 .prio-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .prio-t b { font-size: 16px; } /* «3° su 12»: una sola riga, tutta della stessa misura */
 .prio-t span { font-size: 12px; color: var(--mid); }
@@ -439,9 +439,6 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .fisso.senza-ombra { box-shadow: none; }
 .fisso > .seg { margin: 6px 0 10px; }
 /* Attività: i tre filtri sotto la ricerca, a tutta larghezza in tre colonne uguali */
-.filtri-fare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 10px; }
-.filtri-fare:first-child { margin-top: 10px; }
-.filtri-fare .chip { display: flex; justify-content: center; align-items: center; min-height: 34px; padding: 0 6px; font-size: 13px; }
 .fisso > .seg + .cerca, .fisso > .seg + * { margin-top: 0; }
 
 .cron-lavorato > span:last-child { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 150px; }
@@ -462,19 +459,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .sb-nota.f input { border: 2px solid var(--accent); padding: 11.5px 43.5px 11.5px 13.5px; box-shadow: 0 0 0 4px var(--accent-soft); }
 .sb-nota kbd { position: absolute; right: 10px; top: 12px; font: inherit; font-size: 11px; background: var(--surface2); color: var(--mid); border-radius: 6px; padding: 1px 7px; pointer-events: none; }
 .sb-nota.f kbd { background: var(--accent); color: var(--on-accent); }
-.sb-nota-simili { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; }
-.sb-nota-simili .t2 { margin-bottom: 4px; }
-.sb-nota-simili button { display: block; width: 100%; padding: 7px 0; border-top: 1px solid var(--line); text-align: left; }
-.sb-nota-simili small { display: block; color: var(--mid); font-size: 12px; }
-/* note simili già completate: fondo verde tenue, per riconoscerle a colpo d'occhio (barra laterale e cattura rapida) */
-.sb-nota-simili button.fatta { background: color-mix(in srgb, var(--i3) 18%, transparent); border-top-color: transparent; border-radius: 10px; padding: 7px 10px; margin: 2px 0; }
-.sb-nota-simili button.fatta + button { border-top-color: transparent; }
 .capture-simili .row.simile-fatta { background: color-mix(in srgb, var(--i3) 18%, transparent); border-radius: 12px; padding-left: 10px; padding-right: 10px; }
-.sb-cerca kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: inherit; font-size: 11px; background: color-mix(in srgb, currentColor 14%, transparent); border-radius: 6px; padding: 1px 7px; pointer-events: none; }
-.sb-cerca { position: relative; }
-.sb-cerca input { width: 100%; background: var(--surface2); border: 1.5px solid transparent; border-radius: 12px; padding: 11px 40px 11px 14px; outline: none; font-size: 15px; }
-.sb-cerca input:focus { border-color: var(--accent); }
-.sb-cerca kbd { color: var(--mid); background: var(--surface); }
 
 
 
@@ -552,7 +537,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .tempo-riga { font: 700 12px ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; color: var(--mid); animation: blk-entra .4s ease-out; }
 .acc { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 11px 14px; margin: 0 0 8px; }
 .acc { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.acc-dx { display: inline-flex; align-items: center; gap: 8px; } .acc-freccia { color: var(--soft); font-size: 20px; line-height: 1; }
+.acc-dx { display: inline-flex; align-items: center; gap: 8px; } .acc-freccia { color: var(--soft); display: inline-flex; }
 .acc-freccia { transition: transform .15s; } .acc-freccia.aperta { transform: rotate(90deg); }
 .acc-n { font-size: 13px; font-weight: 700; color: var(--mid); }
 /* cronologia: la riga «Completata» si tocca per scegliere un altro giorno o «In passato» */
@@ -561,12 +546,6 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .cron-modifica .chips { margin-top: 8px; }
 /* gruppo «Già visti» di Svago: chiuso è una targhetta con «Mostra ›»; aperto è un riquadro tinto nel colore primario che contiene
    la targhetta («Nascondi», freccia in giù) e le righe, staccato dalla lista «Da vedere» che segue col suo titolo */
-.gia-fatti { margin: 11px 0 18px; }
-.gia-fatti > .acc { margin: 0; }
-.acc-azione { font-size: 12.5px; font-weight: 650; color: var(--accent); }
-.gia-fatti.aperta { background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 18px; padding: 6px; }
-.gia-fatti.aperta > .acc { margin-bottom: 6px; background: transparent; box-shadow: none; border: 0; }
-.gia-fatti.aperta > .sz-corpo > .row:last-child { margin-bottom: 0; }
 .acc-t { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--soft); font-weight: 700; }
 .acc .mg { font: 800 26px/1.1 ui-monospace, Consolas, monospace; }
 @keyframes blk-entra { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
@@ -612,7 +591,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 
 /* Blocco priorità collassabile: la testata è il pulsante, la freccia ruota */
 .prio-testa { width: 100%; text-align: left; cursor: pointer; }
-.prio-chev { flex: none; width: 22px; text-align: center; color: var(--mid); font-size: 14px; transition: transform .2s; }
+.prio-chev { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: var(--mid); transition: transform .2s; }
 .prio.aperta .prio-chev { transform: rotate(180deg); }
 .prio { transition: padding-bottom .28s ease; }
 .prio:not(.aperta) { padding-bottom: 14px; }
@@ -655,6 +634,8 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 :root[data-theme=light] .fisso .cerca:focus-within { border-color: var(--accent); }
 .cerca input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; padding: 10px 0; font: inherit; font-size: 14px; color: var(--ink); -webkit-appearance: none; appearance: none; }
 .cerca input::-webkit-search-cancel-button { display: none; }
+.pagina-cerca { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fisso.cerca-tutto { padding-top: 8px; }
 .cerca-x { font-size: 20px; line-height: 1; padding: 2px 4px; color: var(--mid); }
 
 /* ---------- Foglio di completamento: stimato e reale, margine d'errore aggiornato (8 secondi in tutto, con 2 secondi di pausa finale) ---------- */
@@ -836,15 +817,11 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .nota-verde { margin: 6px 0 8px; padding: 9px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 13px; line-height: 1.4; }
 /* targhette a icona di svago e curiosità (pellicola, gamepad, libro, cappello, lampadina): in grigio, tutte della stessa misura, al posto del
    pallino; le voci già fatte hanno il numero della posizione dentro l'icona (il centro lo dà ogni disegno) */
-.row .rank.rank-svago { position: relative; width: var(--tag, 30px); height: var(--tag, 30px); border: 0; border-radius: 0; background: none; animation: none; color: var(--mid); }
-.rank-svago .sv-box { position: absolute; inset: -4px; }
+.row .rank.rank-svago { position: relative; width: var(--tag, 30px); height: var(--tag, 30px); border: 0; border-radius: 0; background: none; animation: none; color: var(--ink); }
+.rank-svago .sv-box { position: absolute; inset: -1px; }
 .rank-svago svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.rank-svago svg * { stroke-width: 1; vector-effect: non-scaling-stroke; } /* contorno sottile, 1 px come la targhetta di priorità */
-.rank-svago svg .segno { stroke-width: 1.6; } /* «?» della lampadina e tacchette della pellicola: un filo più marcati, se no spariscono */
-.rank-svago .riemp { fill: color-mix(in srgb, var(--mid) 14%, var(--surface)); }
-.rank-svago .finestra { fill: var(--surface); }
-.rank-svago b { position: absolute; transform: translate(-50%, -50%); font-size: 11.5px; font-weight: 850; letter-spacing: -.2px; color: var(--ink); line-height: 1; }
-.row .rank-vuoto { width: 32px; border: 1px dashed var(--line); border-radius: 15px; background: transparent; animation: none; }
+
+/* nota con la data fissa futura, senza posizione: la stessa etichetta delle attività, tratteggiata */
 
 /* icona «ha delle note»: pallino grigio sopra la data, a destra (la nota non si legge nella riga) */
 .row .right.col-note { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; }
@@ -874,11 +851,10 @@ html:not([data-stile=vetro]):not([data-stile=base]) .row > .right { order: 2; }
 html:not([data-stile=vetro]):not([data-stile=base]) .row > .rank { order: 3; }
 html:not([data-stile=vetro]):not([data-stile=base]) .row > .cb { order: 4; }
 html:not([data-stile=vetro]):not([data-stile=base]) .row > .maniglia { order: 0; }
-/* freccia di priorità e pallino delle curiosità: 28 × 28 come la casella; la freccia punta a sinistra, verso il titolo */
-html:not([data-stile=vetro]):not([data-stile=base]) .row .rank.et { width: var(--tag); height: var(--tag); padding: 0 0 0 4px; }
-html:not([data-stile=vetro]):not([data-stile=base]) .row .rank.et svg { transform: scaleX(-1); }
-html:not([data-stile=vetro]):not([data-stile=base]) .row .rank.et b, html:not([data-stile=vetro]):not([data-stile=base]) .row .rank-int { font-size: 15px; }
-html:not([data-stile=vetro]):not([data-stile=base]) .row .rank-int, html:not([data-stile=vetro]):not([data-stile=base]) .row .rank-vuoto { width: var(--tag); height: var(--tag); }
+/* targhetta di priorità e pallino delle curiosità: 28 × 28 come la casella */
+html:not([data-stile=vetro]):not([data-stile=base]) .row .rank.et { width: var(--tag); height: var(--tag); }
+html:not([data-stile=vetro]):not([data-stile=base]) .row .rank-int { font-size: 15px; }
+html:not([data-stile=vetro]):not([data-stile=base]) .row .rank-int { width: var(--tag); height: var(--tag); }
 html:not([data-stile=vetro]):not([data-stile=base]) .row > .cb { width: var(--tag); height: var(--tag); border-radius: 8px; }
 html:not([data-stile=vetro]):not([data-stile=base]) .row > .cb.viva::after, html:not([data-stile=vetro]):not([data-stile=base]) .row > .cb.pausa::after, html:not([data-stile=vetro]):not([data-stile=base]) .row > .cb.done::after { width: 11px; height: 11px; }
 /* timer già avviato: barra sottile e senza colore */
@@ -947,8 +923,7 @@ html[data-righe=piatte] .riga-a .bd { display: flex; align-items: center; gap: 5
 html[data-righe=piatte] .riga-a .tg, html[data-righe=piatte] .riga-a .data-riga { display: inline-flex; align-items: center; justify-content: center; height: 18px; box-sizing: border-box; border: 1px solid var(--ink); border-radius: 6px; background: var(--surface); color: var(--ink); flex: none; }
 html[data-righe=piatte] .riga-a .tg-nt { width: 22px; }
 html[data-righe=piatte] .riga-a .tg-nt svg { width: 11px; height: 11px; }
-html[data-righe=piatte] .riga-a .data-riga { gap: 3px; padding: 0 6px 0 4px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-html[data-righe=piatte] .riga-a .data-riga svg { width: 10px; height: 10px; }
+html[data-righe=piatte] .riga-a .data-riga { padding: 0 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
 html[data-righe=piatte] .riga-a .data-riga.hard { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
 html[data-righe=piatte] .riga-a .bd-t { overflow: hidden; text-overflow: ellipsis; }
 /* colonna destra di larghezza fissa (come «9 h 59 min»): tempo corrente in risalto con la barra orizzontale sotto; non avviata: solo la stima, leggibile */
@@ -1000,21 +975,19 @@ html[data-stile=base][data-tinta=ghiaccio] { --accent-l: #2F6DB0; --accent-soft-
 html[data-stile=base] { --r-p: 8px; --r-g: 14px; }
 html[data-stile=morbido] { --r-p: 8px; --r-g: 16px; }
 html[data-stile=base] :is(.btn, .back, .tabs button, .tabs button .tab-in, .fab, .scelta-btn, .sb-link, .ic-btn, .input, .textarea, .cerca, .login input, .login-server select,
-  .sb-cerca input, .sb-nota input, .stato-voce, .altre-avviate, .pill, .scelta-menu button, .rot-banda,
+  .sb-nota input, .stato-voce, .altre-avviate, .scelta-menu button, .rot-banda,
   .card, .gruppo, .gp, .day, .toast, .scelta-menu, .modal-voce, .avz-modale, .shell .sheet, .sheet.cmp-sheet, .acc, .avvia, .prio, .cmp-stima,
-  .sm-card, .rot-avviso, .sper-box, .nota-verde, .allegato, .sb-nota-simili, .riordinabile .row.sollevata) { border-radius: var(--r-g); }
+  .sm-card, .rot-avviso, .sper-box, .nota-verde, .allegato, .riordinabile .row.sollevata) { border-radius: var(--r-g); }
 html[data-stile=base] :is(.sheet, .avz-foglio) { border-radius: var(--r-g) var(--r-g) 0 0; }
 html[data-stile=base] :is(.shell .sheet, .sheet.cmp-sheet) { border-radius: var(--r-g); }
 html[data-righe=piatte] .gp-h.gp-h-passi { border-radius: var(--r-g) var(--r-g) 0 0; }
-html[data-stile=base] :is(.chip, .sb-n, .imp-gradi button, .badge, .week i, .sb-nota kbd, .sb-cerca kbd,
+html[data-stile=base] :is(.chip, .sb-n, .imp-gradi button, .badge, .sb-nota kbd,
   .riga-a .tg, .riga-a .data-riga, .riga-a .r2 .tc, .riga-a .r2 .sti2, .gp-dx .gp-tg) { border-radius: var(--r-p); }
 html[data-stile=morbido] :is(.riga-a .tg, .riga-a .data-riga, .riga-a .r2 .tc, .riga-a .r2 .sti2, .gp-dx .gp-tg) { border-radius: var(--r-p); }
 html[data-stile=base] body .seg button { border-radius: var(--r-p) !important; }
 /* pulsante della nuova nota: l'inverso delle schede del menu (che hanno fondo tenue e contorno d'accento): pieno d'accento, contorno chiaro e icona chiara */
-html[data-stile=base] .fab { background: var(--accent); color: #FFFFFF; border: 2px solid rgba(255, 255, 255, .72); box-sizing: border-box; }
-html[data-stile=base][data-theme=dark] .fab { color: #FFFFFF; border-color: rgba(255, 255, 255, .55); }
 
-/* ---- Stile Flat: pagina della singola nota (e tutte le sue varianti: attività, progetto, esperienza, routine) ---- */
+/* ---- Stile Flat: pagina della singola nota (e tutte le sue varianti: attività, progetto, esperienza) ---- */
 /* lista dei passi di un progetto: la maniglia sta nel margine sinistro, la riga ha l'altezza fissa delle altre note; l'intestazione «Passi» è un riquadro a sé */
 html[data-righe=piatte] .riordinabile .row.riga-a { padding: 0 4px 0 38px; }
 html[data-righe=piatte] .riordinabile .row.riga-a .maniglia { left: 6px; }
@@ -1047,7 +1020,7 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
 .scelta-pillola .scelta-menu { right: auto; left: 0; transform-origin: top left; }
 .scelta-btn.pillola-btn { gap: 6px; padding: 5px 11px 5px 10px; border-radius: 999px !important; background: var(--surface2) !important; box-shadow: none; font-size: 13px; color: var(--ink); }
 .scelta-btn.pillola-btn b { font-weight: 650; font-size: 13px; }
-.scelta-btn.pillola-btn .scelta-freccia { font-size: 11px; color: inherit; opacity: .7; }
+.scelta-btn.pillola-btn .scelta-freccia { color: inherit; }
 .scelta-btn.pillola-btn .badge-icona { display: none; } /* la pillola del tipo ha solo il nome; le icone restano nel menu */
 .scelta-btn.pillola-btn .cb { width: 15px; height: 15px; border-radius: 5px; animation: none; }
 .scelta-pillola .scelta-menu .cb { width: 18px; height: 18px; border-radius: 6px; animation: none; flex: none; }
@@ -1096,7 +1069,6 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
 .btn.applica-stima { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; text-align: left; border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--ink); padding: 10px 14px; }
 .btn.applica-stima b { font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .campo-tempo-valore:disabled { opacity: .65; cursor: default; }
-.campo-tempo-valore:disabled em { font-size: 12px; }
 .cm-domanda { font-size: 13.5px; font-weight: 650; padding: 2px 0 4px; }
 .cm-frase { font-size: 13px; line-height: 1.5; color: var(--mid); margin: 6px 0 4px; }
 .cm-frase b { color: var(--ink); }
@@ -1147,9 +1119,8 @@ html[data-stile=base][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --s
    dei progetti hanno percentuale, nome e stima. Restano le superfici morbide: schede chiare staccate dall'ombra, angoli grandi, testate grigie. */
 html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a:not(:is(.gruppo, .gp, .card, .sheet, .modal-voce, .scelta-menu, .prio-corpo) *) { height: 60px; padding: 0 12px 0 10px; margin-bottom: 8px; border-radius: var(--r-g); }
 html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a > * { order: 0; }
-html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank.et { width: 32px; height: 30px; padding: 0 4px 0 0; }
-html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank.et svg { transform: none; }
-html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank-int, html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank-vuoto { width: 30px; height: 30px; }
+html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank.et { width: 32px; height: 30px; }
+html:not([data-stile=vetro]):not([data-stile=base]) .row.riga-a .rank-int { width: 30px; height: 30px; }
 html:not([data-stile=vetro]):not([data-stile=base]) .riga-a .tg, html:not([data-stile=vetro]):not([data-stile=base]) .riga-a .data-riga { border-color: color-mix(in srgb, var(--ink) 40%, var(--card)); background: var(--card); }
 html:not([data-stile=vetro]):not([data-stile=base]) .riga-a .data-riga.hard { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
 /* cartella del progetto: la scheda morbida di sempre, con testata più scura (percentuale, nome, stima) e righe con un filetto tra loro */
@@ -1163,8 +1134,6 @@ html:not([data-stile=vetro]):not([data-stile=base]) .gp-h.gp-h-passi { border: 0
 html:not([data-stile=vetro]):not([data-stile=base]) .riordinabile > .row.riga-a { height: 60px; }
 html:not([data-stile=vetro]):not([data-stile=base]) .riordinabile > .row:last-child { border-bottom: 0; }
 /* pulsante della nuova nota come nel Flat: pieno d'accento, contorno chiaro e icona chiara */
-html[data-stile=morbido] .fab { background: var(--accent); color: #FFFFFF; border: 2px solid rgba(255, 255, 255, .72); box-sizing: border-box; }
-html[data-stile=morbido][data-theme=dark] .fab { color: #FFFFFF; border-color: rgba(255, 255, 255, .55); }
 
 
 /* ================= Stile Vetro con la struttura del Flat (0.134.0) =================
@@ -1200,10 +1169,10 @@ html[data-stile=morbido][data-tinta=grafite] { --accent-l: #4B5058; --accent-sof
 html[data-stile=morbido][data-tinta=menta] { --accent-l: #2E7D63; --accent-soft-l: #D3EBDD; --accent-d: #6FCF9B; --accent-soft-d: #17332A; }
 html[data-stile=morbido][data-tinta=panna] { --accent-l: #B0693A; --accent-soft-l: #F1DFCB; --accent-d: #E6B084; --accent-soft-d: #3A2C20; }
 html[data-stile=morbido][data-tinta=ghiaccio] { --accent-l: #2F6DB0; --accent-soft-l: #D2E4F5; --accent-d: #8DBDF0; --accent-soft-d: #1B2D42; }
-html[data-stile=morbido][data-theme=dark][data-tinta=grafite] { --bg: #0F0F10; --card: #18181A; --surface2: #29292C; --ink: #F2F2F3; --mid: #A6A6AB; --soft: #75757A; --bordo-campo: #5B5B60; }
-html[data-stile=morbido][data-theme=dark][data-tinta=menta] { --bg: #0D1210; --card: #151B18; --surface2: #232C28; --ink: #EDF3EF; --mid: #9FB0A7; --soft: #6C7D74; --bordo-campo: #56655D; }
-html[data-stile=morbido][data-theme=dark][data-tinta=panna] { --bg: #14110D; --card: #1C1914; --surface2: #2D2820; --ink: #F5EFE6; --mid: #B3A999; --soft: #80776A; --bordo-campo: #675F53; }
-html[data-stile=morbido][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --card: #141B22; --surface2: #222C37; --ink: #EBF1F8; --mid: #9DAEC0; --soft: #6B7C8F; --bordo-campo: #546374; }
+html[data-stile=morbido][data-theme=dark][data-tinta=grafite] { --bg: #0F0F10; --card: #202022; --surface2: #161618; --ink: #F2F2F3; --mid: #A6A6AB; --soft: #75757A; --bordo-campo: #5B5B60; }
+html[data-stile=morbido][data-theme=dark][data-tinta=menta] { --bg: #0D1210; --card: #1C2420; --surface2: #131815; --ink: #EDF3EF; --mid: #9FB0A7; --soft: #6C7D74; --bordo-campo: #56655D; }
+html[data-stile=morbido][data-theme=dark][data-tinta=panna] { --bg: #14110D; --card: #25211B; --surface2: #181511; --ink: #F5EFE6; --mid: #B3A999; --soft: #80776A; --bordo-campo: #675F53; }
+html[data-stile=morbido][data-theme=dark][data-tinta=ghiaccio] { --bg: #0D1117; --card: #1B242D; --surface2: #12181E; --ink: #EBF1F8; --mid: #9DAEC0; --soft: #6B7C8F; --bordo-campo: #546374; }
 /* ---- Morbido: priorità con i colori originali (grigio, giallo, rosso) in tutte le palette, come nel Flat (dalla 0.145.0; nella 0.142.0
    erano toni della palette). Il rosso delle scadenze (--warn) resta rosso; il fondo tenue delle targhette (--cs) viene dal colore del livello. ---- */
 html[data-stile=morbido][data-theme=light][data-tinta] { --warn: #D32F2F; --warn-soft: color-mix(in srgb, #D32F2F 12%, transparent); }
@@ -1229,7 +1198,8 @@ html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp { --gp-head
 html[data-righe=piatte][data-theme=dark]:not([data-stile=vetro]) .gp-h.gp-h-passi { border-color: color-mix(in srgb, var(--ink) 34%, var(--surface2)); }
 
 /* ---- Pulsante «+» della nuova nota (Flat e Morbido): chiaro, con il + e il contorno nel colore primario (l'accento della palette) ---- */
-html:is([data-stile=base], [data-stile=morbido]) .fab, html:is([data-stile=base], [data-stile=morbido])[data-theme=dark] .fab { background: var(--card, var(--surface)); color: var(--accent); border: 2px solid var(--accent); }
+/* il «+» è pieno nel colore del testo, senza contorno, con la croce nel colore dello sfondo: il massimo contrasto */
+html:is([data-stile=base], [data-stile=morbido]) .fab, html:is([data-stile=base], [data-stile=morbido])[data-theme=dark] .fab { background: var(--ink); color: var(--bg); border: 0; }
 
 /* schede principali sul telefono senza il titolo grande: restano il dettaglio piccolo e i pulsanti a destra */
 .top.top-senza-titolo > div:first-child { min-height: 0; }
@@ -1237,14 +1207,12 @@ html:is([data-stile=base], [data-stile=morbido]) .fab, html:is([data-stile=base]
 /* «Elimina» nella scheda della nota: alto e spesso come «Fatta» e «Riprendi» della barra in fondo */
 .btn.elimina-grande, html[data-stile] .btn.elimina-grande { display: flex; align-items: center; justify-content: center; min-height: 48px; border-width: 2px; border-radius: var(--r-g, 14px); font-size: 15px; font-weight: 800; }
 
-/* Gruppo «Note» nella scheda della nota: i pulsanti piccoli «＋ Link» e «＋ Immagine» stanno nella riga del titolo, a destra */
+/* Gruppo «Note» nella scheda della nota: i pulsanti piccoli «Link» e «Immagine» stanno nella riga del titolo, a destra */
 .gruppo-t.note-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; }
 .note-pulsanti { display: inline-flex; gap: 6px; }
 .btn.piccolo, html[data-stile] .btn.piccolo { padding: 4px 10px; min-height: 0; font-size: 11.5px; font-weight: 650; letter-spacing: 0; text-transform: none; border-radius: 9px; line-height: 1.3; }
 
 /* «Mostra altro» in fondo al gruppo delle note già completate: altre 10 righe a ogni tocco */
-.gia-fatti .mostra-altro { display: block; width: 100%; padding: 10px 0 6px; text-align: center; font-size: 13px; font-weight: 650; color: var(--accent); }
-.gia-fatti .mostra-altro span { color: var(--mid); font-weight: 500; }
 
 /* Impostazioni > Aspetto: colori personali della palette (selettore, nome, codice, ripristina) */
 .colori-tinta { padding: 4px 12px; }
@@ -1267,32 +1235,110 @@ html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: v
 
 /* Foglio «Meglio o peggio» di Svago (ui/ConfrontoClassifica.tsx) e il suo pulsante sopra le opere già viste */
 .cf-apri { margin-left: auto; flex: none; white-space: nowrap; }
-.cf-pos { flex: 0 0 auto; width: 26px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--mid); }
-.cf-titolo { font-size: 20px; line-height: 1.25; }
-.cf-azioni { display: flex; gap: 10px; margin: 18px 0 10px; }
-.cf-azioni .btn { flex: 1; padding: 14px; font-size: 16px; }
-.cf-indietro { width: 100%; }
-/* Spostamento animato in classifica: la riga si solleva, scorre al nuovo posto (parte piano, corre, frena piano) e il foglio si chiude */
-.sheet.risultato { padding: 10px 0 0; overflow: hidden; transition: translate .45s ease-in, opacity .45s ease-in; }
-.sheet.risultato.chiude { translate: 0 60px; opacity: 0; }
-.sheet.risultato .grip { margin-bottom: 8px; }
-.rs-vista { position: relative; overflow: hidden; }
-.rs-pista { position: relative; transition: transform 1.5s cubic-bezier(.75, 0, .2, 1); }
-.rs-riga { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 11px; padding: 0 16px; border-top: 1px solid var(--line); background: var(--surface); transition: transform 1.5s cubic-bezier(.75, 0, .2, 1), background .4s, box-shadow .4s; }
-.rs-riga.scelta { z-index: 2; }
-.rs-riga.alzata { background: var(--accent-soft); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
-.rs-riga.scelta:not(.alzata) { transition: transform .4s, background .4s, box-shadow .4s; }
-.rs-badge { flex: none; width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--soft); color: var(--mid); display: grid; place-items: center; overflow: hidden; font-size: 12.5px; transition: border-color .4s, color .4s; }
-.rs-riga.alzata .rs-badge { border-color: var(--accent); color: var(--accent); }
-.rs-num { display: block; height: 24px; overflow: hidden; line-height: 24px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
-.rs-num > span { display: block; transition: transform 1.5s cubic-bezier(.75, 0, .2, 1); }
-.rs-num > span > span { display: block; height: 24px; }
-.rs-riga b { font-weight: 650; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rs-tag { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--accent); opacity: 0; transform: translateY(5px); transition: opacity .4s, transform .4s; }
+/* il foglio: sopra la classifica che si riordina, sotto la domanda; il verde segna l'opera e i posti ancora possibili */
+.sheet.confronto { --rs-verde: #2F7D5B; --rs-verde-tenue: #DDF0E6; padding-left: 0; padding-right: 0; transition: translate .45s ease-in, opacity .45s ease-in; }
+:root[data-theme=dark] .sheet.confronto { --rs-verde: #4FB886; --rs-verde-tenue: #173528; }
+.sheet.confronto.chiude { translate: 0 45%; opacity: 0; }
+.sheet.confronto > .t2 { padding: 0 18px; }
+.rs-vista { position: relative; overflow: hidden; margin: 0 8px; }
+.rs-pista { position: relative; transition: transform .8s cubic-bezier(.75, 0, .2, 1); }
+.rs-zona { position: absolute; left: 0; top: 0; width: 4px; border-radius: 3px; background: var(--rs-verde); transition: transform .8s cubic-bezier(.75, 0, .2, 1), height .8s cubic-bezier(.75, 0, .2, 1); }
+.rs-riga { position: absolute; left: 8px; right: 0; top: 0; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border-bottom: 1px solid var(--line); border-radius: 9px; transition: transform .8s cubic-bezier(.75, 0, .2, 1), opacity .5s, background .3s, box-shadow .3s; }
+.rs-riga.esclusa { opacity: .32; }
+.rs-riga.contro { box-shadow: inset 0 0 0 2px var(--ink); }
+.rs-riga.contro.fissata { z-index: 3; background: var(--surface); animation: rs-dal-bordo-alto .4s ease-out both; }
+.rs-riga.contro.fissata.basso { animation-name: rs-dal-bordo-basso; }
+.rs-dove { margin-left: auto; flex: none; font-weight: 800; color: var(--mid); }
+@keyframes rs-dal-bordo-alto { from { translate: 0 -34px; } to { translate: 0 0; } }
+@keyframes rs-dal-bordo-basso { from { translate: 0 34px; } to { translate: 0 0; } }
+.rs-riga.scelta { z-index: 2; background: var(--surface); }
+.rs-riga.scelta.alzata { background: var(--rs-verde-tenue); box-shadow: 0 6px 16px rgba(0, 0, 0, .25); }
+.rs-riga.scelta.arrivata { box-shadow: none; }
+.rs-badge { flex: none; width: 28px; height: 26px; border-radius: 8px; border: 2px solid var(--soft); color: var(--mid); display: grid; place-items: center; overflow: hidden; font-size: 11.5px; }
+.rs-riga.alzata .rs-badge { border-color: var(--rs-verde); color: var(--rs-verde); }
+.rs-riga b { font-weight: 650; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-riga.scelta b { font-weight: 800; }
+.rs-tag { margin-left: auto; flex: none; font-size: 11.5px; font-weight: 800; color: var(--rs-verde); opacity: 0; transform: translateY(5px); transition: opacity .4s .6s, transform .4s .6s; }
 .rs-tag.on { opacity: 1; transform: none; }
+.cf-sotto { min-height: 178px; margin: 8px 18px 0; border-top: 1px solid var(--soft); text-align: center; }
+.cf-blocco { padding-top: 10px; animation: appare .25s ease-out; }
+.cf-conto { color: var(--mid); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.cf-blocco p { margin: 6px 0 10px; font-size: 14px; line-height: 1.4; }
+.cf-azioni { display: flex; gap: 10px; margin: 0 0 8px; }
+.cf-azioni .btn { flex: 1; padding: 13px; font-size: 15px; font-weight: 800; transition: scale .12s, filter .12s; }
+.cf-azioni .btn:active { scale: .93; filter: brightness(1.2); }
+.cf-azioni .btn.cf-meglio { background: var(--rs-verde); color: #FFFFFF; }
+.cf-azioni .btn.cf-peggio { background: var(--surface2); color: var(--ink); }
+.cf-indietro { width: 100%; }
+.cf-grande { font-size: 30px; font-weight: 800; margin: 14px 0 8px; }
+.cf-salto { display: inline-block; padding: 4px 12px; border-radius: 99px; background: var(--rs-verde-tenue); color: var(--rs-verde); font-weight: 800; }
+/* numero che scorre dal vecchio al nuovo (ui/Rullo.tsx) */
+.rullo { display: inline-block; height: 22px; overflow: hidden; line-height: 22px; text-align: center; vertical-align: bottom; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rullo > span { display: block; }
+.rullo > span > span { display: block; height: 22px; }
+.rullo > span.gira { animation: rulla .8s cubic-bezier(.75, 0, .2, 1) both; }
+/* nella barra della scheda il numero scrive come il resto della riga */
+.prio-t b .rullo, .prio-t b .rullo span { font-size: inherit; font-weight: inherit; color: inherit; }
+@keyframes rulla { from { transform: translateY(0); } to { transform: translateY(var(--fine)); } }
 /* il foglio «Meglio o peggio» si apre sopra la finestra della scheda (nel sito largo è a z-index 30) */
 .dim.dim-confronto { z-index: 40; }
 .sheet.confronto { z-index: 41; }
-.cf-caso { display: block; width: calc(100% - 32px); margin: 4px 16px 8px; }
-.cf-fasce { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }
-.cf-fasce .btn { padding: 13px; font-size: 15px; }
+/* giallo provvisorio per segnare le voci dei bilanciatori nelle Impostazioni (da togliere quando l'utente lo dice) */
+.field.provvisoria, html[data-stile] .field.provvisoria { background: #FFE066; color: #17160F; }
+.field.provvisoria .muted { color: #17160F; }
+
+/* «Già visti», «Già fatte», «Già approfondite» (ui/GruppoFatte.tsx): una scheda sola, chiusa o aperta, con righe fitte */
+.gia-fatti { margin: 11px 0 18px; background: var(--card, var(--surface)); border-radius: 18px; box-shadow: var(--card-sh, var(--shadow)); padding: 0 12px; }
+.gia-fatti.aperta { padding-bottom: 4px; }
+.gf-testa { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 2px; text-align: left; cursor: pointer; }
+.gf-due { flex: 1; min-width: 0; }
+.gf-due b { display: block; font-size: 14.5px; }
+.gf-due small { display: block; font-size: 12px; color: var(--mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gf-apri { flex: none; display: inline-flex; color: var(--mid); }
+.gf-chiudi { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-weight: 800; }
+.gf-conta { flex: none; min-width: 34px; text-align: center; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.gia-fatti .cf-caso { display: block; width: 100%; margin: 0 0 4px; }
+.gia-fatti .sz-corpo { padding: 0; }
+html .gia-fatti.aperta .sz-corpo > .row.row.row { height: auto; min-height: 36px; margin: 0; padding: 5px 2px; gap: 10px; background: transparent; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 0; box-shadow: none; }
+html .gia-fatti.aperta .sz-corpo > .row.row.row.sollevata { background: var(--surface2); border-radius: 10px; box-shadow: 0 8px 22px rgba(0, 0, 0, .2); }
+.gia-fatti .sz-corpo > .row .t1 { font-size: 13.5px; }
+/* attività, esperienze e curiosità già fatte: niente targhetta a sinistra, a destra la data di completamento */
+.gia-fatti:not(.gf-classifica) .sz-corpo > .row > .rank { display: none; }
+.gia-fatti .sz-corpo > .row .fatta-il { font-size: 12px; font-weight: 600; color: var(--mid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gia-fatti .sz-corpo > .row .tg-nt, .gia-fatti .sz-corpo > .row .bd:not(:has(> :not(.tg-nt))) { display: none; }
+.gia-fatti .sz-corpo > .row .rank-svago { width: 28px; height: 28px; }
+/* nelle righe di «Già visti» solo il numero, senza lo schermo dietro */
+.gia-fatti .sz-corpo > .row .rank-svago .dt { filter: none; }
+.gia-fatti .sz-corpo > .row .rank-svago .forma { display: none; }
+.gia-fatti .sz-corpo > .row .rank-svago .numero { fill: var(--mid); font-size: 11px; }
+/* in Svago le righe sono una classifica: il posto in un riquadro, pieno per i primi tre */
+.gia-fatti .mostra-altro { display: block; width: 100%; padding: 11px 0 7px; text-align: center; font-size: 13px; font-weight: 700; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+.gia-fatti .mostra-altro span { color: var(--mid); font-weight: 500; }
+
+/* ---- La freccia unica dell’app (ui/Icone.tsx › Freccia): triangolo pieno, girato secondo il verso ---- */
+.freccia { flex: none; display: inline-block; vertical-align: middle; fill: currentColor; }
+.freccia.giu { transform: rotate(90deg); }
+.freccia.sinistra { transform: rotate(180deg); }
+.freccia.su { transform: rotate(-90deg); }
+.campo-tempo-valore em, .rot-mostra em { display: inline-flex; vertical-align: middle; }
+
+/* ---- Percentuale nella testata di un progetto: solo il numero, senza contorno né sfondo ---- */
+html[data-stile] .gp-dx .gp-tg.gp-pc { border: 0; background: none; box-shadow: none; padding: 0; }
+
+/* ---------- Contorni, superfici e ombre dei comandi principali ---------- */
+/* scheda attiva in basso e «Aumenta/Riduci la stima»: lo stesso contorno dei pulsanti tondi in alto */
+html:root .tabs button.on .tab-in.tab-in.tab-in { border-color: transparent; box-shadow: inset 0 0 0 1px var(--ctl-bd, color-mix(in srgb, var(--ink) 22%, var(--surface2))); }
+html:root .btn.applica-stima.applica-stima.applica-stima { border: 1px solid var(--ctl-bd, color-mix(in srgb, var(--ink) 22%, var(--surface2))); box-shadow: none; }
+/* il «+» della nota nuova ha l'ombra sotto di sé */
+html:root .fab.fab.fab { box-shadow: 0 10px 20px rgba(30, 30, 40, .38), 0 3px 6px rgba(30, 30, 40, .22); }
+html:root[data-theme=dark] .fab.fab.fab { box-shadow: 0 10px 22px rgba(0, 0, 0, .65), 0 3px 6px rgba(0, 0, 0, .45); }
+/* gruppi delle già fatte e targhetta del margine di stima: colore di superficie 2 */
+html:root .acc.acc.acc, html:root .gia-fatti.gia-fatti.gia-fatti { background: var(--surface2); }
+html:root .gia-fatti .gf-chiudi { background: var(--card, var(--surface)); }
+html:root .gia-fatti.aperta .sz-corpo > .row.row.row.sollevata { background: var(--card, var(--surface)); }
+/* «Elimina» nella pagina di una nota: pieno */
+html:root .btn.danger.elimina-grande.elimina-grande { background: var(--warn); border-color: var(--warn); color: #fff; }
+html:root[data-theme=dark] .btn.danger.elimina-grande.elimina-grande { color: var(--bg); }
+/* sito largo: i fogli (commento, confronto, stato) stanno sopra la finestra della nota, che ha z-index 30 */
+.shell .dim:has(+ .sheet) { z-index: 40; }
+.shell .sheet { z-index: 41; }

@@ -9,7 +9,7 @@
  * Titolo, tipo e stato stanno nella barra in alto (titolo da scrivere, tipo e stato come pillole con menu); una nota dell'Inbox aperta diventa di base un'attività.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NOMI_FASCIA, NOMI_TIPO, TIPI_INTRATTENIMENTO, type Fascia, type Item, type Stato, type TipoData, type Tipo, type VoceChecklist } from '../../../shared/types.ts';
+import { NOMI_TIPO, PAROLA_FATTO, TIPI_INTRATTENIMENTO, type Item, type Stato, type TipoData, type Tipo, type VoceChecklist } from '../../../shared/types.ts';
 import { formatLong, formatShortYear, relativeDays, today } from '../../../shared/dates.ts';
 import { inizioPromemoria, tipoDataDi } from '../../../shared/dataNota.ts';
 import { livelloPriorita, dueDate, componentiPunteggio, score, withInheritance } from '../../../shared/priority.ts';
@@ -21,24 +21,24 @@ import { getItem, removeItem, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { apriStatoMenu } from '../lib/statoMenu.ts';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
+import { PostoRullo, TargaPosto } from '../ui/PostoRullo.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
-import { Back, DatiProgetto, ETICHETTA, ICONA_SVAGO, TargaSvago, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
-import { BadgeTipo } from '../ui/Icone.tsx';
+import { Back, DatiProgetto, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
+import { BadgeTipo, Freccia, Targhetta } from '../ui/Icone.tsx';
 import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
 import { scriviQuando, scriviTrascorso } from '../../../shared/tempo.ts';
-import { ROUTINE_VISIBILI, useNav } from '../ui/nav.tsx';
+import { useNav } from '../ui/nav.tsx';
 import { avanzamentoTempo, clsx, mapsUrl, nomeTempo, tempoCompatto } from '../lib/util.ts';
-import { listaGameDesign, punteggioGameDesign } from '../../../shared/gamedesign.ts';
 import { margineAtteso, stimaPer, tempoAtteso } from '../../../shared/stima.ts';
 import { avviabile, stimaBloccata } from '../../../shared/sessione.ts';
 
-// Nella tendina «Tipo» film, serie, gioco e libro sono un solo gruppo «Intrattenimento»
+// Nella tendina «Tipo» film, serie, gioco, libro e ricetta sono un solo gruppo «Svago»
 // (la tendina «Sezione» sotto sceglie quale); gli altri tipi corrispondono a un gruppo ciascuno.
 // Un tipo fuori elenco (per esempio «nota», la bozza non assegnata dell'Inbox) viene aggiunto alle voci
 // finché la voce lo ha, così la tendina mostra sempre il valore reale.
 type GruppoTipo = Tipo | 'intrattenimento';
-const GRUPPI_TIPO: GruppoTipo[] = (['azione', 'progetto', 'esperienza', 'routine', 'intrattenimento', 'ricetta', 'curiosita'] as GruppoTipo[]).filter((g) => ROUTINE_VISIBILI || g !== 'routine');
+const GRUPPI_TIPO: GruppoTipo[] = ['azione', 'progetto', 'esperienza', 'intrattenimento', 'curiosita'];
 const NOMI_GRUPPO: Record<string, string> = { ...NOMI_TIPO, intrattenimento: 'Svago' };
 const IS_INTRATT = (t: Tipo) => TIPI_INTRATTENIMENTO.includes(t);
 const gruppoDi = (t: Tipo): GruppoTipo => (IS_INTRATT(t) ? 'intrattenimento' : t);
@@ -46,8 +46,8 @@ const gruppoDi = (t: Tipo): GruppoTipo => (IS_INTRATT(t) ? 'intrattenimento' : t
 // Famiglie di tipi: decidono quali gruppi di campi compaiono nell'editor.
 const IS_AZIONE = (t: Tipo) => t === 'azione' || t === 'progetto'; // importanza, tempo stimato, priorità calcolata
 const IS_DATATO = (t: Tipo) => t === 'azione' || t === 'progetto' || t === 'esperienza'; // data, scadenza fissa, promemoria
-const IS_COLLEZIONE = (t: Tipo) => IS_INTRATT(t) || t === 'ricetta'; // svago: solo titolo, note e cronologia
-const HA_INTERESSE = (t: Tipo) => t === 'esperienza' || t === 'gamedesign'; // slider dell'interesse
+const IS_COLLEZIONE = (t: Tipo) => IS_INTRATT(t); // svago: solo titolo, note e cronologia
+const HA_INTERESSE = (t: Tipo) => t === 'esperienza'; // slider dell'interesse
 
 /** Quanti giorni prima della scadenza parte la notifica quotidiana. */
 const GIORNI_PRIMA = [1, 2, 3, 5, 7, 14, 30];
@@ -111,13 +111,6 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   // Stima del tempo: da attività simili già fatte, con il margine d'errore atteso (solo per le attività).
   const suggerita = useMemo(() => (t === 'azione' && d.titolo.trim().length >= 3 ? stimaPer(d.titolo, tutte.filter((i) => i.id !== d.id)) : undefined), [tutte, t, d.titolo, d.id]);
   const margine = useMemo(() => (suggerita ? suggerita.margine : margineAtteso(tutte)), [suggerita, tutte]);
-  // Game design: punteggio di priorità dell'idea e posizione tra le altre idee aperte
-  const prioritaIdea = useMemo(() => {
-    if (t !== 'gamedesign') return '';
-    const altre = listaGameDesign(tutte.filter((i) => i.id !== d.id));
-    const mio = punteggioGameDesign(d);
-    return `${Math.round(mio)} su 100 · ${altre.filter((e) => e.punteggio > mio).length + 1}ª su ${altre.length + 1}`;
-  }, [tutte, d, t]);
   // Tempo lavorato con il cronometro «Inizia» (anche il tratto che sta correndo adesso) e quota sul tempo stimato
   const sessione = useSessione();
   const inLavoro = sessione.stato === 'lavoro' && sessione.taskId === d.id;
@@ -130,8 +123,8 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   const bloccata = stimaBloccata(d.sforzoMin, lavoratoMs);
   const corretta = d.sforzoMin ? tempoAtteso(d.sforzoMin, margine) : undefined;
   const proposta = d.sforzoMin && d.stimaCorretta !== d.sforzoMin && Math.round(margine * 100) !== 0 && corretta !== d.sforzoMin ? corretta : undefined;
-  // Stato: solo per voci già salvate, escluse routine (si spuntano per giorno), bozze non assegnate e progetti (lo stato dipende dalle note sotto)
-  const conStato = !!getItem(d.id) && t !== 'routine' && t !== 'nota' && t !== 'progetto';
+  // Stato: solo per voci già salvate, escluse bozze non assegnate e progetti (lo stato dipende dalle note sotto)
+  const conStato = !!getItem(d.id) && t !== 'nota' && t !== 'progetto';
   const classifica = useMemo(() => classificaPriorita(tutte, oggi), [tutte, oggi]); // posizione unica, uguale in tutte le schermate
   const passi = useMemo(() => (t === 'progetto' ? figli(tutte, d.id).filter((c) => c.stato !== 'parcheggiato') : []), [tutte, t, d.id]);
   const checklist = d.checklist ?? [];
@@ -183,7 +176,6 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
     if (nt !== 'azione') p.padreId = undefined;
     if (HA_INTERESSE(nt) && d.interesse === undefined) p.interesse = 3;
     if (IS_AZIONE(nt) && d.importanza === undefined) p.importanza = 3;
-    if (nt === 'routine') { p.fascia = d.fascia ?? 'sera'; p.log = d.log ?? []; }
     up(p);
   };
 
@@ -217,12 +209,12 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
         {giaVista && (
           <div className="prio psvago" aria-label={`${giaVista.pos}ª preferita su ${giaVista.tot}`}>
             <div className="prio-testa">
-              <span className="prio-svago"><TargaSvago icona={ICONA_SVAGO[t] ?? 'pellicola'} n={giaVista.pos} /></span>
+              <span className="prio-svago"><TargaPosto n={giaVista.pos} /></span>
               <div className="prio-t">
-                <b>{giaVista.pos}ª preferita</b>
+                <b><PostoRullo n={giaVista.pos} />ª preferita</b>
                 <span>su {giaVista.tot} {NOMI_COMPLETATI[t] ?? 'già completate'}</span>
               </div>
-              {giaVista.tot >= 2 && <button type="button" className="btn sobrio cf-apri" onClick={() => apriConfronto(getItem(d.id) ?? d)}>Meglio o peggio</button>}
+              {giaVista.tot >= 2 && <button type="button" className="btn sobrio cf-apri" onClick={() => apriConfronto(getItem(d.id) ?? d)}>Riordina</button>}
             </div>
           </div>
         )}
@@ -230,12 +222,12 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
         {puntegg !== undefined && d.stato !== 'fatto' && (
           <div className={clsx('prio', `p${livello}`, prioAperta && 'aperta')} aria-label={`Priorità ${['', 'bassa', 'media', 'alta'][livello]}, ${posizione.pos}° su ${posizione.tot}`}>
             <button type="button" className="prio-testa" aria-expanded={prioAperta} aria-controls="prio-dettagli" onClick={alternaPrio}>
-              <span className="prio-n"><svg viewBox="0 0 40 32" preserveAspectRatio="none" aria-hidden="true"><path d={ETICHETTA} /></svg><b>{posizione.pos}</b></span>
+              <span className="prio-n"><Targhetta n={posizione.pos} /></span>
               <div className="prio-t">
                 <b>{posizione.pos}° su {posizione.tot}</b>
               </div>
               <span className="prio-lvl">Priorità {['', 'bassa', 'media', 'alta'][livello]}</span>
-              <span className="prio-chev" aria-hidden="true">▾</span>
+              <span className="prio-chev" aria-hidden="true"><Freccia verso="giu" /></span>
             </button>
             <div className="prio-corpo" id="prio-dettagli" aria-hidden={!prioAperta} inert={!prioAperta}>
               <div className="prio-corpo-in">
@@ -344,7 +336,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
               </div>
             )}
             {t === 'esperienza' && d.titolo.trim() && (
-              <a className="field link" href={mapsUrl(d.titolo, d.zona)} target="_blank" rel="noreferrer"><b style={{ fontWeight: 620 }}>Apri in Google Maps</b><span className="muted">›</span></a>
+              <a className="field link" href={mapsUrl(d.titolo, d.zona)} target="_blank" rel="noreferrer"><b style={{ fontWeight: 620 }}>Apri in Google Maps</b><span className="muted"><Freccia /></span></a>
             )}
           </Gruppo>
         )}
@@ -376,36 +368,6 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
           </Gruppo>
         )}
 
-        {/* Game design: un'idea di videogioco con interesse, tempo stimato e difficoltà; dalla loro media pesata (50/30/20) esce la priorità */}
-        {t === 'gamedesign' && (
-          <Gruppo titolo="Idea">
-            <Field label="Interesse"><SliderImportanza verde label="Interesse" valore={d.interesse} onChange={(v) => up({ interesse: v })} /></Field>
-            <CampoTempo label="Tempo stimato" valore={d.sforzoMin} onChange={(m) => up({ sforzoMin: m })} />
-            <Field label="Difficoltà"><SliderImportanza label="Difficoltà" valore={d.difficolta} onChange={(v) => up({ difficolta: v })} /></Field>
-            <Field label="Priorità"><b>{prioritaIdea}</b></Field>
-          </Gruppo>
-        )}
-
-
-        {/* Routine: momento della giornata, frequenza settimanale, obiettivo minimo, ora del promemoria */}
-        {t === 'routine' && (
-          <Gruppo titolo="Routine">
-            <Field label="Attiva"><Toggle label="Routine attiva" on={d.stato !== 'parcheggiato'} onChange={(on) => up({ stato: on ? 'da_fare' : 'parcheggiato' })} /></Field>
-            <Field label="Momento">
-              <select value={d.fascia ?? 'sera'} onChange={(e) => up({ fascia: e.target.value as Fascia })}>
-                {(Object.keys(NOMI_FASCIA) as Fascia[]).map((f) => <option key={f} value={f}>{NOMI_FASCIA[f]}</option>)}
-              </select>
-            </Field>
-            <Field label="Frequenza">
-              <select value={d.volteSettimana ?? 0} onChange={(e) => up({ volteSettimana: Number(e.target.value) || undefined })}>
-                <option value={0}>Ogni giorno</option>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'volta' : 'volte'} a settimana</option>)}
-              </select>
-            </Field>
-            <Field label="Obiettivo minimo"><input value={d.obiettivo ?? ''} placeholder="es. Leggere 10 minuti" onChange={(e) => up({ obiettivo: e.target.value || undefined })} /></Field>
-            <Field label="Promemoria alle"><input type="time" value={d.oraPromemoria ?? ''} onChange={(e) => up({ oraPromemoria: e.target.value || undefined })} /></Field>
-          </Gruppo>
-        )}
-
         <AllegatiNote link={d.link} immagini={d.immagini} onChange={(p) => up(p)}>
           <AreaNote valore={d.note ?? ''} onChange={(v) => up({ note: v || undefined })} />
         </AllegatiNote>
@@ -431,7 +393,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
             {(d.stato === 'fatto' || d.stato === 'saltato') && (
               <button type="button" className="field link cron-completata" aria-expanded={modCompletata} onClick={() => setModCompletata(!modCompletata)}>
                 <span>Completata</span>
-                <span><b style={{ fontWeight: 650 }}>{d.completatoInPassato ? 'In passato' : d.completatoTs ? scriviQuando(d.completatoTs) : d.completatoIl ? formatShortYear(d.completatoIl, oggi) : '—'}</b> <span className="muted">{modCompletata ? '▴' : '›'}</span></span>
+                <span><b style={{ fontWeight: 650 }}>{d.completatoInPassato ? 'In passato' : d.completatoTs ? scriviQuando(d.completatoTs) : d.completatoIl ? formatShortYear(d.completatoIl, oggi) : '—'}</b> <span className="muted"><Freccia verso={modCompletata ? 'su' : 'destra'} /></span></span>
               </button>
             )}
             {(d.stato === 'fatto' || d.stato === 'saltato') && modCompletata && (
@@ -505,7 +467,7 @@ function TitoloNota({ valore, onChange, autoFocus }: { valore: string; onChange:
 /**
  * Barra in fondo alla scheda: «Fatta» (verde pieno) a sinistra; a destra «Inizia» se la nota non è mai partita, «Riprendi»
  * se è già stata iniziata (tutti e due solo con il contorno nel colore d'accento), solo per le attività: le altre note hanno solo «Fatta». La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
- * stati (in pausa, archiviata, da fare). Una nota fatta o archiviata ha solo «Riapri». Sul sito largo «Inizia» e «Riprendi» chiudono
+ * stati (in pausa, da fare). Una nota fatta ha solo «Riapri». Sul sito largo «Inizia» e «Riprendi» chiudono
  * anche la finestra della nota.
  */
 function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: number; prima: () => void }) {
@@ -515,10 +477,10 @@ function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: numbe
   const nav = useNav();
   // sul sito largo, mettendo la nota in corso («Inizia», «Riprendi») la finestra della nota si chiude e resta il timer
   const vai = (stato: Stato) => { prima(); cambiaStato(getItem(voce.id) ?? voce, stato); if (stato === 'in_corso' && nav.wide) nav.pop(); };
-  if (s === 'fatto' || s === 'parcheggiato') {
+  if (s === 'fatto') {
     return (
       <div className="barra-stato">
-        <button type="button" className="bs-btn riapri" onClick={() => vai('da_fare')}>↺ {s === 'fatto' ? 'Riapri' : 'Ripristina'}</button>
+        <button type="button" className="bs-btn riapri" onClick={() => vai('da_fare')}>↺ Riapri</button>
       </div>
     );
   }
@@ -533,7 +495,7 @@ function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: numbe
         onPointerDown={() => { lungo.current = false; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => { lungo.current = true; navigator.vibrate?.(25); prima(); apriStatoMenu(getItem(voce.id) ?? voce); }, 450); }}
         onPointerUp={() => window.clearTimeout(timer.current)} onPointerLeave={() => window.clearTimeout(timer.current)} onPointerCancel={() => window.clearTimeout(timer.current)}
         onContextMenu={(e) => { e.preventDefault(); if (!lungo.current) { prima(); apriStatoMenu(getItem(voce.id) ?? voce); } }}
-        onClick={() => { if (lungo.current) { lungo.current = false; return; } vai('fatto'); }}>✓ Fatta</button>
+        onClick={() => { if (lungo.current) { lungo.current = false; return; } vai('fatto'); }}>✓ {PAROLA_FATTO[voce.tipo] ?? 'Fatta'}</button>
       {destra}
     </div>
   );

@@ -3,21 +3,24 @@
 // Solo sintassi cancellabile (niente enum), così Node può eseguire questi file direttamente.
 
 export type Tipo =
-  | 'azione' | 'progetto' | 'esperienza' | 'routine'
+  | 'azione' | 'progetto' | 'esperienza'
   | 'film' | 'serie' | 'gioco' | 'libro' | 'ricetta'
-  | 'curiosita' | 'gamedesign' | 'persona'
+  | 'curiosita'
   /** Nota non ancora smistata: il tipo lo sceglie l'utente quando la smista dall'Inbox. */
   | 'nota';
 
-/** Tipi raggruppati sotto "Intrattenimento" nella scelta del tipo. */
-export const TIPI_INTRATTENIMENTO: Tipo[] = ['film', 'serie', 'gioco', 'libro'];
+/** I tipi dello Svago: nella scelta del tipo sono un solo gruppo «Svago», con la sezione sotto. */
+export const TIPI_INTRATTENIMENTO: Tipo[] = ['film', 'serie', 'gioco', 'libro', 'ricetta'];
 /** Tipi che si guardano: sono quelli proposti da «Cosa guardo stasera». */
 export const TIPI_VIDEO: Tipo[] = ['film', 'serie'];
 
+/** Come si dice «fatto» per le opere di Svago (e le ricette); per gli altri tipi resta «Fatta». */
+export const PAROLA_FATTO: Partial<Record<Tipo, string>> = { film: 'Visto', serie: 'Vista', gioco: 'Giocato', libro: 'Letto', ricetta: 'Cucinata' };
+
 export const NOMI_TIPO: Record<Tipo, string> = {
-  azione: 'Attività', progetto: 'Progetto', esperienza: 'Esperienza', routine: 'Routine',
+  azione: 'Attività', progetto: 'Progetto', esperienza: 'Esperienza',
   film: 'Film', serie: 'Serie', gioco: 'Gioco', libro: 'Libro', ricetta: 'Ricetta',
-  curiosita: 'Curiosità', gamedesign: 'Game design', persona: 'Persona', nota: 'Non assegnata',
+  curiosita: 'Curiosità', nota: 'Non assegnata',
 };
 
 /**
@@ -26,12 +29,6 @@ export const NOMI_TIPO: Record<Tipo, string> = {
  * e messa da parte (lo diventa da sola quando un'altra nota passa «in corso»).
  */
 export type Stato = 'da_fare' | 'in_corso' | 'in_pausa' | 'fatto' | 'saltato' | 'parcheggiato';
-
-/** Momento della giornata di una routine. */
-export type Fascia = 'mattina' | 'pomeriggio' | 'sera' | 'prima_di_dormire';
-export const NOMI_FASCIA: Record<Fascia, string> = {
-  mattina: 'Mattina', pomeriggio: 'Pomeriggio', sera: 'Sera', prima_di_dormire: 'Prima di dormire',
-};
 
 /** Ricorrenza: la voce si ripete ogni `ogni` giorni, settimane, mesi o anni. */
 export interface Ricorrenza { ogni: number; unita: 'giorni' | 'settimane' | 'mesi' | 'anni' }
@@ -86,9 +83,7 @@ export interface Item {
   stimaCorretta?: number;
   /** Minuti che l'attività ha richiesto davvero, misurati dall'app dal passaggio a «in corso» al completamento; affina stime e margine d'errore. */
   durataRealeMin?: number;
-  interesse?: number; // 1-5, collezioni, esperienze, curiosità e game design
-  /** Difficoltà di un'idea di videogioco (1 = facile, 5 = molto difficile): entra nella sua priorità (`shared/gamedesign.ts`). */
-  difficolta?: number;
+  interesse?: number; // 1-5, esperienze (nei dati vecchi anche collezioni e curiosità)
   /**
    * Area dell'attività (Casa, Burocrazia, Digitale, Salute, Lavoro...): campo non più usato dalle schermate,
    * resta nei dati già salvati (assegnato dall'importazione da Notion) e nella ricerca.
@@ -137,19 +132,8 @@ export interface Item {
   /** Posizione di un passo dentro il suo progetto (0 = il primo, il più prioritario) o di un'opera già vista tra le preferite del suo tipo (0 = la preferita). */
   ordine?: number;
 
-  // routine
-  fascia?: Fascia;
-  /** Quota settimanale: la routine compare in Oggi finché non è stata fatta questo numero di volte nella settimana. */
-  volteSettimana?: number;
-  obiettivo?: string;
-  /** ora (HH:MM) del promemoria giornaliero della routine */
-  oraPromemoria?: string;
-  /** date (YYYY-MM-DD) in cui la routine è stata fatta */
+  /** date (YYYY-MM-DD) in cui una voce ricorrente è stata completata */
   log?: string[];
-
-  // persona
-  /** Solo per il tipo `persona` (non più usato dalle schermate): resta nei dati già salvati dall'importazione. */
-  daContattare?: boolean;
 }
 
 /** Impostazione dell'utente sincronizzata tra i dispositivi (per ora la sessione di lavoro): vince la più recente. */

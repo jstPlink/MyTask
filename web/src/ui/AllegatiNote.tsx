@@ -43,8 +43,8 @@ export function AllegatiNote({ link, immagini, onChange, children }: {
       <h3 className="gruppo-t note-t">
         Note
         <span className="note-pulsanti">
-          <button type="button" className="btn sobrio piccolo" onClick={() => setInserendo(true)}>＋ Link</button>
-          <button type="button" className="btn sobrio piccolo" onClick={() => file.current?.click()}>＋ Immagine</button>
+          <button type="button" className="btn sobrio piccolo" onClick={() => setInserendo(true)}>Link</button>
+          <button type="button" className="btn sobrio piccolo" onClick={() => file.current?.click()}>Immagine</button>
         </span>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void aggiungiImmagine(e.target.files?.[0]); e.target.value = ''; }} />
       </h3>

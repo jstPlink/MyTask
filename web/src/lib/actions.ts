@@ -3,7 +3,6 @@
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
 import { formatShort, today } from '../../../shared/dates.ts';
 import { completa, riapri } from '../../../shared/recurrence.ts';
-import { toggleOggi } from '../../../shared/routine.ts';
 import { isOpen } from '../../../shared/priority.ts';
 import { avanzamento, figli } from '../../../shared/views.ts';
 import { getItem, getItems, saveItem } from './store.ts';
@@ -103,13 +102,12 @@ export function ordinaCompletati(ids: string[]) {
   ids.forEach((id, n) => { const c = getItem(id); if (c && c.ordine !== n) saveItem({ ...c, ordine: n }); });
 }
 
-/** Gli stati che l'utente può scegliere (menu «Stato»): da fare, in corso, in pausa, fatta, archiviata. */
+/** Gli stati che l'utente può scegliere (menu «Stato»): da fare, in corso, in pausa, fatta. */
 export const STATI_NOTA: { id: Stato; nome: string; descr: string }[] = [
   { id: 'da_fare', nome: 'Da fare', descr: 'Non ancora iniziata' },
   { id: 'in_corso', nome: 'In corso', descr: 'Ci sto lavorando' },
   { id: 'in_pausa', nome: 'In pausa', descr: 'Già iniziata, messa da parte' },
   { id: 'fatto', nome: 'Fatta', descr: 'Completata' },
-  { id: 'parcheggiato', nome: 'Archiviata', descr: 'Messa da parte' },
 ];
 
 /** Lo stato che l'utente vede: «saltato» conta come fatta. */
@@ -117,7 +115,6 @@ export const statoVisto = (s: Stato): Stato => (s === 'saltato' ? 'fatto' : s);
 
 /**
  * Porta una nota in uno stato. «Fatta» passa da `completaVoce` (voto, durata, ricorrenze, progetti).
- * Archiviare un progetto archivia anche i suoi passi; ripristinarlo li ripristina (da fare). Tutto si può annullare.
  */
 export function cambiaStato(item: Item, nuovo: Stato) {
   if (statoVisto(item.stato) === nuovo) return;
@@ -125,7 +122,6 @@ export function cambiaStato(item: Item, nuovo: Stato) {
   if (nuovo === 'fatto') { completaVoce(item); return; }
   const base = statoVisto(item.stato) === 'fatto' ? riapri(item, Date.now()) : item;
   const ora = Date.now();
-  const prima: Item[] = [item];
   saveItem({
     ...base,
     stato: nuovo,
@@ -135,32 +131,4 @@ export function cambiaStato(item: Item, nuovo: Stato) {
   // una sola nota «in corso»: la precedente passa «in pausa» e il cronometro parte (o passa) sulla nuova; se si toglie quella del cronometro, si ferma
   if (nuovo === 'in_corso') { lasciaInCorsoSolo(item.id, ora); passaA(item.id, ora); }
   else if (statoVisto(item.stato) === 'in_corso') fermaSessioneSe(item.id, ora);
-  if (item.tipo === 'progetto') {
-    const era = statoVisto(item.stato);
-    for (const c of figli(getItems(), item.id)) {
-      if (nuovo === 'parcheggiato' && statoVisto(c.stato) !== 'fatto' && c.stato !== 'parcheggiato') {
-        prima.push(c);
-        saveItem({ ...c, stato: 'parcheggiato', aggiornato: ora });
-      } else if (era === 'parcheggiato' && nuovo !== 'parcheggiato' && c.stato === 'parcheggiato') {
-        prima.push(c);
-        saveItem({ ...c, stato: 'da_fare', aggiornato: ora });
-      }
-    }
-  }
-  const passi = prima.length - 1;
-  if (nuovo === 'parcheggiato') {
-    mostraToast(passi ? `Archiviato con ${passi} ${passi === 1 ? 'passo' : 'passi'}` : 'Archiviata', { label: 'Annulla', fn: () => prima.forEach((x) => saveItem(x)) });
-  } else if (passi) {
-    mostraToast(`Ripristinato con ${passi} ${passi === 1 ? 'passo' : 'passi'}`, { label: 'Annulla', fn: () => prima.forEach((x) => saveItem(x)) });
-  }
-}
-
-/** Segna (o toglie) la routine per oggi. */
-export function segnaRoutine(item: Item) {
-  saveItem(toggleOggi(item, today(), Date.now()));
-}
-
-/** Segna o toglie la routine per un giorno qualsiasi (griglia settimanale). */
-export function segnaRoutineGiorno(item: Item, giorno: string) {
-  saveItem(toggleOggi(item, giorno, Date.now()));
 }

@@ -9,14 +9,14 @@ import { tempoDi } from '../lib/sessione.ts';
 import { avviabile } from '../../../shared/sessione.ts';
 import { stimaProgetto } from '../../../shared/views.ts';
 import { livelloMargine, percentuale } from '../../../shared/stima.ts';
-import { ROUTINE_VISIBILI, useLayer, useNav, type Tab } from './nav.tsx';
+import { useLayer, useNav, type Tab } from './nav.tsx';
 import { cambiaStato, statoVisto } from '../lib/actions.ts';
 import { useScorri, type AzioniScorrimento } from './scorri.ts';
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
 import { etichettaData } from '../../../shared/dataNota.ts';
 import { dueDate } from '../../../shared/priority.ts';
-import { CENTRO_SVAGO, DISEGNI_SVAGO } from './Icone.tsx';
-import { formatShortYear } from '../../../shared/dates.ts';
+import { GLIFI, Fiamma, Freccia, GlifoTipo, Schermo, Targhetta } from './Icone.tsx';
+import { formatShortYear, toISO } from '../../../shared/dates.ts';
 
 /** Intestazione di una schermata: titolo, sottotitolo grigio e, a destra, un elemento libero (di solito i pulsanti tondi). */
 export function Top({ title, sub, subNode, right, onTitle, placeholder, autoFocus, senzaTitolo }: { title: string; senzaTitolo?: boolean; sub?: string; subNode?: ReactNode; right?: ReactNode; onTitle?: (t: string) => void; placeholder?: string; autoFocus?: boolean }) {
@@ -33,10 +33,10 @@ export function Top({ title, sub, subNode, right, onTitle, placeholder, autoFocu
   );
 }
 
-/** Freccia «‹ etichetta» in cima alle schermate aperte sopra una scheda: torna alla schermata precedente della pila. */
+/** Freccia con etichetta in cima alle schermate aperte sopra una scheda: torna alla schermata precedente della pila. */
 export function Back({ label = 'Indietro' }: { label?: string }) {
   const { pop } = useNav();
-  return <div style={{ padding: 'calc(env(safe-area-inset-top) + 6px) 18px 0', background: 'var(--bg)' }}><button className="back" onClick={pop} aria-label={label}><span aria-hidden="true" style={{ fontSize: 24, lineHeight: 1 }}>‹</span>{label}</button></div>;
+  return <div style={{ padding: 'calc(env(safe-area-inset-top) + 6px) 18px 0', background: 'var(--bg)' }}><button className="back" onClick={pop} aria-label={label}><Freccia verso="sinistra" />{label}</button></div>;
 }
 
 /** Intestazione di sezione piccola (grigia, maiuscola): testo a sinistra `a` e un dettaglio opzionale `b` a destra. */
@@ -47,6 +47,8 @@ export function Sec({ a, b }: { a: string; b?: ReactNode }) {
 /** Proprietà di `Row`. */
 interface RowProps {
   titolo: string;
+  /** Riga di un gruppo di già fatte (con `voce`): solo il titolo e a destra la data di completamento, tutte della stessa altezza. */
+  fatta?: boolean;
   /** Forza l'icona «ha delle note» (di base si ricava da `voce.note`). */
   conNote?: boolean;
   /** Riga grigia sotto il titolo (solo righe senza `voce`; con `voce` vale `dettagli`). */
@@ -63,12 +65,10 @@ interface RowProps {
   centrato?: boolean;
   /** Posizione in classifica (1 = la prima da fare): targhetta a sinistra del titolo. */
   rank?: number;
-  /** Interesse 1-5 (Intrattenimento, Esperienze): numero in un pallino verde che si riempie con l'interesse, fermo; con `rank` il numero è la posizione. */
-  interesse?: number;
-  /** Opera già vista (Svago): la posizione scelta dall'utente, scritta dentro l'icona del tipo (`icona`). */
+  /** Opera già vista (Svago): la posizione scelta dall'utente, scritta dentro il biglietto (`svago`). */
   stella?: number;
-  /** Voce di Svago: icona del tipo al posto del pallino (cappello, gamepad, libro, pellicola); con `stella` la posizione va dentro. */
-  icona?: IconaSvago;
+  /** Riga dello Svago: la targhetta è il biglietto (con `stella` il numero tra le preferite). */
+  svago?: boolean;
   /** Titolo normale anche se la nota è fatta (le opere già viste non si barrano). */
   senzaBarra?: boolean;
   /** La nota della riga: con `voce` la riga è quella a altezza fissa (stile Flat, valido in tutti gli stili), senza casella; si scorre per cambiare stato. */
@@ -104,33 +104,29 @@ export function ClasseCasella(s: Stato): string {
 }
 
 /**
- * Lampadina con il punto interrogativo nel bulbo: icona delle curiosità (righe, barra delle schede, badge del tipo). Il bulbo scende
- * fino all'attacco a vite (riempito anche lui), sotto c'è il contatto: la lampadina è intera, non tagliata in basso.
+ * Targhetta di una voce di Svago: lo schermo, uguale per film, serie, giochi, libri e ricette. Con `n` (opera già fatta) dentro
+ * c'è il numero al posto del triangolino.
  */
-export const LAMPADINA = <><path className="riemp" d="M12 2.6a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.6h6c0-1.1.3-1.9 1-2.6A6 6 0 0 0 12 2.6z" /><path className="riemp" d="M9 15.7h6v2.4a1.4 1.4 0 0 1-1.4 1.4h-3.2A1.4 1.4 0 0 1 9 18.1z" /><path d="M10.8 21.4h2.4" /><path className="segno" d="M10.3 7.5a1.8 1.8 0 0 1 3.5.6c0 1.2-1.8 1.4-1.8 2.7" /><path className="segno" d="M12 13v.1" /></>;
-/** Icona dello svago che prende il posto del pallino nelle righe di Svago. */
-export type IconaSvago = keyof typeof DISEGNI_SVAGO;
-/** Icona di ciascun tipo di Svago: pellicola per film e serie, gamepad, libro, cappello da chef. */
-export const ICONA_SVAGO: Record<string, IconaSvago> = { film: 'pellicola', serie: 'pellicola', gioco: 'gamepad', libro: 'libro', ricetta: 'cappello' };
-
-/**
- * Targhetta di una voce di Svago: l'icona del tipo (pellicola, gamepad, libro, cappello) in grigio, la stessa per le voci da fare e per
- * quelle già fatte, che hanno dentro il numero della posizione tra le preferite. Stessa misura per tutte.
- */
-export function TargaSvago({ icona, n, classe }: { icona: IconaSvago; n?: number; classe?: string }) {
-  const [x, y] = CENTRO_SVAGO[icona];
+export function TargaSvago({ n, classe }: { n?: number; classe?: string }) {
   return (
     <span className={clsx('rank rank-svago', classe)} role={n !== undefined ? 'img' : undefined} aria-hidden={n === undefined ? true : undefined} aria-label={n !== undefined ? `${n}ª tra le preferite` : undefined}>
       <span className="sv-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{DISEGNI_SVAGO[icona]}</svg>
-        {n !== undefined && <b style={{ left: `${x}%`, top: `${y}%` }}>{n}</b>}
+        {n === undefined ? <svg className="dt" viewBox="0 0 24 24" aria-hidden="true">{GLIFI.film}</svg> : <Schermo n={n} />}
       </span>
     </span>
   );
 }
 
-/** Contorno dell'etichetta intera (40 × 32, punta a destra): lo usa il numero di posizione nella scheda di una nota. */
-export const ETICHETTA = 'M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z';
+/** La targhetta delle curiosità e delle esperienze: l'icona del tipo. */
+function TargaTipo({ tipo }: { tipo: 'curiosita' | 'esperienza' }) {
+  return <span className="rank rank-svago" aria-hidden="true"><span className="sv-box"><svg className="dt" viewBox="0 0 24 24">{GLIFI[tipo]}</svg></span></span>;
+}
+
+/** Il giorno in cui la nota è stata completata; vuoto se non si sa (completata «in passato»). */
+function dataFatta(i: Item, oggi: string): string {
+  const giorno = i.completatoInPassato ? undefined : i.completatoIl ?? (i.completatoTs ? toISO(new Date(i.completatoTs)) : undefined);
+  return giorno ? formatShortYear(giorno, oggi) : '';
+}
 
 /**
  * Riga di lista. Due forme:
@@ -140,15 +136,15 @@ export const ETICHETTA = 'M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q
  * - **senza `voce`** (anteprime, classifiche, liste semplici): titolo con `meta` sotto, parte destra libera (`right`) e casella
  *   semplice comandata da `done`/`onCheck`.
  */
-export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, interesse, stella, icona, senzaBarra, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
+export function Row({ fatta, titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, stella, svago, senzaBarra, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
   // una nota «in corso» o «in pausa» mostra a destra il tempo lavorato con la barra della quota di stima
   const sessione = useSessione();
   const vs = voce ? statoVisto(voce.stato) : undefined;
   const conTempo = !!voce && (vs === 'in_corso' || vs === 'in_pausa');
-  // le curiosità non hanno stima, interesse né posizione: la targhetta con «?» è la stessa per tutte
+  // le curiosità non hanno stima né posizione: la loro targhetta è la stessa per tutte
   const domanda = (voce?.tipo ?? tipo) === 'curiosita';
   const stimaMin = domanda ? undefined : voce?.sforzoMin;
-  const targaDomanda = <span className="rank rank-svago" aria-hidden="true"><span className="sv-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{LAMPADINA}</svg></span></span>;
+  const targaTipo = domanda ? <TargaTipo tipo="curiosita" /> : (voce?.tipo ?? tipo) === 'esperienza' && rank === undefined ? <TargaTipo tipo="esperienza" /> : undefined;
   const adesso = useAdesso(conTempo && sessione.stato === 'lavoro' && sessione.taskId === voce?.id);
   const ms = conTempo ? tempoDi(voce, adesso) : 0;
   const quota = conTempo && stimaMin ? ms / (stimaMin * 60_000) : undefined;
@@ -169,22 +165,19 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
   const body = voce ? (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
-      {domanda ? targaDomanda : icona ? <TargaSvago icona={icona} n={stella} /> : <>
-        {rank !== undefined && interesse !== undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} aria-label={`Posizione ${rank}, interesse ${Math.round(interesse)} su 5`}>{rank}</span>}
-        {rank !== undefined && interesse === undefined && (
+      {targaTipo ?? (svago ? <TargaSvago n={stella} /> : <>
+        {rank !== undefined && (
           <span className="rank et" aria-label={`Posizione ${rank}`}>
-            <svg viewBox="0 0 40 32" preserveAspectRatio="none" aria-hidden="true"><path d={ETICHETTA} /></svg>
-            <b>{rank}</b>
+            <Targhetta n={rank} />
           </span>
         )}
-        {segnaposto && rank === undefined && <span className="rank rank-vuoto" aria-hidden="true" />}
-        {interesse !== undefined && rank === undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} role="img" aria-label={`Interesse ${Math.round(interesse)} su 5`}>{Math.round(interesse)}</span>}
-      </>}
+        {segnaposto && rank === undefined && <span className="rank et vuota" aria-hidden="true"><Targhetta /></span>}
+      </>)}
       <div className="grow">
         <div className="line">
           <div className={clsx('t1', !senzaBarra && (light || (statoVisto(voce.stato) !== 'da_fare' && statoVisto(voce.stato) !== 'in_corso' && statoVisto(voce.stato) !== 'in_pausa')) && 'light', !senzaBarra && (struck || statoVisto(voce.stato) === 'fatto') && 'struck')}>{titolo}</div>
         </div>
-        {(etichettaRiga(voce, oggi) || haNote || det) && (
+        {!fatta && (etichettaRiga(voce, oggi) || haNote || det) && (
           <div className="bd">
             {haNote && (
               <span className="tg tg-nt" role="img" aria-label="Ha delle note">
@@ -199,22 +192,20 @@ export function Row({ titolo, meta, dettagli, right, conNote, tipo, level, rank,
       {/* a destra, in una colonna di larghezza fissa: se la nota è cominciata il tempo corrente con la barra orizzontale sotto (intera e tenue se non c'è stima); altrimenti solo la stima */}
       <div className={clsx('r2', vs === 'in_pausa' && 'pausa')}>
         {conTempo && <span className={clsx('tc', !stimaMin && 'piena', vs === 'in_pausa' && 'pausa')} style={{ ['--p' as string]: `${stimaMin ? Math.min(1, quota ?? 0) * 100 : 100}%` }}><span className="tc-n">{tempoCompatto(ms / 60_000)}</span><span className="tc-b" aria-hidden="true"><i /></span></span>}
-        {!conTempo && !!stimaMin && <span className="sti2">{tempoCompatto(stimaMin)}</span>}
+        {!fatta && !conTempo && !!stimaMin && <span className="sti2">{tempoCompatto(stimaMin)}</span>}
+        {fatta && <span className="fatta-il">{dataFatta(voce, oggi)}</span>}
       </div>
     </>
   ) : (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
-      {domanda ? targaDomanda : <>
-        {rank !== undefined && interesse !== undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} aria-label={`Posizione ${rank}, interesse ${Math.round(interesse)} su 5`}>{rank}</span>}
-        {rank !== undefined && interesse === undefined && (
+      {targaTipo ?? <>
+        {rank !== undefined && (
           <span className="rank et" aria-label={`Posizione ${rank}`}>
-            <svg viewBox="0 0 40 32" preserveAspectRatio="none" aria-hidden="true"><path d={ETICHETTA} /></svg>
-            <b>{rank}</b>
+            <Targhetta n={rank} />
           </span>
         )}
-        {segnaposto && rank === undefined && <span className="rank rank-vuoto" aria-hidden="true" />}
-        {interesse !== undefined && rank === undefined && <span className={clsx('rank', 'rank-int', `g${Math.round(interesse)}`)} role="img" aria-label={`Interesse ${Math.round(interesse)} su 5`}>{Math.round(interesse)}</span>}
+        {segnaposto && rank === undefined && <span className="rank et vuota" aria-hidden="true"><Targhetta /></span>}
       </>}
       <div className="grow">
         <div className="line">
@@ -262,12 +253,12 @@ export function Chips({ voci, attivo, onChange, scroll }: { voci: string[]; atti
   );
 }
 
-/** Barra di ricerca di una lista: filtra mentre si scrive; la croce svuota il campo. */
-export function Cerca({ valore, onChange, placeholder }: { valore: string; onChange: (v: string) => void; placeholder: string }) {
+/** Campo di ricerca: filtra mentre si scrive; la croce svuota il campo. */
+export function Cerca({ valore, onChange, placeholder, autoFocus }: { valore: string; onChange: (v: string) => void; placeholder: string; autoFocus?: boolean }) {
   return (
     <div className="cerca" role="search">
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-      <input type="search" value={valore} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input type="search" value={valore} placeholder={placeholder} aria-label={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} />
       {valore && <button type="button" className="cerca-x" aria-label="Svuota la ricerca" onClick={() => onChange('')}>×</button>}
     </div>
   );
@@ -302,7 +293,7 @@ function etichettaRiga(item: Item, oggi: string) {
 }
 
 /**
- * Data di una voce nelle liste: bandierina per la scadenza («entro 6 nov»), lucchetto per la data fissa («5 nov»); in arancio da oggi in poi
+ * Data di una voce nelle liste, solo testo: la scadenza dice «entro 6 nov», la data fissa «5 nov»; in rosso da oggi in poi
  * («oggi», «scaduta ieri», «era per ieri»). Senza data non mostra nulla.
  */
 export function DataRiga({ item, oggi }: { item: Item; oggi: string }) {
@@ -310,9 +301,6 @@ export function DataRiga({ item, oggi }: { item: Item; oggi: string }) {
   if (!e) return null;
   return (
     <span className={clsx('data-riga', e.ritardo && 'hard')}>
-      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {e.tipo === 'fissa' ? <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></> : <path d="M5 21V4M5 4h11l-2 4 2 4H5" />}
-      </svg>
       {e.testo}
     </span>
   );
@@ -388,19 +376,16 @@ export function unisciMeta(pezzi: (ReactNode | false | undefined | null)[]): Rea
   return vivi.map((p, i) => <span key={i}>{i > 0 ? ' · ' : ''}{p}</span>);
 }
 
-export type NomeIcona = 'oggi' | 'fare' | 'scoprire' | 'curiosita' | 'routine' | 'inbox' | 'altro' | 'aspetto';
+export type NomeIcona = 'oggi' | 'fare' | 'esperienze' | 'scoprire' | 'curiosita' | 'inbox' | 'altro';
 
-/** Icone delle sezioni principali (tratto semplice, prendono il colore del testo). */
+/** Icone delle sezioni e dell’intestazione (prendono il colore del testo). Attività, Esperienze, Svago e Curiosità sono le icone dei tipi di nota. */
 export function Icona({ nome, size = 24 }: { nome: NomeIcona; size?: number }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  const tipo = nome === 'fare' ? 'azione' : nome === 'esperienze' ? 'esperienza' : nome === 'scoprire' ? 'film' : nome === 'curiosita' ? 'curiosita' : undefined;
+  if (tipo) return <GlifoTipo tipo={tipo} size={size} />;
+  if (nome === 'oggi') return <Fiamma size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {nome === 'oggi' && <g {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></g>}
-      {nome === 'fare' && <g {...p}><rect x="3.5" y="4" width="17" height="16" rx="4.5" /><path d="M8 12.2l3 3 5-6" /></g>}
-      {nome === 'scoprire' && <g {...p}><circle cx="12" cy="12" r="9" /><path d="M15.8 8.2l-2.1 5.5-5.5 2.1 2.1-5.5z" /></g>}
-      {nome === 'curiosita' && <g {...p}>{LAMPADINA}</g>}
-      {nome === 'aspetto' && <g {...p}><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" /><circle cx="7.5" cy="11" r="1" fill="currentColor" /><circle cx="10" cy="7.2" r="1" fill="currentColor" /><circle cx="14.5" cy="7.2" r="1" fill="currentColor" /></g>}
-      {nome === 'routine' && <g {...p}><path d="M17 2.5l3.5 3.5L17 9.5" /><path d="M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5" /><path d="M7 21.5L3.5 18 7 14.5" /><path d="M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5" /></g>}
       {nome === 'inbox' && <g {...p}><path d="M3.5 13.5L6.2 5.6A1.5 1.5 0 0 1 7.6 4.5h8.8a1.5 1.5 0 0 1 1.4 1.1l2.7 7.9" /><path d="M3.5 13.5v4.2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4.2h-5.2l-1 2.2H9.7l-1-2.2z" /></g>}
       {nome === 'altro' && <g fill="currentColor"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></g>}
     </svg>
@@ -413,9 +398,9 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /** Nomi delle cinque schede; `breve` è il nome che sta nella barra del telefono, se quello intero non entra. */
-const TAB_NOMI: { id: Tab; nome: string; breve?: string }[] = ([
-  { id: 'oggi', nome: 'Priorità' }, { id: 'fare', nome: 'Attività' }, { id: 'scoprire', nome: 'Svago' }, { id: 'curiosita', nome: 'Curiosità' }, { id: 'routine', nome: 'Routine' },
-] as { id: Tab; nome: string; breve?: string }[]).filter((t) => ROUTINE_VISIBILI || t.id !== 'routine');
+const TAB_NOMI: { id: Tab; nome: string; breve?: string }[] = [
+  { id: 'oggi', nome: 'Priorità' }, { id: 'fare', nome: 'Attività' }, { id: 'esperienze', nome: 'Esperienze' }, { id: 'scoprire', nome: 'Svago' }, { id: 'curiosita', nome: 'Curiosità' },
+];
 
 /** Barra delle cinque schede in basso (solo telefono, con le icone: sul sito la barra laterale è senza). Nessuna scheda risulta attiva mentre è aperta una schermata sopra la pila. */
 export function TabBar() {
@@ -467,7 +452,7 @@ export function Scelta<T extends string>({ label, valore, voci, onChange, pillol
       {!pillola && !quadrato && <span>{label}</span>}
       <div className="scelta">
         <button type="button" className={clsx('scelta-btn', pillola && 'pillola-btn', quadrato && 'quadrato-btn', classe)} aria-haspopup="listbox" aria-expanded={aperto} aria-label={`${label}: ${corrente?.nome}`} onClick={() => setAperto(!aperto)}>
-          {corrente?.icona}<b>{corrente?.nome}</b>{!quadrato && <span className="scelta-freccia" aria-hidden="true">▾</span>}
+          {corrente?.icona}<b>{corrente?.nome}</b>{!quadrato && <span className="scelta-freccia" aria-hidden="true"><Freccia verso="giu" /></span>}
         </button>
         {aperto && (
           <ul className="scelta-menu" role="listbox" aria-label={label}>

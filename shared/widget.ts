@@ -98,7 +98,6 @@ const LUNGHEZZA_CHIAVE = 300;
 /** Tutte le note (esclusi i contatti) in forma compatta, per la ricerca di note simili dentro il widget. */
 export function archivioWidget(items: Item[]): VoceArchivio[] {
   return live(items)
-    .filter((i) => i.tipo !== 'persona')
     .map((i) => ({
       id: i.id,
       t: i.titolo,

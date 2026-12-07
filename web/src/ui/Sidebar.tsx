@@ -6,7 +6,7 @@ import { impostaAspetto } from '../lib/theme.ts';
 import { clsx } from '../lib/util.ts';
 import { VERSIONE } from '../version.ts';
 import { CampoNuovaNota } from './CampoNuovaNota.tsx';
-import { ROUTINE_VISIBILI, useNav, type Screen, type SubScoprire, type Tab } from './nav.tsx';
+import { useNav, type Screen, type SubScoprire, type Tab } from './nav.tsx';
 
 /** Voce della barra laterale: `main` = categoria principale (senza icona), `sub` = sotto-voce rientrata, `n` = conteggio (in arancio con `warn`). */
 function Link({ nome, on, sub, main, n, warn, onClick }: { nome: string; on?: boolean; sub?: boolean; main?: boolean; n?: number; warn?: boolean; onClick: () => void }) {
@@ -35,11 +35,11 @@ const SUB_SCOPRIRE: { id: SubScoprire; nome: string }[] = [
 ];
 
 /** Le schermate che stanno sotto «Impostazioni»: con una di queste aperta la voce resta accesa. */
-const IN_IMPOSTAZIONI: Screen['k'][] = ['altro', 'daparte', 'archivio', 'aspetto', 'timer', 'account', 'pesi', 'pesimargine', 'storicomargine'];
+const IN_IMPOSTAZIONI: Screen['k'][] = ['altro', 'archivio', 'aspetto', 'timer', 'account', 'pesi', 'pesimargine', 'storicomargine'];
 
 /**
- * Barra laterale per schermi larghi (≥900px): sostituisce le schede in basso e il menu «Altro». Contiene il campo «Nuova nota» (tasto N),
- * la ricerca (tasto /), le cinque sezioni con i conteggi (le sotto-sezioni di Svago si aprono sotto la sezione attiva),
+ * Barra laterale per schermi larghi (≥900px): sostituisce le schede in basso e il menu «Altro». Contiene il campo «Crea o cerca una nota»,
+ * le cinque sezioni con i conteggi (le sotto-sezioni di Svago si aprono sotto la sezione attiva),
  * Inbox (voce principale come le altre, sopra le cinque sezioni e subito sotto il campo nota), in fondo «Impostazioni» (la stessa pagina del pallino con i tre puntini sul telefono), la versione e lo stato offline.
  */
 export function Sidebar() {
@@ -79,9 +79,6 @@ export function Sidebar() {
 
       <div className="sb-top">
         <CampoNuovaNota />
-        <div className="sb-cerca">
-          <input id="ricerca" type="search" value={nav.query} onChange={(e) => nav.setQuery(e.target.value)} placeholder="Cerca…" aria-label="Cerca" />
-        </div>
       </div>
 
       <Link main nome="Inbox" n={n.inbox} warn on={scr('inbox')} onClick={() => vai({ k: 'inbox' })} />
@@ -89,7 +86,9 @@ export function Sidebar() {
 
       <Link main nome="Priorità" on={inTab('oggi')} onClick={() => apriTab('oggi')} />
 
-      <Link main nome="Attività" n={n.azioni + n.progetti + n.esperienze} on={inTab('fare')} onClick={() => apriTab('fare')} />
+      <Link main nome="Attività" n={n.azioni + n.progetti} on={inTab('fare')} onClick={() => apriTab('fare')} />
+
+      <Link main nome="Esperienze" n={n.esperienze} on={inTab('esperienze')} onClick={() => apriTab('esperienze')} />
 
       <Link main nome="Svago" n={n.intrattenimento} on={inTab('scoprire') && !subVisibili('scoprire')} onClick={() => apriTab('scoprire')} />
       {nav.tab === 'scoprire' && !schermata && (
@@ -99,8 +98,6 @@ export function Sidebar() {
       )}
 
       <Link main nome="Curiosità" on={inTab('curiosita')} n={n.curiosita} onClick={() => apriTab('curiosita')} />
-
-      {ROUTINE_VISIBILI && <Link main nome="Routine" on={inTab('routine')} onClick={() => apriTab('routine')} />}
 
       <div className="sb-spacer" />
       <div className="sb-group">

@@ -47,11 +47,11 @@ export function inboxNonAssegnata(i: Item): Item | undefined {
 }
 
 /**
- * Le opere dello svago (film, serie, giochi, libri) e le ricette non hanno date: quelle rimaste (per esempio dalla vecchia
+ * Le opere dello svago (film, serie, giochi, libri, ricette) non hanno date: quelle rimaste (per esempio dalla vecchia
  * importazione) le facevano risultare scadute senza che si potessero togliere. Si tolgono data, scadenza e promemoria.
  */
 export function senzaDataSvago(i: Item): Item | undefined {
-  if (!TIPI_INTRATTENIMENTO.includes(i.tipo) && i.tipo !== 'ricetta') return undefined;
+  if (!TIPI_INTRATTENIMENTO.includes(i.tipo)) return undefined;
   if (!i.inizio && !i.fine && !i.tipoData && !i.promemoriaGiornaliero && !i.insisti && !i.oraInizio && !i.oraFine && !i.rigida) return undefined;
   return { ...i, inizio: undefined, fine: undefined, rigida: undefined, oraInizio: undefined, oraFine: undefined, tipoData: undefined, promemoriaGiornaliero: undefined, insisti: undefined };
 }
@@ -61,7 +61,7 @@ export function senzaDataSvago(i: Item): Item | undefined {
  * consigliato da, con chi, durata, pagine, genere, mood ed energia rimasti nei dati si svuotano.
  */
 export function senzaCampiSvago(i: Item): Item | undefined {
-  if (!TIPI_INTRATTENIMENTO.includes(i.tipo) && i.tipo !== 'ricetta') return undefined;
+  if (!TIPI_INTRATTENIMENTO.includes(i.tipo)) return undefined;
   const campi = ['interesse', 'piattaforma', 'consigliatoDa', 'conChi', 'durataMin', 'pagine', 'genere', 'mood', 'energia'] as const;
   if (!campi.some((k) => i[k] !== undefined)) return undefined;
   const x: Item = { ...i };
@@ -69,12 +69,15 @@ export function senzaCampiSvago(i: Item): Item | undefined {
   return x;
 }
 
+/** Tipi che l'app non ha più: i contatti della vecchia importazione, le routine e le idee di game design. */
+const TIPI_RIMOSSI = ['persona', 'routine', 'gamedesign'];
+
 /**
- * Le persone non esistono più nell'app: le note di tipo `persona` rimaste dalla vecchia importazione (contatti) vengono
- * eliminate con una cancellazione logica, che arriva anche agli altri dispositivi e al server.
+ * Le note di un tipo che non esiste più si eliminano (scelta dell'utente) con una cancellazione logica, che arriva anche agli
+ * altri dispositivi e al server.
  */
-export function eliminaPersone(i: Item): Item | undefined {
-  return i.tipo === 'persona' && !i.eliminato ? { ...i, eliminato: true } : undefined;
+export function eliminaTipiRimossi(i: Item): Item | undefined {
+  return TIPI_RIMOSSI.includes(i.tipo) && !i.eliminato ? { ...i, eliminato: true } : undefined;
 }
 
 /**
@@ -107,4 +110,9 @@ export function nonAvviabileDaFare(i: Item): Item | undefined {
 /** Il tipo «anime» non esiste più: gli anime sono serie (hanno più episodi). */
 export function animeInSerie(i: Item): Item | undefined {
   return (i.tipo as string) === 'anime' ? { ...i, tipo: 'serie' } : undefined;
+}
+
+/** L'archiviazione non esiste più: le note rimaste archiviate si eliminano (scelta dell'utente). */
+export function eliminaArchiviate(i: Item): Item | undefined {
+  return i.stato === 'parcheggiato' && !i.eliminato ? { ...i, eliminato: true } : undefined;
 }

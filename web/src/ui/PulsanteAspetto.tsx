@@ -21,7 +21,7 @@ export function PulsanteTema() {
 }
 
 /**
- * Pulsanti tondi in cima alle schede principali: tema chiaro/scuro e, sul telefono, anche Inbox (con il numero
+ * Pulsanti tondi in cima alle schede principali: tema chiaro/scuro e, sul telefono, anche la ricerca, Inbox (con il numero
  * di idee da smistare) e Altro (completato, impostazioni). Sullo schermo largo Inbox e Altro stanno nella barra laterale.
  */
 export function PulsanteAspetto() {
@@ -33,6 +33,9 @@ export function PulsanteAspetto() {
       <PulsanteTema />
       {!nav.wide && (
         <>
+          <button className="circ" onClick={() => { nav.setQuery(''); nav.push({ k: 'cerca' }); }} aria-label="Cerca">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></svg>
+          </button>
           <button className="circ" onClick={() => nav.push({ k: 'inbox' })} aria-label={`Inbox, ${nInbox} da smistare`}>
             <Icona nome="inbox" size={22} />
             {nInbox > 0 && <span className="circ-badge">{nInbox > 99 ? '99+' : nInbox}</span>}

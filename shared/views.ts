@@ -1,13 +1,13 @@
 // Selezioni e ordinamenti che alimentano le schermate (Oggi, Attività, Progetti, Esperienze, collezioni, Inbox, Archivio, ricerca)
 // e il widget. Funzioni pure sul solo elenco di voci: stesso input, stesso output. Vale ovunque la regola dei progetti:
 // un progetto non compare mai da solo nelle liste di azione, compare il suo prossimo passo.
+import { distanzaKm, type Coordinate } from './esperienze.ts';
 import type { Item } from './types.ts';
 import { chiaveTitolo } from './testo.ts';
 import { addDays, diffDays } from './dates.ts';
 import {
   dueDate, isClosed, isOpen, chiavePriorita, withInheritance,
 } from './priority.ts';
-import { routineDueToday } from './routine.ts';
 import { GIORNI_IN_ARRIVO, MAX_IN_ARRIVO, inArrivo, tipoDataDi } from './dataNota.ts';
 
 /** Una riga delle liste di azione con il suo punteggio di priorità. */
@@ -155,7 +155,6 @@ export function posizionePriorita(items: Item[], nota: Item, today: string, now:
 }
 
 export interface VistaOggi {
-  routine: Item[];
   fare: Entry[];
   /** Le curiosità proposte (scelta casuale che cambia a ogni apertura dell'app, `seme`), in un gruppo separato dalle attività. */
   curiosita: Item[];
@@ -191,13 +190,40 @@ export function curiositaDaSmaltire(items: Item[], seme: number, max: number = M
     .slice(0, max);
 }
 
+/** Fra quante esperienze (le più vicine, le più interessanti) si sorteggia quella da proporre in Priorità. */
+export const ROSA_ESPERIENZE = 10;
+
+/** Un'esperienza proposta in Priorità; `km` è la distanza dall'utente, se nota. */
+export interface EsperienzaProposta { item: Item; km?: number }
+
+/**
+ * Le tre esperienze di Priorità, sempre diverse tra loro: quella con la data più prossima (da oggi in poi), una a caso tra le 10 più
+ * vicine a `posizione` e una a caso tra le 10 più interessanti (a pari interesse decide la sorte). Il caso dipende solo dal `seme`.
+ * Se manca una data futura, o la posizione e i luoghi non sono noti, quella voce non c'è.
+ */
+export function esperienzeProposte(items: Item[], today: string, seme: number, posizione?: Coordinate, coordinate: (i: Item) => Coordinate | undefined = () => undefined): EsperienzaProposta[] {
+  const v = listaEsperienze(items);
+  const tutte = [...v.conData, ...v.perZona.flatMap(([, l]) => l)];
+  const km = new Map<string, number>();
+  if (posizione) for (const i of tutte) { const luogo = coordinate(i); if (luogo) km.set(i.id, distanzaKm(posizione, luogo)); }
+  const scelte: Item[] = [];
+  const libere = (l: Item[]) => l.filter((i) => !scelte.includes(i));
+  const aCaso = (l: Item[], giro: string) => [...l].sort((a, b) => sorte(`${a.id}:${seme}:${giro}`) - sorte(`${b.id}:${seme}:${giro}`) || a.id.localeCompare(b.id))[0];
+  const aggiungi = (i: Item | undefined) => { if (i) scelte.push(i); };
+  aggiungi(v.conData.find((i) => dueDate(i)! >= today));
+  aggiungi(aCaso(libere(tutte.filter((i) => km.has(i.id)).sort((a, b) => km.get(a.id)! - km.get(b.id)!)).slice(0, ROSA_ESPERIENZE), 'vicine'));
+  const perInteresse = libere(tutte).sort((a, b) => (b.interesse ?? 3) - (a.interesse ?? 3) || sorte(`${a.id}:${seme}:pari`) - sorte(`${b.id}:${seme}:pari`));
+  aggiungi(aCaso(perInteresse.slice(0, ROSA_ESPERIENZE), 'interesse'));
+  return scelte.map((item) => ({ item, km: km.get(item.id) }));
+}
+
 /** Quante attività mostra Priorità: le 3 con la posizione migliore, e basta (niente scadute o «in pausa» oltre la terza). */
 export const MAX_OGGI = 3;
 /** Un'attività in scadenza entro questi giorni (o già scaduta) è sempre tra quelle mostrate in Priorità. */
 export const GIORNI_SCADENZA_VICINA = 7;
 
 /**
- * Cosa compare in Priorità: le routine del giorno, le 3 note con la posizione migliore nella classifica unica (anche con una scadenza futura;
+ * Cosa compare in Priorità: le 3 note con la posizione migliore nella classifica unica (anche con una scadenza futura;
  * un progetto con il suo prossimo passo; le esperienze solo se scadute o in scadenza oggi), mai di più, poi le scadenze dei prossimi 7 giorni
  * e il numero di note in Inbox. Il numero che ogni nota porta è la sua posizione nella classifica unica.
  */
@@ -219,7 +245,7 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
 
   const limite = addDays(today, 7);
   const prossimi = live(items)
-    .filter((i) => isOpen(i) && !parcheggiata(i) && !i.inbox && i.tipo !== 'persona' && i.tipo !== 'routine')
+    .filter((i) => isOpen(i) && !parcheggiata(i) && !i.inbox)
     .filter((i) => { const d = dueDate(i); return d !== undefined && d > today && d <= limite; })
     .map((i) => ({ item: i, punteggio: chiavePriorita(i, today, now) }))
     .sort((a, b) => (dueDate(a.item) ?? '').localeCompare(dueDate(b.item) ?? ''));
@@ -230,7 +256,6 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
     .sort(perClassifica);
 
   return {
-    routine: routineDueToday(items, today),
     fare,
     avviate,
     curiosita: curiositaDaSmaltire(items, seme),
@@ -270,13 +295,6 @@ export function raggruppaPerProgetto<T extends { padre?: Item }>(voci: T[], item
     g.voci.push(v);
   }
   return out;
-}
-
-/** Voci messe da parte ("Da parte"), le più recenti prima. */
-export function daParte(items: Item[]): Item[] {
-  return live(items)
-    .filter((i) => parcheggiata(i) && i.tipo !== 'persona')
-    .sort((a, b) => b.aggiornato - a.aggiornato);
 }
 
 /** Un progetto con avanzamento e prossimo passo. */
@@ -372,7 +390,7 @@ export function dataChiusura(i: Item): string {
 /** Voci chiuse (fatte o saltate), esclusi i passi di progetto (si leggono dentro il progetto), per data di chiusura. */
 export function archivio(items: Item[]): Item[] {
   return live(items)
-    .filter((i) => isClosed(i) && i.tipo !== 'persona' && i.tipo !== 'routine' && !i.padreId)
+    .filter((i) => isClosed(i) && !i.padreId)
     .sort((a, b) => dataChiusura(b).localeCompare(dataChiusura(a)));
 }
 
@@ -393,7 +411,6 @@ export function cercaVoci(items: Item[], q: string, max = 60): Item[] {
   const chiave = (i: Item) => chiaveTitolo([i.titolo, i.note, i.consigliatoDa, i.conChi, i.area, i.zona, i.piattaforma, i.genere, ...(i.persone ?? []), ...(i.checklist ?? []).map((c) => c.testo)].filter(Boolean).join(' '));
   const primo = chiaveTitolo(parole[0]);
   return live(items)
-    .filter((i) => i.tipo !== 'persona')
     .map((i) => ({ i, k: chiave(i) }))
     .filter(({ k }) => parole.every((p) => k.includes(p)))
     .sort((a, b) => {
@@ -417,7 +434,6 @@ export function cercaSimili(items: Item[], q: string, max = 30): Item[] {
   // solo il titolo: note, genere, piattaforma e descrizioni prese da internet facevano comparire note senza le parole scritte
   const chiave = (i: Item) => chiaveTitolo(i.titolo);
   return live(items)
-    .filter((i) => i.tipo !== 'persona')
     .map((i) => { const k = chiave(i); return { i, punti: radici.filter((r) => k.includes(r)).length }; })
     .filter((x) => x.punti >= minimo)
     .sort((a, b) => b.punti - a.punti || Number(isClosed(a.i)) - Number(isClosed(b.i)) || b.i.aggiornato - a.i.aggiornato)

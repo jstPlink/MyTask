@@ -8,12 +8,8 @@ export const REGOLE: Regole = {
   tipoForzato: {
     // un "Video" che in realtà è un gioco
     'un videogioco': 'gioco',
-    // Admin che sono progetti o routine
+    // un "Admin" che è un progetto
     'portfolio': 'progetto',
-    'dieta': 'routine',
-  },
-  routine: {
-    'dieta': { fascia: 'mattina', obiettivo: 'Seguire il piano', stato: 'in_corso' },
   },
   zone: {
     'un museo di esempio': 'Roma',
@@ -21,7 +17,6 @@ export const REGOLE: Regole = {
   personeVoce: {
     'scrivere a mario rossi': ['Mario Rossi'],
   },
-  daContattare: [],
   noteSpeciali: {
     'consigliato da mario ecc': { consigliatoDa: 'Mario' },
     'romantico': { genere: 'Romantico' },

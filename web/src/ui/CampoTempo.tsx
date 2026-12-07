@@ -3,6 +3,7 @@ import { scomponi } from '../../../shared/tempo.ts';
 import { percentuale, tempoAtteso, livelloMargine } from '../../../shared/stima.ts';
 import { clsx, nomeTempo, tempoCompatto } from '../lib/util.ts';
 import { useLayer } from './nav.tsx';
+import { Freccia, Lucchetto } from './Icone.tsx';
 
 /** Oltre questo tempo (un giorno) un task è troppo grande: compare l'avviso che consiglia di dividerlo. Un giorno esatto non basta. */
 const MINUTI_GIORNO = 1440;
@@ -25,7 +26,7 @@ export function CampoTempo({ label, valore, onChange, margine, onProgetto, blocc
       <div className="field campo-tempo">
         <span>{label}</span>
         <button type="button" className="campo-tempo-valore" disabled={bloccata} aria-label={`${label}: ${valore ? nomeTempo(valore) : 'non impostato'}. ${bloccata ? 'Non modificabile' : 'Scegli con le rotelle'}`} onClick={() => setAperto(true)}>
-          {valore ? tempoCompatto(valore) : 'Scegli'}<em aria-hidden="true">{bloccata ? '🔒' : '›'}</em>
+          {valore ? tempoCompatto(valore) : 'Scegli'}<em aria-hidden="true">{bloccata ? <Lucchetto /> : <Freccia />}</em>
         </button>
       </div>
       {(valore ?? 0) > MINUTI_GIORNO && (
@@ -102,13 +103,13 @@ function SelettoreTempo({ label, iniziale, margine, onProgetto, onFatto, onChiud
             <div>
               <b>Più di un giorno di lavoro</b>
               <span>Un task così grande è difficile da pianificare e da finire. Meglio dividerlo in task più piccoli.</span>
-              <button type="button" className="rot-mostra" aria-expanded={esempio} onClick={() => setEsempio(!esempio)}>{esempio ? 'Nascondi esempio' : 'Mostra esempio'} <em aria-hidden="true">{esempio ? '⌃' : '›'}</em></button>
+              <button type="button" className="rot-mostra" aria-expanded={esempio} onClick={() => setEsempio(!esempio)}>{esempio ? 'Nascondi esempio' : 'Mostra esempio'} <em aria-hidden="true"><Freccia verso={esempio ? 'su' : 'destra'} /></em></button>
               {esempio && (
                 <div className="rot-esempio">
                   <div className="rot-es-t">Esempio: lo stesso lavoro diviso in task piccoli</div>
                   <div className="rot-es-g">Organizzare il trasloco</div>
                   {ESEMPIO.map(([n, d]) => <div key={n} className="rot-es-p"><b>{n}</b><span>{d}</span></div>)}
-                  {onProgetto && <button type="button" className="rot-mostra" onClick={() => { onFatto(totale || undefined); onProgetto(); }}>Passa a progetto <em aria-hidden="true">›</em></button>}
+                  {onProgetto && <button type="button" className="rot-mostra" onClick={() => { onFatto(totale || undefined); onProgetto(); }}>Passa a progetto <em aria-hidden="true"><Freccia /></em></button>}
                 </div>
               )}
             </div>

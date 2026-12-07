@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { today } from '../../../shared/dates.ts';
 import { completa } from '../../../shared/recurrence.ts';
-import { NOMI_TIPO } from '../../../shared/types.ts';
+import { NOMI_TIPO, PAROLA_FATTO } from '../../../shared/types.ts';
 import { chiudiRecensione, getRecensione, subscribeRecensione } from '../lib/recensione.ts';
 import { completatiCollezione } from '../../../shared/views.ts';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
@@ -31,12 +31,16 @@ export function RecensioneSheet() {
 
   if (!item) return null;
 
+  // «visto», «vista», «giocato», «letto», «cucinata»: la parola e il genere seguono il tipo
+  const parola = (PAROLA_FATTO[item.tipo] ?? 'Fatto').toLowerCase();
+  const femminile = parola.endsWith('a');
+
   const conferma = () => {
     const prima = item;
     const dopo = { ...completa(item, today(), Date.now()), commento: commento.trim() || undefined };
     saveItem(dopo);
     chiudiRecensione();
-    mostraToast('Segnato come fatto', { label: 'Annulla', fn: () => saveItem(prima) });
+    mostraToast(`Segnat${femminile ? 'a' : 'o'} come ${parola}`, { label: 'Annulla', fn: () => saveItem(prima) });
     // le domande per metterla in classifica: aspetta che il foglio del commento si sia chiuso del tutto
     if (completatiCollezione(getItems(), [dopo.tipo]).length >= 2) window.setTimeout(() => apriConfronto(dopo), 300);
   };
@@ -50,13 +54,13 @@ export function RecensioneSheet() {
           <BadgeTipo tipo={item.tipo} size={32} />
           <div style={{ minWidth: 0 }}>
             <div className="t1" style={{ fontSize: 18 }}>{item.titolo}</div>
-            <div className="t2">{NOMI_TIPO[item.tipo]} · lo segno come fatto oggi</div>
+            <div className="t2">{NOMI_TIPO[item.tipo]} · {femminile ? 'la' : 'lo'} segno come {parola} oggi</div>
           </div>
         </div>
         <textarea className="textarea" style={{ marginTop: 14 }} value={commento} placeholder="Un commento (facoltativo)" onChange={(e) => setCommento(e.target.value)} />
         <div className="btns">
           <button className="btn" onClick={chiudiRecensione}>Annulla</button>
-          <button className="btn solid" onClick={conferma}>Segna come fatto</button>
+          <button className="btn solid" onClick={conferma}>Segna come {parola}</button>
         </div>
       </div>
     </>

@@ -42,7 +42,7 @@ if (daJson) {
   items = risultato.items;
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, reportMarkdown(risultato.report, today()));
-  console.log(`Righe: ${righe.length} → voci: ${risultato.report.voci}, persone: ${risultato.report.persone}. Report: ${reportPath}`);
+  console.log(`Righe: ${righe.length} → voci: ${risultato.report.voci}. Report: ${reportPath}`);
   if (jsonOut) {
     fs.mkdirSync(path.dirname(path.resolve(jsonOut)), { recursive: true });
     fs.writeFileSync(jsonOut, JSON.stringify(items));

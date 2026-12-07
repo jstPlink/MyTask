@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Item } from './types.ts';
-import { animeInSerie, checklistInPassi, eliminaPersone, nonAvviabileDaFare, senzaCampiSvago, senzaDataSvago } from './migrazioni.ts';
+import { animeInSerie, checklistInPassi, eliminaArchiviate, eliminaTipiRimossi, nonAvviabileDaFare, senzaCampiSvago, senzaDataSvago } from './migrazioni.ts';
 import { avviabile } from './sessione.ts';
 
 const mk = (p: Partial<Item>): Item => ({ id: 'x', tipo: 'azione', titolo: 'T', stato: 'da_fare', creato: 1, aggiornato: 1, ...p });
 
-test('migrazioni: le note di tipo persona vengono eliminate, le altre restano', () => {
-  assert.equal(eliminaPersone(mk({ tipo: 'persona' }))?.eliminato, true);
-  assert.equal(eliminaPersone(mk({ tipo: 'persona', eliminato: true })), undefined, 'già eliminata');
-  assert.equal(eliminaPersone(mk({ tipo: 'azione' })), undefined);
-  assert.equal(eliminaPersone(mk({ tipo: 'film' })), undefined);
+test('migrazioni: le note dei tipi che non esistono più vengono eliminate, le altre restano', () => {
+  for (const tipo of ['persona', 'routine', 'gamedesign']) assert.equal(eliminaTipiRimossi(mk({ tipo: tipo as Item['tipo'] }))?.eliminato, true, tipo);
+  assert.equal(eliminaTipiRimossi(mk({ tipo: 'persona' as Item['tipo'], eliminato: true })), undefined, 'già eliminata');
+  assert.equal(eliminaTipiRimossi(mk({ tipo: 'azione' })), undefined);
+  assert.equal(eliminaTipiRimossi(mk({ tipo: 'nota' })), undefined);
 });
 
 test('migrazioni: le righe della checklist di un progetto diventano passi veri, prima dei passi esistenti', () => {
@@ -66,4 +66,11 @@ test('migrazioni: gli anime diventano serie', () => {
   assert.equal(animeInSerie({ ...base, tipo: 'anime' as never })?.tipo, 'serie');
   assert.equal(animeInSerie({ ...base, tipo: 'serie' }), undefined);
   assert.equal(animeInSerie({ ...base, tipo: 'film' }), undefined);
+});
+
+test('migrazioni: le note archiviate si eliminano', () => {
+  const base = { stato: 'parcheggiato' as const, creato: 1, aggiornato: 1, titolo: 'X', id: 'x' };
+  assert.equal(eliminaArchiviate({ ...base, tipo: 'azione' })?.eliminato, true);
+  assert.equal(eliminaArchiviate({ ...base, tipo: 'azione', stato: 'da_fare' }), undefined);
+  assert.equal(eliminaArchiviate({ ...base, tipo: 'film', eliminato: true }), undefined);
 });

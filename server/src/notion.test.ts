@@ -76,9 +76,8 @@ test('conversione: tipi, duplicati, note, persone', () => {
 test('conversione: gerarchia come sotto-task o checklist', () => {
   const { items } = converti(leggiRighe(CSV), 1000, '2026-10-15');
   const dieta = items.find((i) => i.titolo === 'Dieta');
-  assert.equal(dieta?.tipo, 'routine');
+  assert.equal(dieta?.tipo, 'azione');
   assert.equal(dieta?.checklist?.[0].testo, 'Creare calendario');
-  assert.equal(dieta?.fascia, 'mattina');
   assert.ok(!items.some((i) => i.tipo === 'azione' && i.titolo === 'Creare calendario'));
 
   const portfolio = items.find((i) => i.titolo === 'Portfolio');

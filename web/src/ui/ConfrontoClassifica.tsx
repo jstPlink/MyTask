@@ -1,34 +1,31 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Item } from '../../../shared/types.ts';
 import { completatiCollezione } from '../../../shared/views.ts';
-import { postoScelto, prossimaDomanda, type Risposta } from '../../../shared/classifica.ts';
+import { postiPossibili, postoScelto, prossimaDomanda, type Risposta } from '../../../shared/classifica.ts';
 import { ordinaCompletati } from '../lib/actions.ts';
-import { FASCE, assegnaFascia, chiudiConfronto, collocaInFascia, filmDellaFascia, getConfronto, subscribeConfronto, type Riordino } from '../lib/confrontoClassifica.ts';
+import { chiudiConfronto, getConfronto, subscribeConfronto } from '../lib/confrontoClassifica.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { useItems } from '../lib/hooks.ts';
 import { clsx } from '../lib/util.ts';
 import { useLayer } from './nav.tsx';
-
-/** Il risultato da animare: la classifica com'era (`prima`) e com'è diventata (`dopo`, solo gli id), con l'opera spostata. */
-type Risultato = { prima: { id: string; titolo: string }[]; dopo: string[]; scelto: string };
+import { Rullo } from './Rullo.tsx';
 
 const NOMI_OPERA: Record<string, string> = { film: 'film', serie: 'serie', gioco: 'gioco', libro: 'libro', ricetta: 'ricetta' };
 
-const RIGA = 40;       // altezza di una riga nel foglio animato (px)
-const VISIBILI = 5;    // righe visibili insieme
-const MOVIMENTO_MS = 1500;
+const RIGA = 34;        // altezza di una riga della classifica nel foglio (px)
+const MOVIMENTO_MS = 800; // quanto dura uno spostamento (come le transizioni .rs-* in styles.css)
+const FERMO_MS = 2000;    // quanto resta fermo il risultato prima di chiudersi
+const PARTENZA_MS = 1500; // quanto si vede il posto di partenza prima che la riga si muova e arrivi la prima domanda
 
 /**
  * Foglio «Meglio o peggio»: dalla scheda di un'opera già vista (o appena la si segna come fatta) la si confronta con quelle già in classifica,
  * «è meglio o peggio di X?». Le domande (regole in `shared/classifica.ts`): le prime 3 ai quarti della classifica, le 2 dopo ai terzi, poi di
- * metà in metà. Alla fine l'ordine si salva (come quello trascinato a mano) e lo stesso foglio mostra lo spostamento: la riga si solleva,
- * scorre al nuovo posto con i numeri che cambiano (parte piano, corre, frena piano), resta ferma 2 secondi e il foglio si chiude.
- * Nel riordino da zero dei film (Impostazioni › Debug) il foglio prima chiede la fascia di ogni film, poi fa le domande solo dentro la fascia,
- * senza animazione e fermandosi quando restano al massimo 3 posti possibili.
+ * metà in metà. Sopra le domande c'è la classifica: la riga dell'opera si solleva, va a metà e a ogni risposta scorre nel posto più probabile
+ * (la lista scorre con lei, la barra verde segna i posti ancora possibili, gli altri si spengono, l'opera del confronto è riquadrata).
+ * Alla fine l'ordine si salva (come quello trascinato a mano), il risultato resta fermo 2 secondi e il foglio si chiude.
  */
 export function ConfrontoClassifica() {
-  const stato = useSyncExternalStore(subscribeConfronto, getConfronto);
-  const voce = stato?.item;
+  const voce = useSyncExternalStore(subscribeConfronto, getConfronto);
   useLayer('confronto', !!voce, chiudiConfronto);
   useEffect(() => {
     if (!voce) return;
@@ -36,40 +33,65 @@ export function ConfrontoClassifica() {
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
   }, [voce]);
-  return stato ? <Foglio key={stato.item.id} voce={stato.item} riordino={stato.riordino} /> : null;
+  return voce ? <Foglio key={voce.id} voce={voce} /> : null;
 }
 
 /** Il foglio di una sola opera (si rimonta per ogni opera): la classifica di partenza è quella di quando si apre. */
-function Foglio({ voce, riordino }: { voce: Item; riordino?: Riordino }) {
+function Foglio({ voce }: { voce: Item }) {
   const items = useItems();
   // classifica di partenza e opere con cui confrontarsi: restano quelle di quando si apre, anche se i dati cambiano a fine confronto
-  // nel riordino da zero ci si confronta solo con i film già messi in ordine nella stessa fascia
-  const confronti = riordino?.fase === 'confronti';
-  const [prima] = useState(() => completatiCollezione(items, [voce.tipo]).map((i) => ({ id: i.id, titolo: i.titolo })));
-  const [altri] = useState(() => (confronti ? filmDellaFascia(riordino!.fascia ?? 0) : completatiCollezione(items, [voce.tipo]).filter((i) => i.id !== voce.id)));
-  const opz = riordino ? { soloMeta: true, fermaA: 3 } : {};
+  const [prima] = useState(() => completatiCollezione(items, [voce.tipo]).map((i) => i.id));
+  const [altri] = useState(() => completatiCollezione(items, [voce.tipo]).filter((i) => i.id !== voce.id));
+  const [visibili] = useState(() => Math.min(altri.length + 1, Math.max(5, Math.min(12, Math.floor((window.innerHeight * 0.82 - 230) / RIGA)))));
   const [risposte, setRisposte] = useState<Risposta[]>([]);
-  const [risultato, setRisultato] = useState<Risultato>();
+  // 0 = classifica com'è, 1 = la riga si solleva, 2 = va a metà, 3 = domande
+  const [avvio, setAvvio] = useState(0);
+  const [posto, setPosto] = useState<number>();  // il posto finale (0 = la preferita), quando le domande sono finite
+  const [chiude, setChiude] = useState(false);
   const finito = useRef(false);
-  // riordino da zero: se con i film già nella fascia non serve nessuna domanda (per esempio il primo), si mette subito al suo posto
-  useEffect(() => { if (confronti && prossimaDomanda(altri.length, [], opz) === undefined) collocaInFascia(voce.id, riordino!.fascia ?? 0, postoScelto(altri.length, [])); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const vecchio = prima.findIndex((p) => p.id === voce.id);
+  const ultimoTocco = useRef(0);
+  const trovato = prima.indexOf(voce.id);
+  const vecchio = trovato < 0 ? altri.length : trovato;
+  const totale = altri.length + 1;
 
-  /** Salva la classifica con l'opera inserita in posizione `k` (0 = la preferita) e passa all'animazione. */
-  const concludi = (k: number) => {
-    if (confronti) { collocaInFascia(voce.id, riordino!.fascia ?? 0, k); return; } // riordino da zero: niente animazione, si passa al film dopo
-    const nuovi = altri.map((i) => i.id);
-    nuovi.splice(k, 0, voce.id);
-    if (k === vecchio) { chiudiConfronto(); mostraToast(`«${voce.titolo}» resta al n. ${k + 1} di ${nuovi.length}`); return; }
-    ordinaCompletati(nuovi);
-    setRisultato({ prima, dopo: nuovi, scelto: voce.id });
+  useEffect(() => {
+    if (!altri.length) return;
+    const t = [300, PARTENZA_MS + 300, PARTENZA_MS + 300 + MOVIMENTO_MS].map((ms, k) => window.setTimeout(() => setAvvio(k + 1), ms));
+    return () => t.forEach(window.clearTimeout);
+  }, [altri.length]);
+
+  /** Fine dell'animazione (o chiusura anticipata): chiude il foglio e, se il posto è cambiato, offre di annullare. */
+  const fine = () => {
+    if (posto === undefined || finito.current) return;
+    finito.current = true;
+    chiudiConfronto();
+    if (posto === vecchio) mostraToast(`«${voce.titolo}» resta al n. ${posto + 1} di ${totale}`);
+    else mostraToast(`«${voce.titolo}» ora è al n. ${posto + 1} di ${totale}`, { label: 'Annulla', fn: () => ordinaCompletati(prima) });
   };
 
-  /** Risposta: meglio = sta sopra l'opera messa a confronto, peggio = sta sotto. */
+  useEffect(() => {
+    if (posto === undefined) return;
+    const t = [
+      window.setTimeout(() => setChiude(true), MOVIMENTO_MS + FERMO_MS),
+      window.setTimeout(fine, MOVIMENTO_MS + FERMO_MS + 450),
+    ];
+    return () => t.forEach(window.clearTimeout);
+  }, [posto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Risposta: meglio = sta sopra l'opera messa a confronto, peggio = sta sotto. Un secondo tocco mentre la riga si muove non conta. */
   const rispondi = (indice: number, meglio: boolean) => {
+    if (Date.now() - ultimoTocco.current < MOVIMENTO_MS / 2) return;
+    ultimoTocco.current = Date.now();
     const nuove = [...risposte, { indice, meglio }];
-    if (prossimaDomanda(altri.length, nuove, opz) === undefined) { concludi(postoScelto(altri.length, nuove)); return; }
     setRisposte(nuove);
+    if (prossimaDomanda(altri.length, nuove) !== undefined) return;
+    const k = postoScelto(altri.length, nuove);
+    if (k !== vecchio) {
+      const nuovi = altri.map((i) => i.id);
+      nuovi.splice(k, 0, voce.id);
+      ordinaCompletati(nuovi);
+    }
+    setPosto(k);
   };
 
   const indietro = () => {
@@ -77,122 +99,81 @@ function Foglio({ voce, riordino }: { voce: Item; riordino?: Riordino }) {
     else chiudiConfronto();
   };
 
-  /** Fine dell'animazione (o chiusura anticipata): chiude il foglio e offre di annullare. */
-  const fine = () => {
-    if (!risultato || finito.current) return;
-    finito.current = true;
-    const k = risultato.dopo.indexOf(risultato.scelto);
-    const precedenti = risultato.prima.map((p) => p.id);
-    chiudiConfronto();
-    mostraToast(`«${voce.titolo}» ora è al n. ${k + 1} di ${risultato.dopo.length}`, { label: 'Annulla', fn: () => ordinaCompletati(precedenti) });
-  };
-
   const nome = NOMI_OPERA[voce.tipo] ?? 'opera';
-  const indiceContro = prossimaDomanda(altri.length, risposte, opz);
+  const indiceContro = posto === undefined && avvio >= 3 ? prossimaDomanda(altri.length, risposte) : undefined;
   const contro = indiceContro === undefined ? undefined : altri[indiceContro];
 
-  if (riordino?.fase === 'fasce') {
-    return (
-      <>
-        <div className="dim dim-confronto" onClick={chiudiConfronto} />
-        <div className="sheet confronto" role="dialog" aria-label="Fascia del film">
-          <div className="grip" />
-          <div className="t2" style={{ marginBottom: 4 }}>Fasce · film {riordino.fatti + 1} di {riordino.totale}</div>
-          <div className="t1 cf-titolo">{voce.titolo}</div>
-          <div className="t2" style={{ margin: '10px 0 8px' }}>Com'era?</div>
-          <div className="cf-fasce">
-            {FASCE.map((nomeFascia, k) => <button key={nomeFascia} className="btn solid" onClick={() => assegnaFascia(voce.id, k)}>{nomeFascia}</button>)}
-          </div>
-          <button className="btn sobrio cf-indietro" onClick={chiudiConfronto}>Interrompi (si riprende dalle impostazioni)</button>
-        </div>
-      </>
-    );
-  }
-  if (confronti && !contro) return null; // nessuna domanda da fare: la voce è già stata messa al suo posto
+  // dove sta la riga dell'opera adesso, e fra quali posti può ancora finire
+  const qui = posto ?? (avvio < 2 ? vecchio : postoScelto(altri.length, risposte));
+  const possibili = postiPossibili(altri.length, risposte);
+  const basso = possibili[0], alto = possibili[possibili.length - 1];
+  const camera = Math.min((totale - visibili) * RIGA, Math.max(0, (qui - Math.floor((visibili - 1) / 2)) * RIGA)); // la riga resta a metà
+  const salita = vecchio - qui;
+  // se l'opera del confronto è fuori dalla parte di classifica a schermo, la si riporta fissa sul bordo dalla sua parte
+  const slotContro = indiceContro === undefined ? undefined : indiceContro < qui ? indiceContro : indiceContro + 1;
+  const primaRiga = camera / RIGA;
+  const bordo = slotContro === undefined ? undefined : slotContro < primaRiga ? 'alto' : slotContro >= primaRiga + visibili ? 'basso' : undefined;
+
+  const riga = (id: string, titolo: string, slot: number, classi: string) => (
+    <div key={id} className={clsx('rs-riga', classi)} style={{ transform: `translateY(${slot * RIGA}px)` }}>
+      <span className="rs-badge"><Rullo n={slot + 1} /></span>
+      <b>{titolo}</b>
+      {id === voce.id && <span className={clsx('rs-tag', posto !== undefined && salita !== 0 && 'on')}>{salita > 0 ? `▲ +${salita}` : `▼ ${-salita}`}</span>}
+    </div>
+  );
 
   return (
     <>
-      <div className="dim dim-confronto" onClick={risultato ? fine : chiudiConfronto} />
-      {risultato ? (
-        <RisultatoAnimato r={risultato} fine={fine} />
-      ) : (
-        <div className="sheet confronto" role="dialog" aria-label="Meglio o peggio">
-          <div className="grip" />
-          {!contro ? (
-            <div className="t2" style={{ marginBottom: 8 }}>Servono almeno due {nome} già completati per metterli in classifica.</div>
-          ) : (
-            <>
-              <div className="t2" style={{ marginBottom: 4 }}>{riordino ? `${FASCE[riordino.fascia ?? 0]} · film ${riordino.fatti + 1} di ${riordino.totale} · ` : ''}Confronto {risposte.length + 1}</div>
-              <div className="t1 cf-titolo">{voce.titolo}</div>
-              <div className="t2" style={{ margin: '10px 0 4px' }}>è meglio o peggio di</div>
-              <div className="t1 cf-titolo">{contro.titolo}</div>
-              <div className="cf-azioni">
-                <button className="btn solid" onClick={() => rispondi(indiceContro!, true)}>Meglio</button>
-                <button className="btn solid" onClick={() => rispondi(indiceContro!, false)}>Peggio</button>
+      <div className="dim dim-confronto" onClick={posto === undefined ? chiudiConfronto : fine} />
+      <div className={clsx('sheet confronto', chiude && 'chiude')} role="dialog" aria-label="Riordina in classifica">
+        <div className="grip" />
+        {!altri.length ? (
+          <div className="t2" style={{ marginBottom: 8 }}>Servono almeno due {nome} già completati per metterli in classifica.</div>
+        ) : (
+          <>
+            <div className="rs-vista" style={{ height: visibili * RIGA }}>
+              <div className="rs-pista" style={{ height: totale * RIGA, transform: `translateY(${-camera}px)` }}>
+                {risposte.length > 0 && posto === undefined && <i className="rs-zona" style={{ transform: `translateY(${basso * RIGA}px)`, height: (alto - basso + 1) * RIGA }} />}
+                {altri.map((o, j) => riga(o.id, o.titolo, j < qui ? j : j + 1, clsx(
+                  posto === undefined && risposte.length > 0 && (j < basso || j >= alto) && 'esclusa',
+                  j === indiceContro && 'contro',
+                )))}
+                {riga(voce.id, voce.titolo, qui, clsx('scelta', avvio >= 1 && 'alzata', posto !== undefined && 'arrivata'))}
               </div>
-              <button className="btn sobrio cf-indietro" onClick={indietro}>{risposte.length ? 'Torna al confronto precedente' : riordino ? 'Interrompi (si riprende dalle impostazioni)' : 'Annulla'}</button>
-            </>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
-/**
- * Lo spostamento animato. Fasi: 0 compare (ordine di prima), 1 la riga si solleva, 2 scorre al nuovo posto (le altre righe fanno
- * posto, i numeri scorrono, la «telecamera» segue la riga), 3 resta ferma con «▲ +N», 4 il foglio si chiude.
- */
-function RisultatoAnimato({ r, fine }: { r: Risultato; fine: () => void }) {
-  const [fase, setFase] = useState(0);
-  useEffect(() => {
-    const t = [
-      window.setTimeout(() => setFase(1), 650),
-      window.setTimeout(() => setFase(2), 1100),
-      window.setTimeout(() => setFase(3), 1100 + MOVIMENTO_MS + 100),
-      window.setTimeout(() => setFase(4), 1100 + MOVIMENTO_MS + 100 + 2000),
-      window.setTimeout(fine, 1100 + MOVIMENTO_MS + 100 + 2000 + 450),
-    ];
-    return () => t.forEach(window.clearTimeout);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const n = r.prima.length;
-  const posPrima = new Map(r.prima.map((p, k) => [p.id, k + 1]));
-  const posDopo = new Map(r.dopo.map((id, k) => [id, k + 1]));
-  const da = posPrima.get(r.scelto) ?? 1;
-  const a = posDopo.get(r.scelto) ?? 1;
-  const massima = Math.max(0, (n - VISIBILI) * RIGA);
-  const camera = (pos: number) => Math.min(massima, Math.max(0, (pos - 1) * RIGA - 2 * RIGA)); // la riga resta a metà del foglio
-  const cam0 = camera(da), cam1 = camera(a);
-  const primoVisto = Math.floor(Math.min(cam0, cam1) / RIGA) - 1;
-  const ultimoVisto = Math.ceil(Math.max(cam0, cam1) / RIGA) + VISIBILI + 1;
-  const mossa = fase >= 2;
-  const salita = da - a;
-
-  return (
-    <div className={clsx('sheet confronto risultato', fase === 4 && 'chiude')} role="dialog" aria-label="Nuova posizione in classifica">
-      <div className="grip" />
-      <div className="rs-vista" style={{ height: VISIBILI * RIGA }}>
-        <div className="rs-pista" style={{ transform: `translateY(${-(mossa ? cam1 : cam0)}px)` }}>
-          {r.prima.map((p) => {
-            const pp = posPrima.get(p.id)!, pd = posDopo.get(p.id)!;
-            if ((pp < primoVisto && pd < primoVisto) || (pp > ultimoVisto && pd > ultimoVisto)) return null;
-            const scelta = p.id === r.scelto;
-            const numeri: number[] = [];
-            if (pp <= pd) for (let k = pp; k <= pd; k++) numeri.push(k); else for (let k = pp; k >= pd; k--) numeri.push(k);
-            return (
-              <div key={p.id} className={clsx('rs-riga', scelta && 'scelta', scelta && fase >= 1 && 'alzata')}
-                style={{ transform: `translateY(${((mossa ? pd : pp) - 1) * RIGA}px) scale(${scelta && fase >= 1 && fase < 3 ? 1.04 : 1})` }}>
-                <span className="rs-badge"><span className="rs-num"><span style={{ transform: `translateY(${mossa ? -(numeri.length - 1) * 24 : 0}px)` }}>
-                  {numeri.map((x) => <span key={x}>{x}</span>)}
-                </span></span></span>
-                <b>{p.titolo}</b>
-                {scelta && <span className={clsx('rs-tag', fase >= 3 && 'on')}>{salita > 0 ? `▲ +${salita}` : `▼ ${salita}`}</span>}
-              </div>
-            );
-          })}
-        </div>
+              {bordo && contro && (
+                <div key={contro.id} className={clsx('rs-riga contro fissata', bordo)} style={{ top: bordo === 'alto' ? 0 : (visibili - 1) * RIGA }}>
+                  <span className="rs-badge"><Rullo n={slotContro! + 1} /></span>
+                  <b>{contro.titolo}</b>
+                  <span className="rs-dove" aria-hidden="true">{bordo === 'alto' ? '↑' : '↓'}</span>
+                </div>
+              )}
+            </div>
+            <div className="cf-sotto">
+              {posto !== undefined ? (
+                <div key="fine" className="cf-blocco">
+                  <div className="cf-grande">{posto + 1}° su {totale}</div>
+                  <span className="cf-salto">{salita === 0 ? 'resta dov’era' : `${salita > 0 ? '▲ sale' : '▼ scende'} di ${Math.abs(salita)} ${Math.abs(salita) === 1 ? 'posto' : 'posti'}`}</span>
+                </div>
+              ) : contro ? (
+                <div key={risposte.length} className="cf-blocco">
+                  <div className="cf-conto">Confronto {risposte.length + 1}</div>
+                  <p><strong>{voce.titolo}</strong> è meglio o peggio di <strong>{contro.titolo}</strong>?</p>
+                  <div className="cf-azioni">
+                    <button className="btn cf-meglio" onClick={() => rispondi(indiceContro!, true)}>▲ Meglio</button>
+                    <button className="btn cf-peggio" onClick={() => rispondi(indiceContro!, false)}>▼ Peggio</button>
+                  </div>
+                  <button className="btn sobrio cf-indietro" onClick={indietro}>{risposte.length ? 'Torna al confronto precedente' : 'Annulla'}</button>
+                </div>
+              ) : (
+                <div key="cerco" className="cf-blocco">
+                  <div className="cf-conto">Meglio o peggio</div>
+                  <p>Cerco il posto di <strong>{voce.titolo}</strong>…</p>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
-    </div>
+    </>
   );
 }

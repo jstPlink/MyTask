@@ -6,6 +6,7 @@ import { useItems } from '../lib/hooks.ts';
 import { clsx, nomeTempo } from '../lib/util.ts';
 import { Back, Sec, Top } from '../ui/kit.tsx';
 import { useNav } from '../ui/nav.tsx';
+import { Freccia } from '../ui/Icone.tsx';
 
 const virgola = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 /** Il peso di una nota in rapporto a quello di una nota media: «2,3×», «<0,1×». */
@@ -143,7 +144,7 @@ export function PesiMargine() {
             <span className="pm-peso"><b>{rispettoAllaMedia(n.quota * tutte.length)} la media</b><span className="t2">{n.quota > 0 && n.quota < 0.01 ? '<1' : Math.round(n.quota * 100)}% del margine</span></span>
           </button>
         ))}
-        <button className="field link" onClick={() => nav.push({ k: 'storicomargine' })}><b style={{ fontWeight: 620 }}>Storico del margine</b><span className="muted">›</span></button>
+        <button className="field link" onClick={() => nav.push({ k: 'storicomargine' })}><b style={{ fontWeight: 620 }}>Storico del margine</b><span className="muted"><Freccia /></span></button>
       </div>
     </>
   );
