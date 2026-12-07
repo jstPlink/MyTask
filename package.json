@@ -1,6 +1,6 @@
 {
   "name": "mytask",
-  "version": "0.180.0",
+  "version": "0.181.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -15,6 +15,7 @@
     "dev:web": "npm -w web run dev",
     "build": "npm -w web run build",
     "start": "npm -w server run start",
+    "catalogo": "node --env-file-if-exists=.env.catalogo server/scripts/catalogo.mjs",
     "test": "node --test \"shared/**/*.test.ts\" \"server/src/**/*.test.ts\"",
     "typecheck": "npm -w server run typecheck && npm -w web run typecheck",
     "import:notion": "node server/scripts/import-notion.ts"

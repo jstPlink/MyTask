@@ -41,6 +41,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/priority.ts` | Punteggio 0-100, livelli di colore, pesi e curve del bilanciatore |
 | `shared/views.ts` | Le liste: `vistaOggi` (Priorità), classifica unica, Attività, Progetti, Esperienze, ricerche, curiosità del turno |
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
+| `shared/scopri.ts` | «Scopri»: duelli tra titoli del catalogo, quote per anno e piattaforma |
 | `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (quarti, terzi, metà; voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
 | `shared/sessione.ts` | Cronometro «in corso» (sessione di lavoro), blocco della stima, notifiche periodiche del timer |
@@ -299,6 +300,19 @@ tipo): «Annulla» la lascia in fondo alla classifica. In Svago, dentro il grupp
 due («Cosa gioco stasera?», «Cosa leggo?», «Cosa cucino?» nelle altre sezioni). Fino a **10** voci a caso si sfidano a duelli: si tocca
 quella che si preferisce, che resta e affronta la successiva (10 voci = 9 duelli). «Questo no» la scarta e, se ce ne sono altre, ne
 entra una nuova. Alla fine la scelta si può aprire, oppure «Rifai». Non salva niente e non tocca la classifica.
+
+**«Scopri»** (in prova; `ui/Scopri.tsx`, regole in `shared/scopri.ts`): il pulsante in alto a sinistra di Svago, la stessa scelta a
+duelli ma tra titoli presi da internet, di una categoria a caso (film, serie TV con gli anime, videogiochi; «Cambia categoria» passa
+alla successiva). Ogni scheda ha locandina, anno, genere (per i giochi la piattaforma) e descrizione. In un giro da 10: film e serie 9
+dal 1996 in poi e 1 di prima; giochi 5 PC, 2 Switch, 1 PS2, 1 3DS, 1 di un'altra console. «L'ho già visto» (vista, giocato) aggiunge il
+titolo alle già fatte, in passato e senza data; «Questo no» lo scarta; in tutti e due i casi al suo posto ne arriva un altro dello
+stesso gruppo. Il vincitore si può aggiungere alle cose da fare. I titoli già presenti nelle liste non si propongono.
+
+**Catalogo di «Scopri»:** è il file `web/public/catalogo.json`, **non è su GitHub**: c'è solo in localhost e negli APK costruiti sul PC
+che lo ha; senza, il pulsante non compare (per esempio sul sito del server). Si scarica con `npm run catalogo` (500 film, 250 serie, 100
+anime, 500 videogiochi), dopo aver scritto nel file `.env.catalogo` alla radice (ignorato da git) due righe: `TMDB_KEY=…` (chiave o
+token di themoviedb.org) e `RAWG_KEY=…` (rawg.io/apidocs). Film e serie hanno le descrizioni in italiano di TMDB; i giochi quella di
+Wikipedia italiana, se c'è, altrimenti quella inglese di RAWG.
 
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 

@@ -14,6 +14,9 @@ server/scripts/regole.locale.ts
 docs/report-importazione.md
 docs/01-setup-decisioni.md
 docs/mockups/
+# Catalogo di «Scopri» (dati di TMDB e RAWG) e relative chiavi
+web/public/catalogo.json
+.env.catalogo
 
 # Chiave di firma privata dell'APK (se ne usi una tua)
 release.keystore

@@ -8,6 +8,8 @@ import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
 import { GruppoFatte } from '../ui/GruppoFatte.tsx';
 import { SceltaStasera } from '../ui/SceltaStasera.tsx';
+import { Scopri } from '../ui/Scopri.tsx';
+import { useCatalogo } from '../lib/catalogo.ts';
 import { useNav, type SubScoprire } from '../ui/nav.tsx';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
 
@@ -101,10 +103,15 @@ export function Scoprire() {
     return collezione(items, [sub]).sort((a, b) => mescola(a.id, seme) - mescola(b.id, seme));
   }, [items, sub, seme]);
   const fatti = useMemo(() => completatiCollezione(items, [sub]), [items, sub]);
+  // «Scopri» (titoli presi da internet) c'è solo se il catalogo è stato scaricato
+  const catalogo = useCatalogo();
+  const [scopri, setScopri] = useState(false);
 
   return (
     <>
-      <Top senzaTitolo={!nav.wide} title="Svago" right={<PulsanteAspetto />} />
+      <Top senzaTitolo={!nav.wide} title="Svago" right={<PulsanteAspetto />}
+        left={catalogo.length > 0 && <button type="button" className="sp-apri" onClick={() => setScopri(true)}>✦ Scopri</button>} />
+      {scopri && <Scopri catalogo={catalogo} onChiudi={() => setScopri(false)} />}
       <div className="scroll">
         {/* in cima le già fatte, come nelle altre schede; sotto la scelta tra film, serie, giochi, libri e ricette */}
         <GiaFatti key={sub} voci={fatti} sub={sub} />

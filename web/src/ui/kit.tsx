@@ -19,10 +19,11 @@ import { GLIFI, Fiamma, Freccia, GlifoTipo, Schermo, Targhetta } from './Icone.t
 import { formatShortYear, toISO } from '../../../shared/dates.ts';
 
 /** Intestazione di una schermata: titolo, sottotitolo grigio e, a destra, un elemento libero (di solito i pulsanti tondi). */
-export function Top({ title, sub, subNode, right, onTitle, placeholder, autoFocus, senzaTitolo }: { title: string; senzaTitolo?: boolean; sub?: string; subNode?: ReactNode; right?: ReactNode; onTitle?: (t: string) => void; placeholder?: string; autoFocus?: boolean }) {
+export function Top({ title, sub, subNode, left, right, onTitle, placeholder, autoFocus, senzaTitolo }: { title: string; left?: ReactNode; senzaTitolo?: boolean; sub?: string; subNode?: ReactNode; right?: ReactNode; onTitle?: (t: string) => void; placeholder?: string; autoFocus?: boolean }) {
   return (
     <div className={senzaTitolo ? 'top top-senza-titolo' : 'top'}>
       <div style={{ minWidth: 0, flex: 1 }}>
+        {left}
         {senzaTitolo ? null : onTitle
           ? <input className="title title-input" value={title} placeholder={placeholder} aria-label="Titolo" autoFocus={autoFocus} onChange={(e) => onTitle(e.target.value)} />
           : <div className="title">{title}</div>}
