@@ -1402,9 +1402,11 @@ html:root .cb.cb.done { border-radius: 50%; }
 .sp-fonti, .sp-vuoto { margin: 10px 0 0; text-align: center; color: var(--mid); font-size: 10.5px; }
 .sp-vuoto { font-size: 13px; padding: 20px 0; }
 /* con il foglio di «Scopri» aperto l'avviso con «Annulla» sta in alto, sopra il velo */
-:root:has(.sp-fonti) .toast { top: calc(env(safe-area-inset-top) + 14px); bottom: auto; z-index: 45; }
+:root:has(.sp-fonti) .toast { top: calc(env(safe-area-inset-top) + 14px); bottom: auto !important; z-index: 45; }
 /* in «Scopri» spazi più stretti: due schede con i loro pulsanti stanno in uno schermo */
 .sc-foglio:has(.sp-scheda) .sc-barra { margin-bottom: 10px; }
 .sc-foglio:has(.sp-scheda) .sc-o { margin: 4px 0; }
 .sc-foglio:has(.sp-scheda) .sc-btn { min-height: 42px; margin-top: 8px; }
 .sp-fonti { margin-top: 6px; font-size: 9.5px; }
+/* sito largo: le schede senza testata non partono attaccate al bordo in alto */
+.shell main .scroll:first-child { padding-top: 20px; }

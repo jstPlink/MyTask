@@ -16,7 +16,7 @@ export function Fare() {
   const nav = useNav();
   return (
     <>
-      <Top senzaTitolo={!nav.wide} title="Attività" right={<PulsanteAspetto />} />
+      {!nav.wide && <Top senzaTitolo title="Attività" right={<PulsanteAspetto />} />}
       <div className="scroll">
         <GiaFatte tipi={['azione', 'progetto']} chiave="mytask.attivita.fatte" />
         <Azioni />

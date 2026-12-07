@@ -21,7 +21,7 @@ export function Esperienze() {
   const nav = useNav();
   return (
     <>
-      <Top senzaTitolo={!nav.wide} title="Esperienze" right={<PulsanteAspetto />} />
+      {!nav.wide && <Top senzaTitolo title="Esperienze" right={<PulsanteAspetto />} />}
       <div className="scroll">
         <GiaFatte tipi={['esperienza']} chiave="mytask.esperienze.fatte" />
         <RigheEsperienze />

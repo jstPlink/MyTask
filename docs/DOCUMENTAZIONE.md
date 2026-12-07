@@ -41,7 +41,8 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/priority.ts` | Punteggio 0-100, livelli di colore, pesi e curve del bilanciatore |
 | `shared/views.ts` | Le liste: `vistaOggi` (Priorità), classifica unica, Attività, Progetti, Esperienze, ricerche, curiosità del turno |
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
-| `shared/scopri.ts` | «Scopri»: duelli tra titoli del catalogo, quote per anno e piattaforma |
+| `shared/scopri.ts` | «Scopri»: note di catalogo, duelli tra i titoli, quote per anno e piattaforma |
+| `shared/pezzi.ts` | Invio delle modifiche al server a pezzi |
 | `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (quarti, terzi, metà; voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
 | `shared/sessione.ts` | Cronometro «in corso» (sessione di lavoro), blocco della stima, notifiche periodiche del timer |
@@ -90,7 +91,9 @@ anche offline, e gira in Docker sul NAS dell'utente.
   attiva, e il pulsante **«+»** per la cattura rapida (pieno nel colore del testo, senza contorno, con la croce nel colore
   dello sfondo). Nel Morbido e nel Vetro la barra è più alta per stare sopra i gesti
   di Android.
-- In cima a ogni scheda, senza titolo grande, quattro pulsanti tondi: **Tema** (chiaro/scuro, `PulsanteTema`), **Cerca** (la lente: apre la
+- Sul sito largo Attività, Esperienze, Svago e Curiosità non hanno testata (né titolo né tasto del tema: stanno nella barra
+  laterale); in Svago resta solo «Scopri», quando c'è il catalogo.
+- Sul telefono, in cima a ogni scheda, senza titolo grande, quattro pulsanti tondi: **Tema** (chiaro/scuro, `PulsanteTema`), **Cerca** (la lente: apre la
   ricerca fra tutte le note, `screens/Ricerca.tsx`), **Inbox** (con il numero di note da smistare) e **Impostazioni** (tre pallini).
 - **Indietro (pila unica):** ogni spostamento è un livello della pila: cambio di scheda o sotto-sezione, apertura di una
   schermata o di una voce, di una finestra o di un menu a tendina. Il tasto indietro del telefono, quello del browser e il
@@ -308,11 +311,18 @@ dal 1996 in poi e 1 di prima; giochi 5 PC, 2 Switch, 1 PS2, 1 3DS, 1 di un'altra
 titolo alle già fatte, in passato e senza data; «Questo no» lo scarta; in tutti e due i casi al suo posto ne arriva un altro dello
 stesso gruppo. Il vincitore si può aggiungere alle cose da fare. I titoli già presenti nelle liste non si propongono.
 
-**Catalogo di «Scopri»:** è il file `web/public/catalogo.json`, **non è su GitHub**: c'è solo in localhost e negli APK costruiti sul PC
-che lo ha; senza, il pulsante non compare (per esempio sul sito del server). Si scarica con `npm run catalogo` (500 film, 250 serie, 100
-anime, 500 videogiochi), dopo aver scritto nel file `.env.catalogo` alla radice (ignorato da git) due righe: `TMDB_KEY=…` (chiave o
-token di themoviedb.org) e `RAWG_KEY=…` (rawg.io/apidocs). Film e serie hanno le descrizioni in italiano di TMDB; i giochi quella di
-Wikipedia italiana, se c'è, altrimenti quella inglese di RAWG.
+**Catalogo di «Scopri»:** sono **note dell'account**, una per titolo (film, serie o videogioco), con il campo `catalogo`: la
+descrizione è nelle note e la copertina tra gli allegati. Si sincronizzano come le altre su tutti i dispositivi, ma **non compaiono in
+nessuna lista, ricerca, conteggio, widget o esportazione fatta dalle liste**: l'archivio locale le tiene a parte (`getCatalogo`,
+`getItems` non le dà). Quando si segna un titolo («L'ho già visto», «Aggiungi») la sua nota diventa una nota normale, con **data di
+creazione in quel momento**; «Annulla» la fa tornare di catalogo. Senza note di catalogo il pulsante «Scopri» non compare.
+**Per riempirlo:** 1) `npm run catalogo` scarica 500 film, 250 serie, 100 anime e 500 videogiochi con le copertine in
+`data/catalogo.json` (non va su GitHub), dopo aver scritto in `.env.catalogo` alla radice (ignorato da git) due righe: `TMDB_KEY=…`
+(chiave o token di themoviedb.org) e `RAWG_KEY=…` (rawg.io/apidocs); 2) dalla console del sito in localhost, con l'accesso fatto, si
+leggono il file e `caricaCatalogo` (`lib/catalogo.ts`). I titoli già caricati si saltano. Film e serie hanno le descrizioni in italiano
+di TMDB; i giochi quella di Wikipedia italiana, se c'è, altrimenti quella inglese di RAWG. **Server, sito e app devono essere
+aggiornati prima del caricamento**: una versione vecchia mostrerebbe le note di catalogo come normali. L'invio al server è a pezzi di
+circa 4 MB (`shared/pezzi.ts`).
 
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 

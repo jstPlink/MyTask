@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gruppo, iniziaScopri, proponibili, rimpiazza, QUOTE, type Proposta } from './scopri.ts';
+import { faiMia, gruppo, iniziaScopri, notaDiCatalogo, proponibili, propostaDi, rimpiazza, QUOTE, type Proposta } from './scopri.ts';
 import type { Item } from './types.ts';
 
-const film = (n: number, anno: number) => Array.from({ length: n }, (_, k): Proposta => ({ c: 'film', titolo: `Film ${anno} ${k}`, anno, descrizione: '' }));
-const giochi = (n: number, piattaforma: string) => Array.from({ length: n }, (_, k): Proposta => ({ c: 'gioco', titolo: `${piattaforma} ${k}`, piattaforma, descrizione: '' }));
+const film = (n: number, anno: number) => Array.from({ length: n }, (_, k): Proposta => ({ id: `f${anno}${k}`, c: 'film', titolo: `Film ${anno} ${k}`, anno, descrizione: '' }));
+const giochi = (n: number, piattaforma: string) => Array.from({ length: n }, (_, k): Proposta => ({ id: `${piattaforma}${k}`, c: 'gioco', titolo: `${piattaforma} ${k}`, piattaforma, descrizione: '' }));
 const conta = (l: Proposta[]) => l.reduce<Record<string, number>>((m, p) => ({ ...m, [gruppo(p)]: (m[gruppo(p)] ?? 0) + 1 }), {});
 
 test('scopri: 9 film dal 1996 e 1 di prima; i giochi seguono le piattaforme', () => {
@@ -29,4 +29,17 @@ test('scopri: i titoli già in lista non si propongono', () => {
   const mio = { id: 'x', tipo: 'film', titolo: 'FILM 2000 1', stato: 'fatto', creato: 0, aggiornato: 0 } as Item;
   assert.equal(proponibili(catalogo, [mio], 'film').length, 2);
   assert.equal(proponibili(catalogo, [{ ...mio, eliminato: true }], 'film').length, 3);
+});
+
+test('scopri: la nota di catalogo ha sempre lo stesso id e, quando diventa mia, è creata in quel momento', () => {
+  const t = { c: 'film' as const, titolo: 'Moon', anno: 2009, descrizione: 'Sulla Luna.', immagine: 'data:image/jpeg;base64,AA' };
+  const n = notaDiCatalogo(t, 100);
+  assert.equal(n.id, notaDiCatalogo({ ...t, descrizione: 'altro' }, 200).id);
+  assert.ok(n.id.length <= 64);
+  assert.equal(n.catalogo, true);
+  assert.deepEqual(n.immagini, [t.immagine]);
+  assert.equal(propostaDi(n).descrizione, 'Sulla Luna.');
+  const vista = faiMia(n, true, 500);
+  assert.deepEqual([vista.catalogo, vista.creato, vista.stato, vista.completatoInPassato], [undefined, 500, 'fatto', true]);
+  assert.equal(faiMia(n, false, 500).stato, 'da_fare');
 });

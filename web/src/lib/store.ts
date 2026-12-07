@@ -20,6 +20,8 @@ const map = new Map<string, Item>();
 const dirty = new Set<string>();
 /** Elenco delle voci, ricreato a ogni modifica: la nuova identità fa aggiornare React. */
 let snapshot: Item[] = [];
+/** Le note di catalogo di «Scopri»: stanno a parte, così nessuna lista, ricerca, conteggio o widget le vede. */
+let catalogo: Item[] = [];
 let auth: Auth = {};
 /** Numero di sequenza dell'ultimo cambiamento ricevuto: alla prossima sincronizzazione il server manda solo il seguito. */
 let since = 0;
@@ -30,7 +32,9 @@ let onLocalChange: (() => void) | undefined;
 
 /** Rifà l'elenco `snapshot` e avvisa gli ascoltatori. */
 function rebuild() {
-  snapshot = Array.from(map.values());
+  const tutte = Array.from(map.values());
+  snapshot = tutte.filter((i) => !i.catalogo);
+  catalogo = tutte.filter((i) => i.catalogo && !i.eliminato);
   listeners.forEach((l) => l());
 }
 
@@ -53,8 +57,9 @@ export async function initStore(): Promise<void> {
   rebuild();
 }
 
-/** Tutte le voci (anche quelle eliminate logicamente). */
+/** Tutte le voci dell'utente (anche quelle eliminate logicamente), senza le note di catalogo. */
 export const getItems = () => snapshot;
+export const getCatalogo = () => catalogo;
 export const getItem = (id: string) => map.get(id);
 export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const subscribeAuth = (fn: () => void) => { authListeners.add(fn); return () => { authListeners.delete(fn); }; };
@@ -103,6 +108,20 @@ export function saveItem(item: Item): Item {
   rebuild();
   onLocalChange?.();
   return saved;
+}
+
+/** Salva molte note insieme (il caricamento del catalogo): una sola scrittura e un solo aggiornamento dell'interfaccia. */
+export async function saveInBlocco(items: Item[]) {
+  const tx = db?.transaction(['items', 'dirty'], 'readwrite');
+  for (const i of items) {
+    map.set(i.id, i);
+    dirty.add(i.id);
+    void tx?.objectStore('items').put(i);
+    void tx?.objectStore('dirty').put({ id: i.id });
+  }
+  await tx?.done;
+  rebuild();
+  onLocalChange?.();
 }
 
 /** Salva più voci, una alla volta (ognuna notifica l'interfaccia). */

@@ -22,7 +22,7 @@ export function Curiosita() {
 
   return (
     <>
-      <Top senzaTitolo={!nav.wide} title="Curiosità" right={<PulsanteAspetto />} />
+      {!nav.wide && <Top senzaTitolo title="Curiosità" right={<PulsanteAspetto />} />}
       <div className="scroll">
         {/* in cima il gruppo collassabile delle curiosità già approfondite, le più recenti prima */}
         <GruppoFatte nome="Già approfondite" n={fatte.length} chiave="mytask.curiosita.fatte" sottoAperto="le più recenti prima">

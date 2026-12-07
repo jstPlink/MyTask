@@ -6,8 +6,8 @@ import type { Item } from './types.ts';
 
 export type CategoriaScopri = 'film' | 'serie' | 'gioco';
 
-/** Un titolo del catalogo (`web/public/catalogo.json`, scritto da `server/scripts/catalogo.mjs`). */
-export interface Proposta {
+/** Un titolo preso da internet, come lo scrive `server/scripts/catalogo.mjs`. */
+export interface Titolo {
   c: CategoriaScopri;
   titolo: string;
   anno?: number;
@@ -16,6 +16,40 @@ export interface Proposta {
   immagine?: string;
   /** Solo i giochi: PC, Switch, PS2, 3DS o il nome di un'altra console. */
   piattaforma?: string;
+}
+
+/** Un titolo del catalogo nell'account: `id` è quello della sua nota. */
+export interface Proposta extends Titolo { id: string }
+
+/** Lo stesso titolo ha sempre lo stesso id: ricaricare il catalogo non crea doppioni. */
+export function idCatalogo(t: Titolo): string {
+  const testo = `${chiaveTitolo(t.titolo)} ${t.anno ?? ''}`;
+  let a = 0x811c9dc5;
+  let b = 0x1000193;
+  for (let k = 0; k < testo.length; k++) {
+    a = Math.imul(a ^ testo.charCodeAt(k), 0x01000193);
+    b = Math.imul(b ^ testo.charCodeAt(k), 2654435761);
+  }
+  return `cat_${t.c}_${(a >>> 0).toString(16)}${(b >>> 0).toString(16)}`;
+}
+
+/** La nota di catalogo di un titolo: descrizione nelle note, copertina tra gli allegati. */
+export function notaDiCatalogo(t: Titolo, now: number): Item {
+  return {
+    id: idCatalogo(t), tipo: t.c, titolo: t.titolo, stato: 'da_fare', catalogo: true, creato: now, aggiornato: now,
+    note: t.descrizione, immagini: t.immagine?.startsWith('data:') ? [t.immagine] : undefined,
+    anno: t.anno, genere: t.genere, piattaforma: t.piattaforma,
+  };
+}
+
+export const propostaDi = (i: Item): Proposta => ({
+  id: i.id, c: i.tipo as CategoriaScopri, titolo: i.titolo, anno: i.anno, genere: i.genere,
+  descrizione: i.note ?? '', immagine: i.immagini?.[0], piattaforma: i.piattaforma,
+});
+
+/** La nota di catalogo diventa dell'utente, creata adesso: tra le cose da fare o, se `gia`, tra le già fatte «in passato». */
+export function faiMia(i: Item, gia: boolean, now: number): Item {
+  return { ...i, catalogo: undefined, creato: now, stato: gia ? 'fatto' : 'da_fare', completatoInPassato: gia || undefined };
 }
 
 /** Quanti titoli di ogni gruppo in un giro da 10: film e serie 9 dal 1996 in poi e 1 di prima; giochi per piattaforma. */
@@ -30,7 +64,7 @@ export function gruppo(p: Proposta): string {
   return p.piattaforma && p.piattaforma in QUOTE.gioco ? p.piattaforma : 'altro';
 }
 
-/** I titoli di una categoria che non sono già in nessuna lista dell'utente (stesso tipo e stesso titolo). */
+/** I titoli di una categoria che non sono già in nessuna lista dell'utente (stesso tipo e stesso titolo). `items`: le sue note. */
 export function proponibili(catalogo: Proposta[], items: Item[], c: CategoriaScopri): Proposta[] {
   const miei = new Set(items.filter((i) => !i.eliminato && i.tipo === c).map((i) => chiaveTitolo(i.titolo)));
   return catalogo.filter((p) => p.c === c && !miei.has(chiaveTitolo(p.titolo)));

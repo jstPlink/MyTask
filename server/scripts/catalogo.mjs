@@ -1,13 +1,18 @@
-// Scarica il catalogo di «Scopri» in web/public/catalogo.json (non va su GitHub). Si lancia con `npm run catalogo`.
+// Scarica il catalogo di «Scopri», copertine comprese, in data/catalogo.json (non va su GitHub). Si lancia con `npm run catalogo`;
+// con `-- --solo-immagini` aggiunge solo le copertine mancanti al file già scaricato. Poi si carica nell'account (vedi documentazione).
 // Chiavi nel file .env.catalogo alla radice del progetto: TMDB_KEY (film, serie, anime) e RAWG_KEY (videogiochi).
-import { writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const { TMDB_KEY, RAWG_KEY } = process.env;
-if (!TMDB_KEY || !RAWG_KEY) {
+const SOLO_IMMAGINI = process.argv.includes('--solo-immagini');
+if (!SOLO_IMMAGINI && (!TMDB_KEY || !RAWG_KEY)) {
   console.error('Mancano le chiavi: scrivi TMDB_KEY=… e RAWG_KEY=… nel file .env.catalogo (vedi docs/DOCUMENTAZIONE.md).');
   process.exit(1);
 }
-const USCITA = new URL('../../web/public/catalogo.json', import.meta.url);
+let fatti = 0;
+/** Avanzamento in percentuale sui titoli presi. */
+const avanza = (n) => { fatti += n; console.log(`avanzamento ${Math.min(100, Math.round((fatti / 1350) * 100))}% (${fatti} titoli)`); };
+const USCITA = new URL('../../data/catalogo.json', import.meta.url);
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 async function leggi(url, intestazioni = {}) {
@@ -15,8 +20,8 @@ async function leggi(url, intestazioni = {}) {
     const r = await fetch(url, { headers: { 'User-Agent': 'MyTask-catalogo/1.0', ...intestazioni } });
     if (r.ok) return r.json();
     // l'indirizzo contiene la chiave: nei messaggi va solo il percorso
-    if (volta >= 4 || (r.status < 500 && r.status !== 429)) throw new Error(`${r.status} da ${new URL(url).host}${new URL(url).pathname}`);
-    await pausa(volta * 3000);
+    if (volta >= 6 || (r.status < 500 && r.status !== 429)) throw new Error(`${r.status} da ${new URL(url).host}${new URL(url).pathname}`);
+    await pausa(Math.max(volta * 3000, (Number(r.headers.get('retry-after')) || 0) * 1000 + 500));
   }
 }
 
@@ -43,6 +48,7 @@ async function daTmdb(tipo, quanti, filtri, categoria, generi, escludi = () => f
     }
     if (page >= r.total_pages) break;
   }
+  avanza(voci.length);
   return voci;
 }
 
@@ -76,11 +82,20 @@ async function filmESerie() {
 const rawg = (percorso, parametri = {}) => leggi(`https://api.rawg.io/api${percorso}?${new URLSearchParams({ ...parametri, key: RAWG_KEY })}`);
 const semplice = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-async function daWikipedia(titolo) {
-  const q = new URLSearchParams({ action: 'query', format: 'json', generator: 'search', gsrsearch: `${titolo} videogioco`, gsrlimit: '3', prop: 'extracts', exintro: '1', explaintext: '1', exlimit: '3' });
-  const r = await leggi(`https://it.wikipedia.org/w/api.php?${q}`).catch(() => undefined);
-  const pagina = Object.values(r?.query?.pages ?? {}).find((p) => semplice(p.title.replace(/\(.*\)/, '')) === semplice(titolo) && /videogioco/i.test(p.extract ?? ''));
-  return pagina?.extract.replace(/\s+/g, ' ').trim().slice(0, 700);
+/**
+ * Le introduzioni di Wikipedia italiana per un gruppo di (al massimo) 10 giochi, in una richiesta sola: si chiedono le pagine col nome
+ * del gioco e «nome (videogioco)». Wikipedia rifiuta le richieste fitte, quindi una alla volta e con una pausa.
+ */
+async function daWikipedia(titoli) {
+  const pagine = titoli.flatMap((t) => [t, `${t} (videogioco)`]).map((t) => t.replace(/[|#<>[\]{}]/g, ' '));
+  const q = new URLSearchParams({ action: 'query', format: 'json', titles: pagine.join('|'), redirects: '1', prop: 'extracts', exintro: '1', explaintext: '1', exlimit: '20' });
+  await pausa(1500);
+  const r = await leggi(`https://it.wikipedia.org/w/api.php?${q}`).catch((e) => { console.log(`Wikipedia: ${e.message}`); });
+  const trovate = new Map();
+  for (const p of Object.values(r?.query?.pages ?? {})) {
+    if (/videogioco/i.test(p.extract ?? '')) trovate.set(semplice(p.title.replace(/\(.*\)/, '')), p.extract.replace(/\s+/g, ' ').trim().slice(0, 700));
+  }
+  return (titolo) => trovate.get(semplice(titolo));
 }
 
 // nome mostrato → nome della piattaforma su RAWG; le altre console stanno tutte nell'ultimo 10%
@@ -100,23 +115,55 @@ async function giochi() {
       for (const g of r.results) if (elenco.length < quanti && !presi.has(g.id)) { presi.add(g.id); elenco.push(g); }
       if (!r.next) break;
     }
-    for (let k = 0; k < elenco.length; k += 4) {
-      voci.push(...(await Promise.all(elenco.slice(k, k + 4).map(async (g) => {
-        const descrizione = await daWikipedia(g.name) ?? (await rawg(`/games/${g.id}`)).description_raw?.replace(/\s+/g, ' ').trim().slice(0, 700);
-        return descrizione && {
+    for (let k = 0; k < elenco.length; k += 10) {
+      const gruppo = elenco.slice(k, k + 10);
+      const inItaliano = await daWikipedia(gruppo.map((g) => g.name));
+      const pronti = [];
+      for (const g of gruppo) {
+        const descrizione = inItaliano(g.name) ?? (await rawg(`/games/${g.id}`)).description_raw?.replace(/\s+/g, ' ').trim().slice(0, 700);
+        if (!descrizione) continue;
+        pronti.push({
           c: 'gioco', titolo: g.name, anno: g.released ? Number(g.released.slice(0, 4)) : undefined,
           genere: g.genres?.slice(0, 2).map((x) => x.name).join(', ') || undefined, descrizione,
           immagine: g.background_image?.replace('/media/', '/media/resize/420/-/') ?? undefined,
           piattaforma: nome ?? g.platforms?.map((p) => p.platform.name).find((n) => ALTRE.includes(n)),
-        };
-      }))).filter(Boolean));
-      await pausa(250);
+        });
+      }
+      voci.push(...pronti);
+      avanza(pronti.length);
     }
     console.log(`Giochi ${nome ?? 'altre console'}: ${voci.length} in tutto`);
   }
   return voci;
 }
 
-const voci = [...await filmESerie(), ...await giochi()];
-await writeFile(USCITA, JSON.stringify({ scaricato: new Date().toISOString().slice(0, 10), voci }));
-console.log(`Scritto web/public/catalogo.json con ${voci.length} titoli.`);
+// --- copertine: finiscono dentro la nota come testo `data:`, con lo stesso limite degli allegati dell'app
+const MAX_IMMAGINE = 70_000;
+
+async function copertina(url) {
+  for (const indirizzo of [url, url.replace('/resize/420/', '/resize/200/')]) {
+    const r = await fetch(indirizzo, { headers: { 'User-Agent': 'MyTask-catalogo/1.0' } }).catch(() => undefined);
+    if (!r?.ok) continue;
+    const tipo = r.headers.get('content-type') ?? 'image/jpeg';
+    const dati = `data:${tipo};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+    if (tipo.startsWith('image/') && dati.length <= MAX_IMMAGINE) return dati;
+  }
+  return undefined;
+}
+
+async function copertine(voci) {
+  const mancanti = voci.filter((v) => v.immagine && !v.immagine.startsWith('data:'));
+  for (let k = 0; k < mancanti.length; k += 8) {
+    await Promise.all(mancanti.slice(k, k + 8).map(async (v) => { v.immagine = await copertina(v.immagine); }));
+    if (k % 80 === 0) console.log(`copertine ${Math.round((k / mancanti.length) * 100)}%`);
+  }
+  console.log(`Copertine: ${voci.filter((v) => v.immagine).length} su ${voci.length}`);
+}
+
+await mkdir(new URL('.', USCITA), { recursive: true });
+const voci = SOLO_IMMAGINI ? JSON.parse(await readFile(USCITA, 'utf8')).voci : [...await filmESerie(), ...await giochi()];
+const salva = () => writeFile(USCITA, JSON.stringify({ scaricato: new Date().toISOString().slice(0, 10), voci }));
+await salva();
+await copertine(voci);
+await salva();
+console.log(`Scritto data/catalogo.json con ${voci.length} titoli.`);

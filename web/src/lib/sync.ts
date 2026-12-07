@@ -2,6 +2,7 @@
 // e si riceve ciò che è cambiato dopo `since`. Parte dopo ogni modifica (con attesa di 1,2 s), al ritorno della rete,
 // quando l'app torna visibile e ogni minuto. Senza rete o senza accesso non fa nulla: i dati restano in coda.
 import type { SyncResponse } from '../../../shared/types.ts';
+import { primoPezzo } from '../../../shared/pezzi.ts';
 import { applyRemote, getAuth, getSince, markSent, pendingCount, setAuth, setOnLocalChange, setSince, takeDirty } from './store.ts';
 import { apiBase } from './api.ts';
 import { applicaSessioneDaServer, impostazioniSessioneDaInviare, subscribeSessione } from './sessione.ts';
@@ -35,7 +36,9 @@ export async function sync(): Promise<void> {
   inVolo = true;
   set({ inCorso: true, errore: undefined });
   try {
-    const changes = takeDirty();
+    // a pezzi: il server accetta richieste fino a 20 MB e il catalogo con le copertine pesa di più
+    const tutte = takeDirty();
+    const changes = primoPezzo(tutte);
     const res = await fetch(`${apiBase()}/api/sync`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
@@ -54,6 +57,7 @@ export async function sync(): Promise<void> {
     applicando = true;
     try { applicaSessioneDaServer(data.impostazioni); applicaPesiDaServer(data.impostazioni); applicaMargineDaServer(data.impostazioni); applicaColoriDaServer(data.impostazioni); } finally { applicando = false; }
     set({ ultima: Date.now(), online: true });
+    if (changes.length < tutte.length) richiestaPendente = true; // solo dopo un invio riuscito, per non insistere se va male
   } catch (e) {
     set({ errore: e instanceof Error ? e.message : 'Sincronizzazione non riuscita' });
   } finally {

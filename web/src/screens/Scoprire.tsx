@@ -109,8 +109,11 @@ export function Scoprire() {
 
   return (
     <>
-      <Top senzaTitolo={!nav.wide} title="Svago" right={<PulsanteAspetto />}
-        left={catalogo.length > 0 && <button type="button" className="sp-apri" onClick={() => setScopri(true)}>✦ Scopri</button>} />
+      {/* sul sito largo niente titolo né tema (stanno nella barra laterale): la testata c'è solo per «Scopri» */}
+      {(!nav.wide || catalogo.length > 0) && (
+        <Top senzaTitolo title="Svago" right={!nav.wide && <PulsanteAspetto />}
+          left={catalogo.length > 0 && <button type="button" className="sp-apri" onClick={() => setScopri(true)}>✦ Scopri</button>} />
+      )}
       {scopri && <Scopri catalogo={catalogo} onChiudi={() => setScopri(false)} />}
       <div className="scroll">
         {/* in cima le già fatte, come nelle altre schede; sotto la scelta tra film, serie, giochi, libri e ricette */}

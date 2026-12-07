@@ -59,6 +59,10 @@ export interface Item {
   link?: string[];
   /** Immagini allegate alle note (JPEG ridotti, come testo `data:`). */
   immagini?: string[];
+  /** Nota di catalogo di «Scopri» (titolo preso da internet, non ancora dell'utente): è nell'account ma non compare in nessuna lista. */
+  catalogo?: boolean;
+  /** Anno di uscita (opere del catalogo). */
+  anno?: number;
 
   // date (YYYY-MM-DD) e orari (HH:MM)
   inizio?: string;

@@ -1,10 +1,8 @@
 import { useRef, useState } from 'react';
 import { quantiDuelli, scegli, type Passo } from '../../../shared/scelta.ts';
-import { iniziaScopri, proponibili, rimpiazza, type CategoriaScopri, type Proposta } from '../../../shared/scopri.ts';
-import { cambiaCompletamento } from '../../../shared/views.ts';
-import { nuovaVoce } from '../lib/actions.ts';
+import { faiMia, iniziaScopri, proponibili, rimpiazza, type CategoriaScopri, type Proposta } from '../../../shared/scopri.ts';
 import { useItems } from '../lib/hooks.ts';
-import { getItems, saveItem } from '../lib/store.ts';
+import { getItem, getItems, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { useLayer } from './nav.tsx';
 
@@ -33,16 +31,16 @@ function Locandina({ p }: { p: Proposta }) {
 export function Scopri({ catalogo, onChiudi }: { catalogo: Proposta[]; onChiudi: () => void }) {
   useItems(); // ridisegna quando si aggiunge o si annulla
   useLayer('scopri', true, onChiudi);
-  const usate = useRef(new Set<Proposta>());
+  const usate = useRef(new Set<string>());
   const ultimoTocco = useRef(0);
-  const disponibili = (c: CategoriaScopri) => proponibili(catalogo, getItems(), c).filter((p) => !usate.current.has(p));
+  const disponibili = (c: CategoriaScopri) => proponibili(catalogo, getItems(), c).filter((p) => !usate.current.has(p.id));
 
   const giro = (quale?: CategoriaScopri): { c: CategoriaScopri; passo: Passo<Proposta> } | undefined => {
     usate.current = new Set();
     const c = quale ?? mescolate(CATEGORIE).find((x) => disponibili(x).length >= 2);
     const duello = c && iniziaScopri(mescolate(disponibili(c)));
     if (!c || !duello) return undefined;
-    [duello.inTesta, duello.sfidante, ...duello.coda].forEach((p) => usate.current.add(p));
+    [duello.inTesta, duello.sfidante, ...duello.coda].forEach((p) => usate.current.add(p.id));
     return { c, passo: { duello } };
   };
   const [stato, setStato] = useState(() => giro());
@@ -55,10 +53,10 @@ export function Scopri({ catalogo, onChiudi }: { catalogo: Proposta[]; onChiudi:
   };
 
   const aggiungi = (p: Proposta, gia: boolean) => {
-    const nuova = nuovaVoce({ tipo: p.c, titolo: p.titolo });
-    const voce = gia ? cambiaCompletamento({ ...nuova, stato: 'fatto' }, 'passato') : nuova;
-    saveItem(voce);
-    mostraToast(`«${p.titolo}» aggiunto a ${gia ? TESTI[p.c].lista : TESTI[p.c].dafare}`, { label: 'Annulla', fn: () => saveItem({ ...voce, eliminato: true }) });
+    const nota = getItem(p.id);
+    if (!nota) return;
+    saveItem(faiMia(nota, gia, Date.now()));
+    mostraToast(`«${p.titolo}» aggiunto a ${gia ? TESTI[p.c].lista : TESTI[p.c].dafare}`, { label: 'Annulla', fn: () => saveItem(nota) }); // torna una nota di catalogo
   };
 
   const corpo = () => {
@@ -71,7 +69,7 @@ export function Scopri({ catalogo, onChiudi }: { catalogo: Proposta[]; onChiudi:
         <>
           <div className="sc-fine">
             <small>{t.stasera}</small>
-            <Locandina key={v.titolo} p={v} />
+            <Locandina key={v.id} p={v} />
             <strong>{v.titolo}</strong>
             <small>{etichetta(v)}</small>
             <p>{v.descrizione}</p>
@@ -90,13 +88,13 @@ export function Scopri({ catalogo, onChiudi }: { catalogo: Proposta[]; onChiudi:
       const fuori = d[quale];
       if (gia) aggiungi(fuori, true);
       const nuovo = rimpiazza(d, quale, mescolate(disponibili(c)));
-      if ('duello' in nuovo) usate.current.add(nuovo.duello[quale]);
+      if ('duello' in nuovo) usate.current.add(nuovo.duello[quale].id);
       setStato({ c, passo: nuovo });
     };
     const scheda = (quale: 'inTesta' | 'sfidante') => {
       const p = d[quale];
       return (
-        <div key={`${p.titolo} ${p.anno}`} className="sc-voce">
+        <div key={p.id} className="sc-voce">
           <button type="button" className="sp-scheda" onClick={() => { if (!troppoPresto()) setStato({ c, passo: scegli(d, quale) }); }}>
             <Locandina p={p} />
             <span className="sp-testo">
