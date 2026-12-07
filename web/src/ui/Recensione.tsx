@@ -3,21 +3,23 @@ import { today } from '../../../shared/dates.ts';
 import { completa } from '../../../shared/recurrence.ts';
 import { NOMI_TIPO, PAROLA_FATTO } from '../../../shared/types.ts';
 import { chiudiRecensione, getRecensione, subscribeRecensione } from '../lib/recensione.ts';
-import { completatiCollezione } from '../../../shared/views.ts';
+import { cambiaCompletamento, completatiCollezione } from '../../../shared/views.ts';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
 import { getItems, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { BadgeTipo } from './Icone.tsx';
 import { useLayer } from './nav.tsx';
 
-/** Si apre al segno di fatto su film, serie, giochi, libri e ricette: un commento facoltativo, poi la voce risulta fatta oggi e, se ci sono altre opere già completate dello stesso tipo, si apre il foglio «Meglio o peggio»
+/** Si apre al segno di fatto su film, serie, giochi, libri e ricette: la data (di base oggi, si può cambiare) e un commento facoltativo, poi la voce risulta fatta in quel giorno e, se ci sono altre opere già completate dello stesso tipo, si apre il foglio «Meglio o peggio»
  * per metterla al suo posto in classifica. Niente voto: conta l'ordine delle preferite. */
 export function RecensioneSheet() {
   const item = useSyncExternalStore(subscribeRecensione, getRecensione);
   const [commento, setCommento] = useState('');
+  const [giorno, setGiorno] = useState(today);
 
   useEffect(() => {
     setCommento(item?.commento ?? '');
+    setGiorno(today());
   }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -37,7 +39,8 @@ export function RecensioneSheet() {
 
   const conferma = () => {
     const prima = item;
-    const dopo = { ...completa(item, today(), Date.now()), commento: commento.trim() || undefined };
+    const fatta = completa(item, today(), Date.now());
+    const dopo = { ...(giorno && giorno !== today() ? cambiaCompletamento(fatta, giorno) : fatta), commento: commento.trim() || undefined };
     saveItem(dopo);
     chiudiRecensione();
     mostraToast(`Segnat${femminile ? 'a' : 'o'} come ${parola}`, { label: 'Annulla', fn: () => saveItem(prima) });
@@ -54,10 +57,14 @@ export function RecensioneSheet() {
           <BadgeTipo tipo={item.tipo} size={32} />
           <div style={{ minWidth: 0 }}>
             <div className="t1" style={{ fontSize: 18 }}>{item.titolo}</div>
-            <div className="t2">{NOMI_TIPO[item.tipo]} · {femminile ? 'la' : 'lo'} segno come {parola} oggi</div>
+            <div className="t2">{NOMI_TIPO[item.tipo]}</div>
           </div>
         </div>
-        <textarea className="textarea" style={{ marginTop: 14 }} value={commento} placeholder="Un commento (facoltativo)" onChange={(e) => setCommento(e.target.value)} />
+        <label className="rec-data">
+          <span>{parola.charAt(0).toUpperCase() + parola.slice(1)} il</span>
+          <input type="date" max={today()} value={giorno} onChange={(e) => setGiorno(e.target.value)} />
+        </label>
+        <textarea className="textarea" style={{ marginTop: 10 }} value={commento} placeholder="Un commento (facoltativo)" onChange={(e) => setCommento(e.target.value)} />
         <div className="btns">
           <button className="btn" onClick={chiudiRecensione}>Annulla</button>
           <button className="btn solid" onClick={conferma}>Segna come {parola}</button>

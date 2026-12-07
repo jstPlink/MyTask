@@ -70,6 +70,15 @@ export function Targhetta({ n }: { n?: number }) {
   );
 }
 
+/** La spunta delle note completate: un tondo pieno con il segno bucato. */
+export function Spunta({ size = 24 }: { size?: number }) {
+  return (
+    <svg className="dt spunta" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <Forma corpo={<circle cx="12" cy="12" r="10" />} buco={<path d="M7 12.4l3.4 3.4L17 8.8" fill="none" stroke="#000" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />} />
+    </svg>
+  );
+}
+
 /** Lo schermo dello Svago con dentro la posizione tra le preferite. */
 export function Schermo({ n }: { n: number }) {
   return (

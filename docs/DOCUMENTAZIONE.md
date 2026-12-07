@@ -110,7 +110,11 @@ Sotto i 900 px il sito è identico al telefono.
   Inbox · Apri»; Esc svuota; mentre si scrive compaiono le note con le stesse parole.
 - **Ricerca** (`screens/Ricerca.tsx`): per parole, senza maiuscole né accenti, in titolo, note, «consigliato da», «con chi», zone
   e checklist; prima le voci aperte. Sul telefono è una schermata (si apre dalla lente; tornando da una nota il testo resta), sul sito largo
-  si scrive nella barra laterale (risultati da 2 lettere). Le schede non hanno una ricerca propria.
+  si scrive nella barra laterale (risultati da 2 lettere). Le schede non hanno una ricerca propria. Ogni risultato ha a sinistra l'icona del tipo o la
+  posizione (numero e colore di priorità per le attività, posto tra le preferite per le opere completate), sotto il titolo il tipo e lo
+  stato (per esempio «data fissa», «da vedere», «scaduta da 2 gg»; una bozza dice solo «In Inbox»), a destra stima, data o
+  percentuale; le completate hanno data di completamento e spunta (`Spunta` in `ui/Icone.tsx`, la stessa delle caselle completate). Dalla
+  ricerca non si completa: si apre la nota.
 - **Tastiera:** Esc svuota il campo, chiude finestra o ricerca (nessuna scorciatoia per scrivere o cercare).
 - **Aggiornamento:** ogni 10 minuti, all'avvio e al ritorno sulla finestra il sito confronta la sua versione con `/api/health`;
   se il server è più nuovo compare «Nuova versione X disponibile» con «Aggiorna» (toglie service worker e cache e ricarica; i
@@ -370,7 +374,7 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
 **Tempo stimato** (`ui/CampoTempo.tsx`): non si scrive a mano; un foglio con tre rotelle (giorni 0-30, ore 0-23, minuti a passi di
 5). Oltre 24 ore compare l'avviso «Più di un giorno di lavoro» con il collegamento «Passa a progetto».
 
-**Commento:** segnando fatto un film, un libro, un gioco o simili si apre «Com'è andata?» con un commento facoltativo. Niente voto:
+**Commento:** segnando fatto un film, un libro, un gioco o simili si apre «Com'è andata?» con la data (di base oggi, si può cambiare) e un commento facoltativo. Niente voto:
 conta l'ordine delle preferite in «Già visti» (i voti vecchi restano nei dati ma non si vedono).
 
 **Avanzamento del progetto** (`ui/AvanzamentoProgetto.tsx`): completando un passo si apre per circa 4 secondi il pannello del

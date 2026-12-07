@@ -65,7 +65,7 @@ html .tabs button .ic { color: var(--ink); } /* le icone hanno tutte lo stesso t
 .row .grow { flex: 1; min-width: 0; }
 .cb { width: 23px; height: 23px; flex: none; border: 2px solid var(--soft); border-radius: 7px; margin-top: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--on-accent); }
 .cb.done { background: var(--ink); border-color: var(--ink); }
-.cb.done::after { content: ""; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); }
+.cb.done::after { content: ""; box-sizing: border-box; width: 6px; height: 11px; margin-top: -2px; border: solid var(--surface); border-width: 0 2.6px 2.6px 0; border-radius: 1px; transform: rotate(45deg); }
 .t1 { font-size: 15px; font-weight: 620; overflow-wrap: anywhere; }
 .t1.light { font-weight: 420; }
 .t1.struck { text-decoration: line-through; color: var(--mid); }
@@ -503,7 +503,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .avz-testo { position: relative; font-size: 15px; font-weight: 600; }
 .avz-passo .cb.done + .avz-testo { color: var(--mid); }
 .avz-target .cb { animation: avz-spunta 4.2s ease-out forwards; }
-.avz-target .cb::after { content: ""; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--on-accent); opacity: 0; animation: avz-segno 4.2s ease forwards; }
+.avz-target .cb::after { content: ""; box-sizing: border-box; width: 6px; height: 11px; border: solid var(--on-accent); border-width: 0 2.6px 2.6px 0; rotate: 45deg; opacity: 0; animation: avz-segno 4.2s ease forwards; }
 .avz-target .avz-testo { animation: avz-grigio 4.2s ease forwards; }
 .avz-target .avz-testo::after { content: ""; position: absolute; left: 0; top: 55%; height: 2px; background: var(--mid); width: 0; animation: avz-sbarra 4.2s ease forwards; }
 @keyframes avz-dim { 0%, 4% { opacity: 0; } 12%, 80% { opacity: 1; } 92%, 100% { opacity: 0; } }
@@ -758,7 +758,7 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .ic-az { display: flex; gap: 12px; padding: 12px 0 calc(env(safe-area-inset-bottom) + 28px); }
 .ic-btn { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 10px; height: calc(54px * var(--k)); border-radius: 16px; font-weight: 750; font-size: calc(15px * var(--k)); transition: transform .15s; }
 .ic-btn:active { transform: scale(.96); } .ic-btn.ic-sec { background: var(--surface2); } .ic-btn.ic-pri { background: var(--accent); color: var(--on-accent); }
-.ic-btn .cb { width: 22px; height: 22px; } .ic-btn .cb.done { background: transparent; border-color: var(--on-accent); } .ic-btn .cb.done::after { background: var(--on-accent); }
+.ic-btn .cb { width: 22px; height: 22px; } .ic-btn .cb.done { background: transparent; border-color: var(--on-accent); } .ic-btn .cb.done::after { border-color: var(--on-accent); }
 .incorso-verde { background: var(--accent); color: var(--on-accent); flex-direction: column; align-items: center; animation: iv-appare .3s ease-out; }
 @keyframes iv-appare { from { opacity: 0; } to { opacity: 1; } }
 .iv-segno { font-size: 84px; font-weight: 800; line-height: 1; animation: cmp-pop .5s ease-out .1s both; } .iv-testo { font-size: 26px; font-weight: 800; margin-top: 10px; }
@@ -1339,6 +1339,26 @@ html:root .gia-fatti.aperta .sz-corpo > .row.row.row.sollevata { background: var
 /* «Elimina» nella pagina di una nota: pieno */
 html:root .btn.danger.elimina-grande.elimina-grande { background: var(--warn); border-color: var(--warn); color: #fff; }
 html:root[data-theme=dark] .btn.danger.elimina-grande.elimina-grande { color: var(--bg); }
+.rec-data { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 14px; border-radius: var(--r-g, 14px); background: var(--surface2); font-weight: 700; }
+.rec-data input { border: 0; background: transparent; color: inherit; font: inherit; text-align: right; }
 /* sito largo: i fogli (commento, confronto, stato) stanno sopra la finestra della nota, che ha z-index 30 */
 .shell .dim:has(+ .sheet) { z-index: 40; }
 .shell .sheet { z-index: 41; }
+/* la casella completata è tonda, come la spunta */
+html:root .cb.cb.done { border-radius: 50%; }
+/* ---------- Righe della ricerca ---------- */
+.rr { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; margin-bottom: 8px; padding: 0 12px 0 10px; border: 0; border-radius: var(--r-g, 16px); background: var(--card, var(--surface)); box-shadow: var(--card-sh, var(--shadow)); color: var(--ink); text-align: left; cursor: pointer; }
+.rr.sel { background: var(--accent-soft); }
+.rr-sx { flex: none; width: 32px; display: grid; place-items: center; color: var(--ink); }
+.rr-sx svg { width: 30px; height: 30px; display: block; overflow: visible; }
+.rr-sx.p1 { color: var(--p1, var(--mid)); }
+.rr-sx.p2 { color: var(--p2); }
+.rr-sx.p3 { color: var(--p3); }
+.rr-testo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rr-t1, .rr-t2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-t1 { font-size: 14px; font-weight: 650; }
+.rr-t2 { font-size: 11.5px; color: var(--mid); }
+.rr-t2 b { color: var(--warn); }
+.rr.chiusa .rr-t1 { color: var(--mid); }
+.rr-dx { flex: none; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--mid); font-variant-numeric: tabular-nums; }
+.rr-dx .spunta { color: var(--ink); }

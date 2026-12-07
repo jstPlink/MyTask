@@ -123,7 +123,7 @@ function TargaTipo({ tipo }: { tipo: 'curiosita' | 'esperienza' }) {
 }
 
 /** Il giorno in cui la nota è stata completata; vuoto se non si sa (completata «in passato»). */
-function dataFatta(i: Item, oggi: string): string {
+export function dataFatta(i: Item, oggi: string): string {
   const giorno = i.completatoInPassato ? undefined : i.completatoIl ?? (i.completatoTs ? toISO(new Date(i.completatoTs)) : undefined);
   return giorno ? formatShortYear(giorno, oggi) : '';
 }
@@ -283,7 +283,7 @@ export function Field({ label, children, onClick }: { label: string; children?: 
  * Etichetta della data di una riga. Per una nota già completata il riferimento non è oggi ma il giorno del completamento («scaduta da
  * 3 gg» = finita 3 giorni dopo la scadenza; finita in tempo: solo la data, non rossa); completata «in passato»: nessuna data.
  */
-function etichettaRiga(item: Item, oggi: string) {
+export function etichettaRiga(item: Item, oggi: string) {
   const chiusa = item.stato === 'fatto' || item.stato === 'saltato';
   if (chiusa && item.completatoInPassato) return undefined;
   const rif = chiusa && item.completatoIl ? item.completatoIl : oggi;
