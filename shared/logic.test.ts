@@ -426,22 +426,23 @@ test('priorità: una nota con la data fissa futura non scavalca le prime tre', (
   assert.ok(vistaOggi([...alte, entro], OGGI, NOW).fare.some((e) => e.item.id === entro.id));
 });
 
-test('priorità: tre esperienze diverse, una con data prossima, una vicina e una interessante', () => {
+test('priorità: tre esperienze diverse, una tra le prime per data, una vicina e una interessante', () => {
   const es = (p: Partial<Item>) => mk({ tipo: 'esperienza', ...p });
   const passata = es({ inizio: '2026-10-01', fine: '2026-10-01', interesse: 1 });
   const prossima = es({ inizio: '2026-10-20', fine: '2026-10-20', interesse: 1 });
+  const seguenti = [21, 22, 23, 24].map((g) => es({ inizio: `2026-10-${g}`, fine: `2026-10-${g}`, interesse: 1 }));
   const lontana = es({ inizio: '2026-12-01', fine: '2026-12-01', interesse: 1 });
   const vicine = Array.from({ length: 12 }, () => es({ interesse: 1 }));
   const belle = Array.from({ length: 3 }, () => es({ interesse: 5 }));
-  const tutte = [passata, prossima, lontana, ...vicine, ...belle];
+  const tutte = [passata, prossima, ...seguenti, lontana, ...vicine, ...belle];
   const luogo = (i: Item) => (vicine.includes(i) ? { lat: 45 + vicine.indexOf(i) / 100, lon: 7 } : undefined);
   for (let seme = 1; seme <= 20; seme++) {
     const r = esperienzeProposte(tutte, OGGI, seme, { lat: 45, lon: 7 }, luogo);
     assert.equal(r.length, 3);
-    assert.equal(r[0].item.id, prossima.id);
-    assert.ok(vicine.slice(0, 10).includes(r[1].item), 'tra le 10 più vicine');
+    assert.ok([prossima, ...seguenti].includes(r[0].item), 'tra le 5 più vicine di data');
+    assert.ok(vicine.slice(0, 5).includes(r[1].item), 'tra le 5 più vicine');
     assert.ok(r[1].km !== undefined);
-    assert.ok(belle.includes(r[2].item) || r[2].item.interesse === 1, 'tra le 10 più interessanti');
+    assert.ok(belle.includes(r[2].item) || r[2].item.interesse === 1, 'tra le 5 più interessanti');
     assert.equal(new Set(r.map((e) => e.item.id)).size, 3);
   }
   assert.equal(esperienzeProposte(tutte, OGGI, 1).length, 2, 'senza posizione manca quella vicina');

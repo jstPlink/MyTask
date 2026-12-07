@@ -212,8 +212,8 @@ Non promette un orario né di finire tutto in giornata: mostra le cose più prio
 - **Attività** (titolo col numero): quelle di `vistaOggi().fare` (7.7), con le note di uno stesso progetto sotto la sua cartella. Il numero è la
   posizione nella classifica unica. Le attività già avviate che non rientrano stanno dietro «Mostra N già avviate».
 - **In arrivo:** attività con data fissa nei prossimi giorni, senza numero (targhetta a punta tratteggiata).
-- **Esperienze** (sotto le curiosità, `esperienzeProposte`): fino a tre, diverse tra loro: la prossima con una data, una a caso tra le
-  10 più vicine (posizione del telefono, che resta sul dispositivo; senza posizione manca) e una a caso tra le 10 più interessanti. Il
+- **Esperienze** (sotto le curiosità, `esperienzeProposte`): fino a tre, diverse tra loro: una a caso tra le 5 con la data più prossima, una a caso tra le
+  5 più vicine (posizione del telefono, che resta sul dispositivo; senza posizione manca) e una a caso tra le 5 più interessanti. Il
   caso cambia a ogni apertura dell'app.
 - **Curiosità** (titolo col numero): poche, a caso, cambiate a ogni apertura dell'app (7.13).
 - Un tocco su una riga apre la scheda della nota. Sul telefono, solo offline o con modifiche in attesa, lo stato di
@@ -330,7 +330,7 @@ Voci in un elenco unico, senza intestazioni di gruppo; in fondo la versione.
 Il «+» del telefono apre «Cosa ti è venuto in mente?» (sul sito si scrive nel campo della barra laterale). Il testo **non viene
 interpretato**: «Salva in Inbox» (o Invio) crea una nota **non assegnata** (tipo `nota`, `inbox: true`); «Salva e apri» la salva e
 apre la sua scheda. Mentre si scrive compaiono le note con le stesse parole **nel titolo** (non in note, genere o altri campi),
-anche in forme diverse (`cercaSimili` in `shared/views.ts`); quelle completate hanno lo sfondo verde tenue. Dettatura dove il browser la offre. Funziona offline. La stessa cattura c'è nel widget (8.5).
+anche in forme diverse (`cercaSimili` in `shared/views.ts`); le righe sono le stesse della ricerca (`ui/RigaNota.tsx`). Dettatura dove il browser la offre. Funziona offline. La stessa cattura c'è nel widget (8.5).
 
 ## 6. Scheda di una voce (`screens/ItemDetail.tsx`)
 

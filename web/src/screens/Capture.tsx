@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { NOMI_TIPO } from '../../../shared/types.ts';
-import { cercaSimili } from '../../../shared/views.ts';
-import { useItems } from '../lib/hooks.ts';
+import { cercaSimili, classificaPriorita } from '../../../shared/views.ts';
+import { useItems, useOggi } from '../lib/hooks.ts';
 import { nuovaVoce } from '../lib/actions.ts';
 import { saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
-import { Row } from '../ui/kit.tsx';
+import { RigaNota } from '../ui/RigaNota.tsx';
 import { useNav } from '../ui/nav.tsx';
 import { clsx } from '../lib/util.ts';
 
@@ -32,6 +31,8 @@ export function Capture() {
   const Voce = useMemo(vocale, []);
   const items = useItems();
   const simili = useMemo(() => cercaSimili(items, testo), [items, testo]);
+  const oggi = useOggi();
+  const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]);
 
   const chiudi = () => { rec.current?.stop(); nav.openCapture(false); };
 
@@ -71,15 +72,7 @@ export function Capture() {
               {simili.length === 0 ? 'Nessuna nota con queste parole: è nuova.' : `${simili.length} ${simili.length === 1 ? 'nota contiene' : 'note contengono'} queste parole`}
             </div>
             {simili.map((i) => (
-              <Row
-                key={i.id}
-                titolo={i.titolo}
-                meta={[NOMI_TIPO[i.tipo], i.stato === 'fatto' ? 'completata' : i.stato === 'saltato' ? 'saltata' : i.stato === 'parcheggiato' ? 'archiviata' : i.inbox ? 'in Inbox' : undefined].filter(Boolean).join(' · ')}
-                check="none"
-                classe={i.stato === 'fatto' ? 'simile-fatta' : undefined}
-                light={i.stato === 'fatto' || i.stato === 'saltato'}
-                onOpen={() => { rec.current?.stop(); nav.push({ k: 'item', id: i.id }); }}
-              />
+              <RigaNota key={i.id} voce={i} items={items} oggi={oggi} rank={classifica.get(i.id)} onOpen={() => { rec.current?.stop(); nav.push({ k: 'item', id: i.id }); }} />
             ))}
           </div>
       ) : null

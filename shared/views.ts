@@ -190,15 +190,15 @@ export function curiositaDaSmaltire(items: Item[], seme: number, max: number = M
     .slice(0, max);
 }
 
-/** Fra quante esperienze (le più vicine, le più interessanti) si sorteggia quella da proporre in Priorità. */
-export const ROSA_ESPERIENZE = 10;
+/** Fra quante esperienze (le prime per data, le più vicine, le più interessanti) si sorteggia quella da proporre in Priorità. */
+export const ROSA_ESPERIENZE = 5;
 
 /** Un'esperienza proposta in Priorità; `km` è la distanza dall'utente, se nota. */
 export interface EsperienzaProposta { item: Item; km?: number }
 
 /**
- * Le tre esperienze di Priorità, sempre diverse tra loro: quella con la data più prossima (da oggi in poi), una a caso tra le 10 più
- * vicine a `posizione` e una a caso tra le 10 più interessanti (a pari interesse decide la sorte). Il caso dipende solo dal `seme`.
+ * Le tre esperienze di Priorità, sempre diverse tra loro: una a caso tra le 5 con la data più prossima (da oggi in poi), una a caso tra le
+ * 5 più vicine a `posizione` e una a caso tra le 5 più interessanti (a pari interesse decide la sorte). Il caso dipende solo dal `seme`.
  * Se manca una data futura, o la posizione e i luoghi non sono noti, quella voce non c'è.
  */
 export function esperienzeProposte(items: Item[], today: string, seme: number, posizione?: Coordinate, coordinate: (i: Item) => Coordinate | undefined = () => undefined): EsperienzaProposta[] {
@@ -210,7 +210,7 @@ export function esperienzeProposte(items: Item[], today: string, seme: number, p
   const libere = (l: Item[]) => l.filter((i) => !scelte.includes(i));
   const aCaso = (l: Item[], giro: string) => [...l].sort((a, b) => sorte(`${a.id}:${seme}:${giro}`) - sorte(`${b.id}:${seme}:${giro}`) || a.id.localeCompare(b.id))[0];
   const aggiungi = (i: Item | undefined) => { if (i) scelte.push(i); };
-  aggiungi(v.conData.find((i) => dueDate(i)! >= today));
+  aggiungi(aCaso(v.conData.filter((i) => dueDate(i)! >= today).slice(0, ROSA_ESPERIENZE), 'data'));
   aggiungi(aCaso(libere(tutte.filter((i) => km.has(i.id)).sort((a, b) => km.get(a.id)! - km.get(b.id)!)).slice(0, ROSA_ESPERIENZE), 'vicine'));
   const perInteresse = libere(tutte).sort((a, b) => (b.interesse ?? 3) - (a.interesse ?? 3) || sorte(`${a.id}:${seme}:pari`) - sorte(`${b.id}:${seme}:pari`));
   aggiungi(aCaso(perInteresse.slice(0, ROSA_ESPERIENZE), 'interesse'));

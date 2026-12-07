@@ -129,7 +129,7 @@ export function Oggi() {
     </Sezione>
   );
 
-  // Esperienze: la prossima con una data, una tra le più vicine e una tra le più interessanti.
+  // Esperienze: una tra le prime per data, una tra le più vicine e una tra le più interessanti.
   const esperienze = proposte.length > 0 && (
     <Sezione titolo="Esperienze" dettaglio={proposte.length}>
       {proposte.map(({ item, km }) => (

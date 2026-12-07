@@ -459,7 +459,6 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 .sb-nota.f input { border: 2px solid var(--accent); padding: 11.5px 43.5px 11.5px 13.5px; box-shadow: 0 0 0 4px var(--accent-soft); }
 .sb-nota kbd { position: absolute; right: 10px; top: 12px; font: inherit; font-size: 11px; background: var(--surface2); color: var(--mid); border-radius: 6px; padding: 1px 7px; pointer-events: none; }
 .sb-nota.f kbd { background: var(--accent); color: var(--on-accent); }
-.capture-simili .row.simile-fatta { background: color-mix(in srgb, var(--i3) 18%, transparent); border-radius: 12px; padding-left: 10px; padding-right: 10px; }
 
 
 
@@ -477,7 +476,8 @@ select option, select optgroup { background: var(--surface); color: var(--ink); 
 
 /* cattura: elenco delle note con le stesse parole */
 .capture-sheet { max-height: 88dvh; overflow-y: auto; }
-.capture-simili { max-height: 46dvh; overflow-y: auto; }
+/* il margine ai lati lascia spazio all'ombra delle righe, che lo scorrimento altrimenti taglia */
+.capture-simili { max-height: 46dvh; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
 .shell .capture-sheet { max-height: 80vh; }
 
 /* ---------- Tempo stimato: valore da toccare e selettore giorni/ore/minuti ---------- */
