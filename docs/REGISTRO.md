@@ -235,3 +235,4 @@ Storico dei cambiamenti, una riga per versione (la più recente in fondo). Molte
 | 2026-12-12 | 0.185.0 | Tolti gli stili Vetro e Flat: resta un solo stile (l'ex Morbido) con le sue palette; in Priorità le esperienze proposte sono sempre tre anche senza posizione |
 | 2026-12-12 | 0.186.0 | Completando una nota senza stima: foglio animato con completate oggi, giorni della settimana e confronto con la media |
 | 2026-12-12 | 0.187.0 | Swipe «In corso» porta subito alla schermata in corso (il clic non apre più la nota); «Inizia», «Riprendi» e «Fatta» chiudono la nota anche sul telefono |
+| 2026-12-12 | 0.188.0 | Nuova targhetta del tempo, nell’app e nel widget: piena con ombra, si riempie da sinistra, tutta scura quando raggiunge la stima; la stima non avviata è scritta sottile |

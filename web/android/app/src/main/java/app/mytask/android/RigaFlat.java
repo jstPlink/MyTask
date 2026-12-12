@@ -15,8 +15,8 @@ import android.widget.RemoteViews;
 import androidx.core.graphics.PathParser;
 
 /**
- * Disegni della riga del widget con lo stile Flat (come le righe dell'app): freccetta o pallino della posizione, pallino delle note e barra
- * verticale del tempo. Sono immagini disegnate a runtime perché i colori dipendono dal tema del widget e dalla quota di avanzamento.
+ * Disegni della riga del widget con lo stile Flat (come le righe dell'app): freccetta o pallino della posizione, pallino delle note e targhetta
+ * del tempo. Sono immagini disegnate a runtime perché i colori dipendono dal tema del widget e dalla quota di avanzamento.
  */
 final class RigaFlat {
     private RigaFlat() {}
@@ -121,32 +121,40 @@ final class RigaFlat {
         return b;
     }
 
+    /** Il colore `sopra` steso su `sotto` con la quota `q` (0-1), come `color-mix` nell'app. */
+    static int misto(int sopra, int sotto, float q) {
+        return Color.rgb(
+                Math.round(Color.red(sopra) * q + Color.red(sotto) * (1 - q)),
+                Math.round(Color.green(sopra) * q + Color.green(sotto) * (1 - q)),
+                Math.round(Color.blue(sopra) * q + Color.blue(sotto) * (1 - q)));
+    }
+
     /**
-     * Targhetta del tempo trascorso 72 x 30 dp (stile «A2»): riquadro con il contorno nel colore del testo, diviso in due parti orizzontali.
-     * Sopra lo spazio per il numero (lo scrive un TextView sopra l'immagine), sotto una fascia di 7 dp con il riempimento: la quota della
-     * stima già usata; senza stima o oltre la stima è piena. Numero e barra hanno sempre lo stesso colore, anche in pausa.
+     * Targhetta del tempo di una nota cominciata, come nell'app: 72 x 34 dp (la targhetta è 68 x 30, il resto è l'ombra), piena e senza
+     * contorno. Si riempie da sinistra con la quota della stima usata (riempimento leggero: il numero, scritto da un TextView sopra
+     * l'immagine, si legge sempre); raggiunta la stima è tutta del colore del testo. Senza stima (`quota` 0) resta vuota.
      */
-    static Bitmap targhettaTempo(Context c, int colore, int fondo, float quota, boolean piena) {
+    static Bitmap targhettaTempo(Context c, int ink, int fondo, float quota, boolean scuro) {
         float d = dp(c, 1);
         int w = Math.round(72 * d);
-        int h = Math.round(30 * d);
+        int h = Math.round(34 * d);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
-        RectF r = new RectF(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d);
+        RectF r = new RectF(2 * d, d, w - 2 * d, 31 * d);
         float raggio = 8 * d;
-        Path forma = new Path();
-        forma.addRoundRect(r, raggio, raggio, Path.Direction.CW);
-        cv.save();
-        cv.clipPath(forma);
-        cv.drawRect(r, p(fondo, Paint.Style.FILL, 0));
-        float alto = r.bottom - 7 * d;
-        int pista = Color.argb(Math.round(255 * 0.16f), Color.red(colore), Color.green(colore), Color.blue(colore));
-        cv.drawRect(r.left, alto, r.right, r.bottom, p(pista, Paint.Style.FILL, 0));
-        float q = piena ? 1f : Math.max(0f, Math.min(1f, quota));
-        cv.drawRect(r.left, alto, r.left + r.width() * q, r.bottom, p(colore, Paint.Style.FILL, 0));
-        cv.drawLine(r.left, alto, r.right, alto, p(colore, Paint.Style.STROKE, d));
-        cv.restore();
-        cv.drawRoundRect(r, raggio, raggio, p(colore, Paint.Style.STROKE, d));
+        boolean limite = quota >= 1f;
+        int base = limite ? ink : misto(ink, fondo, 0.14f);
+        Paint sfondo = p(base, Paint.Style.FILL, 0);
+        sfondo.setShadowLayer(2.5f * d, 0, 1.5f * d, Color.argb(scuro ? 0xB0 : 0x48, 0, 0, 0));
+        cv.drawRoundRect(r, raggio, raggio, sfondo);
+        if (!limite && quota > 0f) {
+            Path forma = new Path();
+            forma.addRoundRect(r, raggio, raggio, Path.Direction.CW);
+            cv.save();
+            cv.clipPath(forma);
+            cv.drawRect(r.left, r.top, r.left + r.width() * quota, r.bottom, p(misto(ink, base, scuro ? 0.21f : 0.26f), Paint.Style.FILL, 0));
+            cv.restore();
+        }
         return b;
     }
 

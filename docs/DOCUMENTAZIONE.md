@@ -174,9 +174,9 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
   per curiosità, esperienze e svago l'**icona del tipo**), il **titolo** su una riga e sotto la
   targhetta delle note (se c'è del testo), la **data** (solo testo: «entro 6 nov» per la scadenza, «5
   nov» per la data fissa, rossa da oggi in poi; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
-  fissa di 72 px: se la nota è cominciata la **targhetta del tempo** (riquadro diviso in due: sopra il tempo lavorato, sotto una
-  fascia riempita in proporzione alla stima; piena senza stima o oltre la stima, più spenta in pausa), altrimenti la **stima**
-  come testo chiaro. Formato dei tempi (`tempoCompatto` in `lib/util.ts`, uguale in `RigaFlat.java`): «59 min», «9 h 59», «24 h»,
+  fissa di 72 px: se la nota è cominciata (in corso o in pausa) la **targhetta del tempo** (piena, senza contorno, con l'ombra delle
+  schedine: il tempo lavorato su un fondo che si riempie da sinistra in proporzione alla stima, con un colore leggero; raggiunta la
+  stima diventa tutta del colore del testo, per risaltare; senza stima resta vuota), altrimenti la **stima** scritta sottile. Formato dei tempi (`tempoCompatto` in `lib/util.ts`, uguale in `RigaFlat.java`): «59 min», «9 h 59», «24 h»,
   «47 h 30», «2 g 4».
 - **Scorrimento della riga** (`ui/scorri.ts`, solo attività da fare o in pausa, in tutte le liste): in **tutte e due le
   direzioni** mette la nota «In corso»; una nota già in corso non si scorre. Per sicurezza non completa mai: «Fatta» si dà dalla
@@ -638,8 +638,8 @@ Windows». Il sito dentro la finestra segue il server.
   sbagliati. Dopo un aggiornamento dell'app (`MY_PACKAGE_REPLACED`) i widget si ricostruiscono comunque da capo.
 - **Lista scorrevole** (`WidgetService`, dati da `righeWidget` in `shared/widget.ts`): sezione **Attività** (lo stesso elenco di
   Priorità) e **Curiosità** (quelle del turno). Ogni riga è come quella dell'app (`riga_flat.xml`, disegni a runtime in
-  `RigaFlat.java`): targhetta di posizione (per le curiosità la lampadina col «?»), titolo, targhetta delle note e data sotto, a destra la stima o la targhetta del tempo
-  lavorato. Colori fissi grigio grafite; il «+» (70 dp, `RigaFlat.piu`) è come nell'app, pieno nel colore del testo della palette con la croce nel colore dello sfondo (l'app li manda in `accento`),
+  `RigaFlat.java`): targhetta di posizione (per le curiosità la lampadina col «?»), titolo, targhetta delle note e data sotto, a destra la stima sottile o la targhetta del tempo
+  lavorato (come nell'app, `RigaFlat.targhettaTempo`). Colori fissi grigio grafite; il «+» (70 dp, `RigaFlat.piu`) è come nell'app, pieno nel colore del testo della palette con la croce nel colore dello sfondo (l'app li manda in `accento`),
   le targhette i colori originali delle priorità, grigio, giallo, rosso (l'app manda `priorita` vuoto; il campo «basso,medio,alto|scuri» resta per il futuro).
 - **Tocchi:** qualsiasi tocco (riga, intestazione, «Tutto fatto», sfondo) apre l'app sulla pagina Priorità (`AzioneActivity` accoda
   `priorita`, `consumaRichiestaPriorita` in `web/src/lib/widget.ts`). Il **+** apre la nota veloce.

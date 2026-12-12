@@ -194,7 +194,7 @@ export function Row({ fatta, daSmistare, titolo, meta, dettagli, right, conNote,
       </div>
       {/* a destra, in una colonna di larghezza fissa: se la nota è cominciata il tempo corrente con la barra orizzontale sotto (intera e tenue se non c'è stima); altrimenti solo la stima */}
       <div className={clsx('r2', vs === 'in_pausa' && 'pausa')}>
-        {conTempo && <span className={clsx('tc', !stimaMin && 'piena', vs === 'in_pausa' && 'pausa')} style={{ ['--p' as string]: `${stimaMin ? Math.min(1, quota ?? 0) * 100 : 100}%` }}><span className="tc-n">{tempoCompatto(ms / 60_000)}</span><span className="tc-b" aria-hidden="true"><i /></span></span>}
+        {conTempo && <span className={clsx('tc', (quota ?? 0) >= 1 && 'limite')} style={{ ['--p' as string]: `${Math.min(1, quota ?? 0) * 100}%` }}><i aria-hidden="true" /><span className="tc-n">{tempoCompatto(ms / 60_000)}</span></span>}
         {!fatta && !conTempo && !!stimaMin && <span className="sti2">{tempoCompatto(stimaMin)}</span>}
         {fatta && <span className="fatta-il">{dataFatta(voce, oggi)}</span>}
       </div>

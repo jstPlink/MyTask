@@ -1140,12 +1140,17 @@ html:root[data-tinta] :is(.row, .prio).p3 { --cs: color-mix(in srgb, var(--p3) 1
 /* ---- Targhetta del tempo (0.134.0, stile «A2»): riquadro diviso in due parti orizzontali della stessa larghezza (72 px), sopra il numero e sotto
    una fascia con il riempimento (quota della stima già usata; senza stima o oltre la stima è piena). Numero e barra hanno sempre lo stesso colore
    (il colore del testo), in tempo, oltre la stima e in pausa. Vale in tutti gli stili. ---- */
-html[data-righe=piatte] .riga-a .r2 .tc { display: flex; flex-direction: column; align-self: flex-end; width: 72px; height: 32px; box-sizing: border-box; padding: 0; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--r-p, 8px); background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
-html[data-righe=piatte] .riga-a .r2 .tc .tc-n { flex: 1; display: grid; place-items: center; font-size: 14px; font-weight: 800; line-height: 1; white-space: nowrap; }
-html[data-righe=piatte] .riga-a .r2 .tc .tc-b { position: relative; flex: none; height: 7px; border-top: 1px solid var(--ink); background: color-mix(in srgb, var(--ink) 14%, var(--surface)); }
-html[data-righe=piatte] .riga-a .r2 .tc .tc-b i { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: var(--ink); transition: width .45s cubic-bezier(.2, .8, .2, 1); }
-html:root .riga-a .r2 .tc { background: var(--card); }
-html:root .riga-a .r2 .tc .tc-b { background: color-mix(in srgb, var(--ink) 14%, var(--card)); }
+/* tempo di una nota cominciata (in corso o in pausa): targhetta piena, senza contorno e con l'ombra delle schedine, che si riempie da
+   sinistra con la quota della stima usata (riempimento leggero, il numero si legge sempre). Raggiunta la stima diventa tutta del colore
+   del testo, per risaltare. Senza stima resta vuota. */
+html[data-righe=piatte] .riga-a .r2 .tc { --tc-base: color-mix(in srgb, var(--ink) 14%, var(--card)); --tc-pieno: color-mix(in srgb, var(--ink) 26%, var(--tc-base)); position: relative; display: grid; place-items: center; align-self: flex-end; width: 72px; height: 32px; box-sizing: border-box; overflow: hidden; border-radius: var(--r-p, 8px); background: var(--tc-base); color: var(--ink); box-shadow: 0 3px 8px rgba(20, 30, 25, .26); font-variant-numeric: tabular-nums; }
+html[data-theme=dark][data-righe=piatte] .riga-a .r2 .tc { --tc-pieno: color-mix(in srgb, var(--ink) 21%, var(--tc-base)); box-shadow: 0 3px 8px rgba(0, 0, 0, .7); }
+html[data-righe=piatte] .riga-a .r2 .tc i { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: var(--tc-pieno); transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+html[data-righe=piatte] .riga-a .r2 .tc .tc-n { position: relative; font-size: 14px; font-weight: 800; line-height: 1; white-space: nowrap; }
+html[data-righe=piatte] .riga-a .r2 .tc.limite { background: var(--ink); color: var(--card); }
+html[data-righe=piatte] .riga-a .r2 .tc.limite i { display: none; }
+/* non avviata: solo il tempo previsto, scritto sottile */
+html:root .riga-a .r2 .sti2 { font-weight: 400; }
 
 /* ---- Tema scuro: la testata dei progetti a metà fra la versione chiara di prima e il fondo (si nota senza risaltare) ---- */
 html[data-righe=piatte][data-theme=dark]:root .gp { --gp-head: var(--surface2); border-color: color-mix(in srgb, var(--ink) 34%, var(--surface2)); }

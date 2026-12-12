@@ -93,7 +93,7 @@ public class WidgetService extends RemoteViewsService {
         private int cSec() { return colore("#65656E", "#A5A5B0"); }
         private int cInk() { return colore("#404040", "#F3F3F6"); }
 
-        /** Riga con lo stile Flat: targhetta, titolo, pallino delle note e scadenza, tempo/stima in testo e barra verticale; niente casella. */
+        /** Riga con lo stile Flat: targhetta, titolo, pallino delle note e scadenza, targhetta del tempo o stima in testo; niente casella. */
         private RemoteViews rigaFlat(JSONObject o) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.riga_flat);
             boolean fatto = o.optInt("f", 0) == 1;
@@ -143,7 +143,7 @@ public class WidgetService extends RemoteViewsService {
             v.setTextColor(R.id.data, inRitardo ? rosso : ink);
             v.setInt(R.id.data, "setBackgroundResource", inRitardo ? (s ? R.drawable.chip_flat_late_s : R.drawable.chip_flat_late_c) : (s ? R.drawable.chip_flat_s : R.drawable.chip_flat_c));
 
-            // a destra: il tempo con la barra orizzontale sotto se la nota è cominciata, altrimenti solo la stima; sotto la riga un divisorio sottile
+            // a destra: la targhetta del tempo che si riempie se la nota è cominciata, altrimenti solo la stima; sotto la riga un divisorio sottile
             long previsto = o.optLong("p", 0);
             boolean conTempo = inCorso || inPausa;
             if (conTempo) {
@@ -151,9 +151,10 @@ public class WidgetService extends RemoteViewsService {
                 if (inLavoro && lavoro != null && "lavoro".equals(lavoro.optString("stato"))) ms = lavoro.optLong("base", ms) + Math.max(0, System.currentTimeMillis() - lavoro.optLong("ref", 0));
                 v.setViewVisibility(R.id.tempo_box, View.VISIBLE);
                 v.setTextViewText(R.id.tc, RigaFlat.tempoCompatto(ms / 60000));
-                v.setTextColor(R.id.tc, ink);
                 float quota = previsto > 0 ? ms / (previsto * 60000f) : 0f;
-                RigaFlat.immagine(v, R.id.barra_img, RigaFlat.targhettaTempo(c, ink, Color.parseColor(s ? "#1D1F23" : "#FAFAFA"), quota, previsto <= 0 || quota > 1f));
+                int fondo = Color.parseColor(s ? "#1D1F23" : "#FAFAFA");
+                v.setTextColor(R.id.tc, quota >= 1f ? fondo : ink); // raggiunta la stima la targhetta è piena: il numero si inverte
+                RigaFlat.immagine(v, R.id.barra_img, RigaFlat.targhettaTempo(c, ink, fondo, quota, s));
                 v.setViewVisibility(R.id.su, View.GONE);
             } else if (previsto > 0 && !fatto) {
                 v.setViewVisibility(R.id.tempo_box, View.GONE);
