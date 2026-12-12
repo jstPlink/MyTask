@@ -1376,6 +1376,9 @@ html:root .cb.cb.done { border-radius: 50%; }
 
 /* ---- Foglio delle note senza stima: contatore, settimana e media, un blocco alla volta (ui/CompletamentoSheet.tsx) ---- */
 .sheet.cmp-sheet.gio { padding: 4px 18px; }
+/* i fogli di fine lavoro non mostrano la barra di scorrimento (se lo schermo è basso si scorrono lo stesso) */
+.sheet.cmp-sheet { scrollbar-width: none; }
+.sheet.cmp-sheet::-webkit-scrollbar { display: none; }
 .gio-sez { padding: 14px 0; border-bottom: 1px solid var(--bg); animation: gio-arriva .5s ease-out both; }
 .gio-sez:last-child { border-bottom: 0; }
 .gio-sez:nth-child(1) { animation-delay: .1s; }
