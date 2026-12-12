@@ -451,7 +451,7 @@ test('priorità: tre esperienze diverse, una tra le prime per data, una vicina e
     assert.ok(belle.includes(r[2].item) || r[2].item.interesse === 1, 'tra le 5 più interessanti');
     assert.equal(new Set(r.map((e) => e.item.id)).size, 3);
   }
-  assert.equal(esperienzeProposte(tutte, OGGI, 1).length, 2, 'senza posizione manca quella vicina');
+  assert.equal(new Set(esperienzeProposte(tutte, OGGI, 1).map((e) => e.item.id)).size, 3, 'senza posizione il posto va a un’altra tra le interessanti');
 });
 
 test('già fatte: le voci da smistare stanno in testa, più recente prima, e non contano nella classifica', () => {

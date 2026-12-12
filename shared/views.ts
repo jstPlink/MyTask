@@ -199,7 +199,8 @@ export interface EsperienzaProposta { item: Item; km?: number }
 /**
  * Le tre esperienze di Priorità, sempre diverse tra loro: una a caso tra le 5 con la data più prossima (da oggi in poi), una a caso tra le
  * 5 più vicine a `posizione` e una a caso tra le 5 più interessanti (a pari interesse decide la sorte). Il caso dipende solo dal `seme`.
- * Se manca una data futura, o la posizione e i luoghi non sono noti, quella voce non c'è.
+ * Se manca una data futura, o la posizione e i luoghi non sono noti (sul computer di solito), il posto lo prende un'altra delle 5 più
+ * interessanti: restano sempre tre, finché ce ne sono.
  */
 export function esperienzeProposte(items: Item[], today: string, seme: number, posizione?: Coordinate, coordinate: (i: Item) => Coordinate | undefined = () => undefined): EsperienzaProposta[] {
   const v = listaEsperienze(items);
@@ -214,6 +215,7 @@ export function esperienzeProposte(items: Item[], today: string, seme: number, p
   aggiungi(aCaso(libere(tutte.filter((i) => km.has(i.id)).sort((a, b) => km.get(a.id)! - km.get(b.id)!)).slice(0, ROSA_ESPERIENZE), 'vicine'));
   const perInteresse = libere(tutte).sort((a, b) => (b.interesse ?? 3) - (a.interesse ?? 3) || sorte(`${a.id}:${seme}:pari`) - sorte(`${b.id}:${seme}:pari`));
   aggiungi(aCaso(perInteresse.slice(0, ROSA_ESPERIENZE), 'interesse'));
+  while (scelte.length < 3 && libere(perInteresse).length) aggiungi(aCaso(libere(perInteresse).slice(0, ROSA_ESPERIENZE), 'ancora'));
   return scelte.map((item) => ({ item, km: km.get(item.id) }));
 }
 

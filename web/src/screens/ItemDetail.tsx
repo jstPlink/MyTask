@@ -23,7 +23,7 @@ import { apriStatoMenu } from '../lib/statoMenu.ts';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
 import { PostoRullo, TargaPosto } from '../ui/PostoRullo.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
-import { Back, DatiProgetto, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Tacche, Toggle } from '../ui/kit.tsx';
+import { Back, DatiProgetto, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Toggle } from '../ui/kit.tsx';
 import { BadgeTipo, Freccia, Targhetta } from '../ui/Icone.tsx';
 import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
@@ -59,7 +59,6 @@ const NOMI_COMPLETATI: Partial<Record<Tipo, string>> = { film: 'film già visti'
 export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }) {
   const nav = useNav();
   const tutte = useItems();
-  const flatStile = true;
   const iniziale = useMemo<Item>(() => (id && getItem(id)) || nuovaVoce({ tipo: nuovo?.tipo ?? 'azione', titolo: '', ...nuovo }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Una nota non assegnata (Inbox) che si apre diventa di base un'attività da fare; sarà l'utente a convertirla in altro.
   const [d, setD] = useState<Item>(() => (iniziale.tipo === 'nota' ? { ...iniziale, tipo: 'azione', inbox: undefined, importanza: iniziale.importanza ?? 3 } : iniziale));
@@ -281,10 +280,9 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
             {/* Progetto: i passi (voci figlie) riordinabili; l'ordine è la priorità, il primo passo aperto è il prossimo da fare */}
             {t === 'progetto' && (
               <div className="passi-progetto">
-                {avanz && avanz.totale > 0 && (flatStile
-                  ? <div className="gp-h gp-h-passi"><DatiProgetto solo="pc" stima={0} fatti={avanz.fatti} totale={avanz.totale} /><b>Passi</b><DatiProgetto solo="tt" stima={stimaProgetto(d, tutte)} fatti={avanz.fatti} totale={avanz.totale} /></div>
-                  : <div className="t2 passi-t">Passi · {avanz.fatti} su {avanz.totale}</div>)}
-            {!flatStile && avanz && avanz.totale > 0 && <Tacche fatti={avanz.fatti} totale={avanz.totale} />}
+                {avanz && avanz.totale > 0 && (
+                  <div className="gp-h gp-h-passi"><DatiProgetto solo="pc" stima={0} fatti={avanz.fatti} totale={avanz.totale} /><b>Passi</b><DatiProgetto solo="tt" stima={stimaProgetto(d, tutte)} fatti={avanz.fatti} totale={avanz.totale} /></div>
+                )}
             <div ref={ordChecklist.cont} className="riordinabile">
               {ordChecklist.ordinati(checklist).map((c) => (
                 <div key={c.id} className={clsx('row', ordChecklist.preso === c.id && 'sollevata')} {...ordChecklist.presa(c.id)}>

@@ -15,8 +15,8 @@ import { ErroreApi, PASSWORD_MIN, apiBase, cambiaPassword, codiceOrologioAttivo,
 import { VERSIONE } from '../version.ts';
 import { aggiornaApp, piuNuova, versioneServer } from '../lib/aggiornamento.ts';
 import { isNative } from '../lib/native.ts';
-import { cambiaColoreTema, coloriDiBase, colorePersonale, creaTema, eliminaTema, getTemi, getVersioneColori, impostaColore, rinominaTema, ripristinaColori, scegliTema, subscribeColori, temaAttivo, vociPerStile, type ModoColori } from '../lib/coloriPalette.ts';
-import { impostaAspetto, PALETTE, TINTE, type Palette, type Stile, type Tema, type Tinta } from '../lib/theme.ts';
+import { cambiaColoreTema, coloriDiBase, colorePersonale, creaTema, eliminaTema, getTemi, getVersioneColori, impostaColore, rinominaTema, ripristinaColori, scegliTema, subscribeColori, temaAttivo, VOCI_MODIFICABILI, type ModoColori } from '../lib/coloriPalette.ts';
+import { impostaAspetto, TINTE, type Tema, type Tinta } from '../lib/theme.ts';
 import { impostaPromemoriaTimer } from '../lib/promemoriaTimer.ts';
 import { chiediPermessoSito, permessoSito, type PermessoSito } from '../lib/notificaTimerSito.ts';
 import { INTERVALLI_PROMEMORIA_MIN } from '../../../shared/sessione.ts';
@@ -48,7 +48,7 @@ export function Altro() {
       <Top title="Impostazioni" />
       <div className="scroll">
         {voce('Note completate', nArch, { k: 'archivio' })}
-        {voce('Aspetto', `${{ morbido: 'Morbido', vetro: 'Vetro', base: 'Flat' }[a.stile]} · ${a.tema === 'sistema' ? 'Sistema' : a.tema === 'chiaro' ? 'Chiaro' : 'Scuro'}`, { k: 'aspetto' })}
+        {voce('Aspetto', a.tema === 'sistema' ? 'Sistema' : a.tema === 'chiaro' ? 'Chiaro' : 'Scuro', { k: 'aspetto' })}
         {voce('Notifica del timer', pt.attivo ? `ogni ${pt.ogniMinuti} min` : 'disattivata', { k: 'timer' })}
         {voce('Bilanciatore della priorità', undefined, { k: 'pesi' }, 'provvisoria')}
         {voce('Bilanciatore del margine', undefined, { k: 'pesimargine' }, 'provvisoria')}
@@ -153,46 +153,13 @@ export function Archivio() {
 
 // ------------------------------------------------------------------ Aspetto
 
-// Colori d'accento a scelta (le tinte stanno in styles.css, variabili --o-*).
-const NOMI_PALETTE: Record<Palette, { nome: string; colore: string }> = {
-  grafite: { nome: 'Grafite', colore: '#e9ebef' }, ambra: { nome: 'Ambra', colore: '#f0b45a' }, salvia: { nome: 'Salvia', colore: '#9fd8b8' },
-  ghiaccio: { nome: 'Ghiaccio', colore: '#a9c8e8' }, lime: { nome: 'Lime', colore: '#c9f36b' }, turchese: { nome: 'Turchese', colore: '#5ee6d0' },
-  arancio: { nome: 'Arancio', colore: '#ff8a3d' }, smeraldo: { nome: 'Smeraldo', colore: '#3ddc97' },
-};
-/** Ruoli dei colori dello stile vetro, con la variabile CSS da cui si legge il valore della palette scelta. */
-const RUOLI_PALETTE: [string, string, string][] = [
-  ['Sfondo', '--v-g0', 'base, in alto'], ['Sfondo 2', '--v-g1', 'metà pagina'], ['Sfondo 3', '--v-g2', 'in basso, menu'],
-  ['Accento primario', '--acc', 'scelte attive, barre, pulsante'], ['Accento secondario', '--acc2', 'passaggio nelle barre'], ['Testo su accento', '--onacc', 'scritte sopra l’accento'],
-  ['Entrate', '--good', 'importi positivi'], ['Avviso', '--bad', 'arretrati, errori'], ['Testo secondario', '--mute', 'etichette, note'], ['Testo', '--ink', 'testo principale'],
-];
-
-/** Elenco dei colori della palette in uso (stile vetro), letti dal CSS: cambiano con la palette e col tema. */
-function RuoliPalette({ chiave }: { chiave: string }) {
-  const [valori, setValori] = useState<string[]>([]);
-  useEffect(() => {
-    const cs = getComputedStyle(document.documentElement);
-    setValori(RUOLI_PALETTE.map(([, v]) => cs.getPropertyValue(v).trim().toUpperCase()));
-  }, [chiave]);
-  return (
-    <div className="ruoli-pal">
-      {RUOLI_PALETTE.map(([nome, , d], i) => (
-        <div key={nome} className="opt">
-          <span className="sw2" style={{ background: valori[i] || 'transparent', borderRadius: 10, border: '1px solid rgba(128,128,128,.4)' }} />
-          <div style={{ flex: 1, minWidth: 0 }}><div className="t1">{nome}</div><div className="t2">{d}</div></div>
-          <span className="t2">{valori[i]}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const NOMI_TINTE: Record<Tinta, { nome: string; colore: string; desc: string }> = {
   grafite: { nome: 'Grafite', colore: '#D9D9DB', desc: 'scala di grigi' }, menta: { nome: 'Menta', colore: '#D5E4DA', desc: 'verde leggero e freddo' },
   panna: { nome: 'Panna', colore: '#E4DDCE', desc: 'calda e delicata' }, ghiaccio: { nome: 'Ghiaccio', colore: '#D5E2EE', desc: 'celesti e azzurri' },
 };
 
 
-/** Aspetto: tema (sistema, chiaro, scuro), stile (Morbido, Vetro, Flat) e palette; si applicano subito e restano salvati sul dispositivo. */
+/** Aspetto: tema (sistema, chiaro, scuro) e palette; si applicano subito e restano salvati sul dispositivo. */
 export function Aspetto() {
   const a = useAspetto();
   return (
@@ -203,28 +170,7 @@ export function Aspetto() {
         <Sec a="Tema" />
         <Seg<Tema> voci={[{ id: 'sistema', nome: 'Sistema' }, { id: 'chiaro', nome: 'Chiaro' }, { id: 'scuro', nome: 'Scuro' }]} attivo={a.tema} onChange={(tema) => impostaAspetto({ tema })} />
         <div className="t2">Segue il tema del telefono, oppure ne scegli uno fisso.</div>
-        <Sec a="Stile" />
-        <Seg<Stile> voci={[{ id: 'morbido', nome: 'Morbido' }, { id: 'vetro', nome: 'Vetro' }, { id: 'base', nome: 'Flat' }]} attivo={a.stile} onChange={(stile) => impostaAspetto({ stile })} />
-        <div className="t2">Morbido: note come schede morbide con ombra. Vetro: pannelli di vetro con testate a fascia e una palette a scelta. Flat: lo stile di prima, note in righe con filetti, sezioni a fascia e schede piatte.</div>
-        {a.stile === 'vetro' && (
-          <>
-            <Sec a={`Palette · ${NOMI_PALETTE[a.palette].nome}`} />
-            {PALETTE.map((p) => (
-              <button key={p} className={clsx('opt', a.palette === p && 'sel')} onClick={() => impostaAspetto({ palette: p })} aria-pressed={a.palette === p}>
-                <span className="sw2" style={{ background: NOMI_PALETTE[p].colore }} />
-                <span className="grow t1">{NOMI_PALETTE[p].nome}</span>
-                {a.palette === p && <span className="ok">✓</span>}
-              </button>
-            ))}
-            <Sec a="Ruoli dei colori" />
-            <RuoliPalette chiave={`${a.palette}-${a.tema}-${a.stile}`} />
-          </>
-        )}
-        {(a.stile === 'base' || a.stile === 'morbido') && (
-          <>
-            <ScegliPalette tinta={a.tinta} chiave={`${a.tinta}-${a.tema}-${a.stile}`} />
-          </>
-        )}
+        <ScegliPalette tinta={a.tinta} chiave={`${a.tinta}-${a.tema}`} />
         <Sec a="Anteprima" />
         <div className="card strong">
           <Row titolo="Rinnovare l’abbonamento" meta="Casa · 20 min" level={3} right={<span className="hard rigida">21 ott</span>} />
@@ -237,7 +183,7 @@ export function Aspetto() {
 }
 
 /**
- * Palette del Flat e del Morbido: le quattro di base e i temi colore creati dall'utente («＋ Nuovo tema colore» copia i colori in uso,
+ * Palette: le quattro di base e i temi colore creati dall'utente («＋ Nuovo tema colore» copia i colori in uso,
  * chiaro e scuro, con un nome). Sotto, i colori della palette o del tema scelto.
  */
 function ScegliPalette({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
@@ -292,10 +238,9 @@ function ScegliPalette({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
  */
 function ColoriTinta({ tinta, chiave }: { tinta: Tinta; chiave: string }) {
   useSyncExternalStore(subscribeColori, getVersioneColori);
-  const stile = useAspetto().stile;
   const ta = temaAttivo();
   const modo: ModoColori = document.documentElement.dataset.theme === 'dark' ? 'scuro' : 'chiaro';
-  const voci = vociPerStile(stile);
+  const voci = VOCI_MODIFICABILI;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const base = useMemo(() => coloriDiBase(), [chiave, modo]);
   const cambiati = ta ? 0 : voci.filter((x) => colorePersonale(tinta, modo, x.v)).length;

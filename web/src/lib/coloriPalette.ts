@@ -1,26 +1,24 @@
-// Colori personali delle palette del Flat e del Morbido (grafite, menta, panna, ghiaccio), nel tema chiaro e nello scuro: ogni colore
+// Colori personali delle palette (grafite, menta, panna, ghiaccio), nel tema chiaro e nello scuro: ogni colore
 // cambiato in Impostazioni > Aspetto prende il posto di quello del foglio di stile (proprietà sul tag <html>). Salvati sul dispositivo e
 // sincronizzati con il server (chiave `coloriPalette`, vince la modifica più recente), così telefono, sito e app per computer coincidono.
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 import type { ImpostazioniSync } from '../../../shared/types.ts';
-import { getAspetto, subscribeAspetto, TINTE, type Stile, type Tinta } from './theme.ts';
+import { getAspetto, subscribeAspetto, TINTE, type Tinta } from './theme.ts';
 
 export type ModoColori = 'chiaro' | 'scuro';
 /** Per palette e tema: variabile CSS («--bg») → colore «#rrggbb». */
 export type ColoriPersonali = Partial<Record<Tinta, Partial<Record<ModoColori, Record<string, string>>>>>;
 
 /** I colori che si possono cambiare, nell'ordine in cui compaiono nell'app. */
-export const VOCI_COLORE: { v: string; nome: string; desc: string; stili?: Stile[]; segue?: string }[] = [
+export const VOCI_COLORE: { v: string; nome: string; desc: string; segue?: string }[] = [
   { v: '--bg', nome: 'Sfondo', desc: 'fondo delle pagine, campo degli appunti' },
-  { v: '--card', nome: 'Schede', desc: 'note, riquadri, barra delle schede', stili: ['morbido'] },
+  { v: '--card', nome: 'Schede', desc: 'note, riquadri, barra delle schede' },
   { v: '--surface', nome: 'Superficie', desc: 'campi, targhette, barra di stato', segue: '--card' },
   { v: '--surface2', nome: 'Superficie 2', desc: 'pulsanti, testate dei progetti' },
   { v: '--line', nome: 'Filetti', desc: 'linee di separazione e contorno dei campi', segue: '--bg' },
   { v: '--ink', nome: 'Testo', desc: 'titoli, testo, targhetta del tempo' },
   { v: '--mid', nome: 'Testo secondario', desc: 'dettagli, riepiloghi, etichette, icone spente' },
-  { v: '--soft', nome: 'Testo tenue', desc: 'etichette, icone spente', stili: ['base'] },
-  { v: '--bordo-campo', nome: 'Bordo dei campi', desc: 'contorno di campi e caselle', stili: ['base'] },
   { v: '--accent', nome: 'Colore primario', desc: 'Fatta, +, scheda scelta, Inizia', segue: '--ink' },
   { v: '--accent-soft', nome: 'Primario tenue', desc: 'fondo della scheda scelta', segue: '--surface2' },
   { v: '--p1', nome: 'Priorità bassa', desc: 'targhetta della posizione', segue: '--mid' },
@@ -29,12 +27,10 @@ export const VOCI_COLORE: { v: string; nome: string; desc: string; stili?: Stile
 ];
 
 /**
- * I colori che si possono cambiare nello stile dato (il Morbido ha «Schede», il Flat «Testo tenue» e «Bordo dei campi»).
- * Nel Morbido alcuni colori sono sempre uguali a un altro (`segue`: superficie = schede, filetti = sfondo, primario = testo,
- * primario tenue = superficie 2, priorità bassa = testo secondario, vedi `styles.css`) e non si cambiano a parte.
+ * I colori che si possono cambiare. Altri sono sempre uguali a uno di questi (`segue`: superficie = schede, filetti = sfondo,
+ * primario = testo, primario tenue = superficie 2, priorità bassa = testo secondario, vedi `styles.css`) e non si cambiano a parte.
  */
-export const vociPerStile = (stile: Stile) =>
-  VOCI_COLORE.filter((x) => (!x.stili || x.stili.includes(stile)) && !(stile === 'morbido' && x.segue));
+export const VOCI_MODIFICABILI = VOCI_COLORE.filter((x) => !x.segue);
 
 /** Tema colore creato dall'utente: parte da una palette («base», che dà anche gli stili delle regole) e ha tutti i colori, chiaro e scuro. */
 export interface TemaColore { id: string; nome: string; base: Tinta; chiaro: Record<string, string>; scuro: Record<string, string> }
@@ -89,28 +85,27 @@ export const temaAttivo = (): TemaColore | undefined => temi.find((t) => t.id ==
 
 const modoAttuale = (): ModoColori => (document.documentElement.dataset.theme === 'dark' ? 'scuro' : 'chiaro');
 
-/** Scrive sul tag <html> i colori personali della palette e del tema attuali (nessuno con lo stile Vetro, che ha le sue palette). */
+/** Scrive sul tag <html> i colori personali della palette e del tema attuali. */
 function applicaColori() {
   const el = document.documentElement;
   SCRITTE.forEach((p) => el.style.removeProperty(p));
   const a = getAspetto();
-  if (a.stile === 'vetro') return;
   const modo = modoAttuale();
   const ta = temaAttivo();
   const c = ta ? ta[modo] : salvati[a.tinta]?.[modo];
   if (!c) return;
-  const ammesse = new Set(vociPerStile(a.stile).map((x) => x.v));
+  const ammesse = new Set(VOCI_MODIFICABILI.map((x) => x.v));
   for (const [k, v] of Object.entries(c)) {
     if (!ammesse.has(k)) continue;
     el.style.setProperty(k, v);
     if (k === '--accent') el.style.setProperty(modo === 'scuro' ? '--accent-d' : '--accent-l', v);
     if (k === '--accent-soft') el.style.setProperty(modo === 'scuro' ? '--accent-soft-d' : '--accent-soft-l', v);
   }
-  const barra = c[ammesse.has('--surface') ? '--surface' : '--card'];
+  const barra = c['--card'];
   if (barra && Capacitor.isNativePlatform()) void StatusBar.setBackgroundColor({ color: barra }).catch(() => undefined);
 }
 
-/** Legge i colori salvati e li applica, poi li riapplica a ogni cambio di stile, palette o tema. Da chiamare dopo avviaTema. */
+/** Legge i colori salvati e li applica, poi li riapplica a ogni cambio di palette o tema. Da chiamare dopo avviaTema. */
 export function avviaColoriPalette() {
   try {
     const raw = localStorage.getItem(KEY);

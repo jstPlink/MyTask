@@ -9,7 +9,7 @@ sta in [REGISTRO.md](REGISTRO.md).
   l'orologio Amazfit. Aperti: sezione 10.
 - **Come avviarla, metterla sul NAS, installare l'app Android:** [README.md](../README.md).
 - **Mockup:** `docs/mockup-*.html` (pubblici, con dati d'esempio) e `docs/mockups/` (locali, non pubblicati perché usano i dati
-  reali). Schede di stile: `docs/scheda-stile-flat.html` (il riferimento), `scheda-stile-morbido.html`, `scheda-stile-vetro.html`.
+  reali). Scheda di stile: `docs/scheda-stile-morbido.html`.
 - **Decisioni di dettaglio:** `docs/01-setup-decisioni.md` (registro locale, non pubblicato).
 
 ## Come si lavora sul progetto (regole dell'utente)
@@ -28,7 +28,7 @@ sta in [REGISTRO.md](REGISTRO.md).
 5. **Privacy:** niente screenshot del telefono (può mostrare notifiche private); per verificare si usano il browser o i test.
 6. **Test:** `npm run typecheck` e `npm test`. Per il codice Android basta compilare (`./gradlew :app:compileReleaseJavaWithJavac` in
    `web/android`, con `JAVA_HOME` e `ANDROID_HOME` come nella sezione 8.3).
-7. **Stile:** ogni modifica di stile va anche nella scheda Flat (`docs/scheda-stile-flat.html`), che è il riferimento.
+7. **Stile:** ogni modifica di stile va anche nella scheda `docs/scheda-stile-morbido.html`, che è il riferimento.
 
 ## 1. Mappa del codice
 
@@ -54,8 +54,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `web/src/ui/nav.tsx` | Pila «indietro», livelli (`useLayer`) |
 | `web/src/screens/` | Una schermata per file: `Oggi` (Priorità), `Fare` (Attività), `Scoprire` (Svago), `Curiosita`, `ItemDetail` (scheda), `Secondarie` (Altro, Aspetto, Account, Inbox, Completato…) |
 | `web/src/lib/` | Archivio locale (`store`), `sync`, `actions` (cambiare stato, completare), `sessione` (cronometro), `theme`, `coloriPalette` (colori personali e temi colore), `widget`, notifiche (`native`, `reminders`, `promemoriaTimer`, `notificaTimerSito`), hook (`hooks`) |
-| `web/src/styles.css` | Tutto lo stile; i blocchi in fondo sono per stile (`data-stile`) e per le righe piatte (`data-righe=piatte`) |
-| `web/src/stile-vetro.css` | Solo lo stile Vetro (`html[data-stile=vetro]`) |
+| `web/src/styles.css` | Tutto lo stile; in fondo i blocchi per le righe a altezza fissa (`data-righe=piatte`) |
 | `web/android/app/src/main/java/app/mytask/android/` | Codice nativo: plugin (`Haptica`, `Widget`, `Schermo`), widget (`WidgetBase`, `WidgetService`, `RigaFlat`, `WidgetDati`), `NotaRapidaActivity`, `AzioneActivity` |
 | `desktop/` | App Electron per Windows (finestra sul sito del server) |
 | `orologio/` | Mini-app Zepp OS per Amazfit GTR 3 Pro (vedi `orologio/README.md`) |
@@ -89,7 +88,7 @@ anche offline, e gira in Docker sul NAS dell'utente.
 
 - **Schede in basso** con icona e nome (Priorità, Attività, Esperienze, Svago, Curiosità: Priorità è una fiamma, le altre hanno la stessa icona del tipo di nota; le icone hanno tutte lo stesso tono), pillola dietro la scheda
   attiva, e il pulsante **«+»** per la cattura rapida (pieno nel colore del testo, senza contorno, con la croce nel colore
-  dello sfondo). Nel Morbido e nel Vetro la barra è più alta per stare sopra i gesti
+  dello sfondo). La barra è più alta per stare sopra i gesti
   di Android.
 - Sul sito largo Attività, Esperienze, Svago e Curiosità non hanno testata (né titolo né tasto del tema: stanno nella barra
   laterale); in Svago resta solo «Scopri», quando c'è il catalogo.
@@ -127,40 +126,28 @@ Sotto i 900 px il sito è identico al telefono.
 
 ## 4. Aspetto
 
-### 4.1 Stili, palette e temi (Impostazioni › Aspetto)
+### 4.1 Aspetto: tema, palette e colori (Impostazioni › Aspetto)
 
-Tutto si salva sul dispositivo e si applica con attributi di `<html>` (`web/src/lib/theme.ts`):
+Lo stile grafico è **uno solo** (quello che si chiamava «Morbido»): note e riquadri come schede chiare con ombra, angoli grandi (16 px,
+8 per le targhette), testate grigie, righe a altezza fissa (`data-righe=piatte`). Si scelgono solo tema e palette; tutto si salva sul
+dispositivo e si applica con attributi di `<html>` (`web/src/lib/theme.ts`):
 
 | Scelta | Valori | Attributo |
 |---|---|---|
 | Tema | Sistema, **Chiaro** (predefinito), Scuro | `data-theme` (`light`/`dark`) |
-| Stile | **Morbido** (predefinito, `morbido`), Vetro (`vetro`), Flat (`base`) | `data-stile` |
-| Palette di Morbido e Flat | Grafite, **Menta** (predefinita), Panna, Ghiaccio | `data-tinta` |
-| Palette del Vetro | Grafite, Ghiaccio, Turchese, Smeraldo, Salvia, Lime, Ambra, Arancio | `data-pal` |
+| Palette | Grafite, **Menta** (predefinita), Panna, Ghiaccio | `data-tinta` |
 
-- **Colori personali e temi colore** (`web/src/lib/coloriPalette.ts`; Flat e Morbido, non il Vetro): sotto la scelta della palette ci
-  sono i colori della palette in uso nel tema chiaro o scuro attuale, con selettore e codice: sfondo, superficie, superficie 2,
-  filetti, testo, testo secondario, colore primario, primario tenue, priorità bassa/media/alta; in più «Schede» nel Morbido e
-  «Testo tenue» e «Bordo dei campi» nel Flat. Nel Morbido il testo tenue è il testo secondario, il contorno dei campi usa i filetti,
-  il campo degli appunti ha il colore «Superficie 2», e tutti i riquadri (anche quelli in evidenza) il colore «Schede». Nel Morbido (chiaro e scuro) alcuni colori non sono a parte: superficie = schede,
-  filetti = sfondo, primario = testo, primario tenue = superficie 2, priorità bassa = testo secondario. Un
-  colore cambiato ha «↺» e c'è «Ripristina i colori di base». «＋ Nuovo tema colore» crea un tema con un nome copiando i colori in uso
-  (chiaro e scuro); i temi compaiono sotto le quattro palette, si scelgono, si rinominano e si eliminano. I colori vanno come proprietà
-  sul tag `<html>` (vincono sul foglio di stile); testo e sfondo vanno anche al «+» del widget e la superficie alla barra di stato.
-  Colori personali (chiave `coloriPalette`) e temi (chiave `temiColore`) si sincronizzano col server; il tema scelto è del dispositivo.
-- **Struttura unica delle righe:** in tutti gli stili `<html>` ha `data-righe=piatte`: righe a altezza fissa, targhette, cartelle
-  dei progetti, lista dei passi, barre della priorità nella scheda e rosso unico sono quelli del Flat. Gli stili cambiano solo
-  superfici, colori e angoli.
-- **Flat** (riferimento: `docs/scheda-stile-flat.html`): righe con filetti, sezioni a fascia, due misure di angolo (`--r-p` 8 px
-  per targhette, tab e chip; `--r-g` 14 px per il resto). Palette con sfondi e neutri propri in chiaro e in scuro, e l'accento
-  (Grafite #4B5058, Menta #2E7D63, Panna #B0693A, Ghiaccio #2F6DB0).
-- **Morbido** (`docs/scheda-stile-morbido.html`): note e riquadri come schede chiare con ombra, angoli grandi (16 px, 8 per le
-  targhette), testate grigie; usa le palette del Flat. Codice: blocchi «Stile Morbido» in fondo a `styles.css`.
-  I **colori delle priorità** sono gli originali in tutti gli stili e palette: grigio, giallo, rosso (#8A93A0 / #D9A400 / #D32F2F;
-  in scuro #7B8493 / #F4C542 / #FF6B6B); si possono cambiare per palette in Aspetto. Le proposte per palette restano in
+- **Colori personali e temi colore** (`web/src/lib/coloriPalette.ts`): sotto la scelta della palette ci sono i colori in uso nel tema
+  chiaro o scuro attuale, con selettore e codice: sfondo, schede, superficie 2, testo, testo secondario, priorità media e alta. Gli altri
+  seguono questi (superficie = schede, filetti = sfondo, primario = testo, primario tenue = superficie 2, priorità bassa = testo
+  secondario). Un colore cambiato ha «↺» e c'è «Ripristina i colori di base». «＋ Nuovo tema colore» crea un tema con un nome copiando i
+  colori in uso (chiaro e scuro); i temi compaiono sotto le quattro palette, si scelgono, si rinominano e si eliminano. I colori vanno
+  come proprietà sul tag `<html>` (vincono sul foglio di stile); testo e sfondo vanno anche al «+» del widget e le schede alla barra di
+  stato. Colori personali (chiave `coloriPalette`) e temi (chiave `temiColore`) si sincronizzano col server; il tema scelto è del
+  dispositivo.
+- I **colori delle priorità** sono gli originali in tutte le palette: grigio, giallo, rosso (#8A93A0 / #D9A400 / #D32F2F; in scuro
+  #7B8493 / #F4C542 / #FF6B6B); si possono cambiare per palette in Aspetto. Le proposte per palette restano in
   `docs/mockup-priorita-tinte.html`.
-- **Vetro** (`docs/scheda-stile-vetro.html`): carattere Figtree, pannelli di vetro, testate a fascia, palette proprie con colori di
-  significato (positivo, avvertenza gialla, negativo); in chiaro è piatto. Codice: `web/src/stile-vetro.css`.
 - Il vecchio `colore` d'accento (Verde, Petrolio, Indaco, `data-accent`) resta nel codice ma non si sceglie più: l'accento lo
   decide la palette.
 - **Barra di stato** dell'app Android: icone chiare o scure secondo il tema, sfondo uguale alla superficie della palette.
@@ -182,7 +169,7 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 - **Freccia** (`Freccia` in `ui/Icone.tsx`): una sola in tutta l'app, un triangolo pieno grande come il «Riprendi» della nota in corso,
   girato secondo il caso: in basso per le tendine, a destra per le righe che si aprono, in alto per richiudere, a sinistra per «Indietro».
 - **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
-  di stato. Da sinistra: **targhetta di posizione** (targhetta a punta piena col numero in classifica dentro, colore del livello: nel Morbido tre toni della palette, negli altri stili grigio, ambra, rosso;
+  di stato. Da sinistra: **targhetta di posizione** (targhetta a punta piena col numero in classifica dentro, colore del livello: tre toni della palette;
   per curiosità, esperienze e svago l'**icona del tipo**), il **titolo** su una riga e sotto la
   targhetta delle note (se c'è del testo), la **data** (solo testo: «entro 6 nov» per la scadenza, «5
   nov» per la data fissa, rossa da oggi in poi; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
@@ -218,7 +205,7 @@ Non promette un orario né di finire tutto in giornata: mostra le cose più prio
   posizione nella classifica unica. Le attività già avviate che non rientrano stanno dietro «Mostra N già avviate».
 - **In arrivo:** attività con data fissa nei prossimi giorni, senza numero (targhetta a punta tratteggiata).
 - **Esperienze** (sotto le curiosità, `esperienzeProposte`): fino a tre, diverse tra loro: una a caso tra le 5 con la data più prossima, una a caso tra le
-  5 più vicine (posizione del telefono, che resta sul dispositivo; senza posizione manca) e una a caso tra le 5 più interessanti. Il
+  5 più vicine (posizione del telefono, che resta sul dispositivo; senza posizione, come di solito sul computer, il posto va a un'altra delle interessanti: restano sempre tre) e una a caso tra le 5 più interessanti. Il
   caso cambia a ogni apertura dell'app.
 - **Curiosità** (titolo col numero): poche, a caso, cambiate a ogni apertura dell'app (7.13).
 - Un tocco su una riga apre la scheda della nota. Sul telefono, solo offline o con modifiche in attesa, lo stato di
@@ -641,9 +628,9 @@ Windows». Il sito dentro la finestra segue il server.
   numerato comune che, dopo un ridisegno (per esempio all'apertura dell'app), non corrisponde più: le immagini comparivano nei posti
   sbagliati. Dopo un aggiornamento dell'app (`MY_PACKAGE_REPLACED`) i widget si ricostruiscono comunque da capo.
 - **Lista scorrevole** (`WidgetService`, dati da `righeWidget` in `shared/widget.ts`): sezione **Attività** (lo stesso elenco di
-  Priorità) e **Curiosità** (quelle del turno). Ogni riga è quella dello stile Flat dell'app (`riga_flat.xml`, disegni a runtime in
+  Priorità) e **Curiosità** (quelle del turno). Ogni riga è come quella dell'app (`riga_flat.xml`, disegni a runtime in
   `RigaFlat.java`): targhetta di posizione (per le curiosità la lampadina col «?»), titolo, targhetta delle note e data sotto, a destra la stima o la targhetta del tempo
-  lavorato. Colori fissi del Flat grafite; il «+» (70 dp, `RigaFlat.piu`) è come nell'app, pieno nel colore del testo della palette con la croce nel colore dello sfondo (l'app li manda in `accento`),
+  lavorato. Colori fissi grigio grafite; il «+» (70 dp, `RigaFlat.piu`) è come nell'app, pieno nel colore del testo della palette con la croce nel colore dello sfondo (l'app li manda in `accento`),
   le targhette i colori originali delle priorità, grigio, giallo, rosso (l'app manda `priorita` vuoto; il campo «basso,medio,alto|scuri» resta per il futuro).
 - **Tocchi:** qualsiasi tocco (riga, intestazione, «Tutto fatto», sfondo) apre l'app sulla pagina Priorità (`AzioneActivity` accoda
   `priorita`, `consumaRichiestaPriorita` in `web/src/lib/widget.ts`). Il **+** apre la nota veloce.

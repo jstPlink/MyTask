@@ -65,8 +65,7 @@ async function applicaAzioni() {
 
 /** Testo e sfondo di ogni palette (chiaro|scuro): il «+» del widget è pieno nel colore del testo, con la croce nel colore dello sfondo. */
 const TESTI: Record<Tinta, string> = { grafite: '#3C3C3F|#F2F2F3', menta: '#36403B|#EDF3EF', panna: '#453F37|#F5EFE6', ghiaccio: '#36404B|#EBF1F8' };
-const SFONDI_MORBIDO: Record<Tinta, string> = { grafite: '#CBCBCD|#0F0F10', menta: '#C4D4C9|#0D1210', panna: '#D7D0C1|#14110D', ghiaccio: '#BCCDDC|#0D1117' };
-const SFONDI_FLAT: Record<Tinta, string> = { grafite: '#E8E8E9|#0F0F10', menta: '#E6EEE9|#0D1210', panna: '#F0EBE0|#14110D', ghiaccio: '#E6EEF4|#0D1117' };
+const SFONDI: Record<Tinta, string> = { grafite: '#CBCBCD|#0F0F10', menta: '#C4D4C9|#0D1210', panna: '#D7D0C1|#14110D', ghiaccio: '#BCCDDC|#0D1117' };
 /** Quello che va al widget: «testoChiaro|testoScuro|sfondoChiaro|sfondoScuro» della palette scelta nell'app (o del tema creato). */
 function coloriPiuWidget(): string {
   const a = getAspetto();
@@ -77,11 +76,10 @@ function coloriPiuWidget(): string {
     if (ta) return [ta.chiaro[v] ?? d[0], ta.scuro[v] ?? d[1]];
     return [colorePersonale(t, 'chiaro', v) ?? d[0], colorePersonale(t, 'scuro', v) ?? d[1]];
   };
-  const sfondi = a.stile === 'morbido' ? SFONDI_MORBIDO : SFONDI_FLAT;
-  return [...coppia('--ink', TESTI[t] ?? TESTI.grafite), ...coppia('--bg', sfondi[t] ?? sfondi.grafite)].join('|');
+  return [...coppia('--ink', TESTI[t] ?? TESTI.grafite), ...coppia('--bg', SFONDI[t] ?? SFONDI.grafite)].join('|');
 }
 
-/** Colori delle priorità per il widget: vuoto = quelli originali (grigio, giallo, rosso), uguali in tutti gli stili e palette. */
+/** Colori delle priorità per il widget: vuoto = quelli originali (grigio, giallo, rosso), uguali in tutte le palette. */
 function prioritaWidget(): string { return ''; }
 
 /** Manda al widget le righe di oggi, la sessione di lavoro e l'archivio (per la ricerca nel widget). */
