@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { getItem, saveItem } from '../lib/store.ts';
 import type { Item } from '../../../shared/types.ts';
 import { collezione, completatiCollezione } from '../../../shared/views.ts';
 import { useItems } from '../lib/hooks.ts';
@@ -40,7 +41,8 @@ function mescola(id: string, seme: number): number {
 }
 
 /** Riga di una voce: icona del tipo (con la posizione per le già viste) e, sotto, lo stato se è in corso o in pausa. */
-function RigaCollezione({ i, stella, classe, extra }: { i: Item; stella?: number; classe?: string; extra?: React.HTMLAttributes<HTMLElement> }) {
+function RigaCollezione({ i, stella, fatta, classe, extra }: { i: Item; stella?: number; fatta?: boolean; classe?: string; extra?: React.HTMLAttributes<HTMLElement> }) {
+  const chiusa = fatta ?? stella !== undefined;
   const nav = useNav();
   const meta = i.stato === 'in_corso' ? 'In corso' : i.stato === 'in_pausa' ? 'In pausa' : undefined;
   return (
@@ -49,13 +51,19 @@ function RigaCollezione({ i, stella, classe, extra }: { i: Item; stella?: number
       meta={meta || undefined}
       stella={stella}
       svago
-      senzaBarra={stella !== undefined}
+      daSmistare={i.daSmistare}
+      senzaBarra={chiusa}
       centrato
       voce={i}
-      fatta={stella !== undefined}
+      fatta={chiusa}
       classe={classe}
       extra={extra}
-      selected={nav.openId === i.id} onOpen={() => nav.push({ k: 'item', id: i.id })}
+      selected={nav.openId === i.id} onOpen={() => {
+        // aprendo una voce segnata in «Scopri» il «?» sparisce: l'ha vista, ora la metterà al suo posto
+        const viva = getItem(i.id);
+        if (viva?.daSmistare) saveItem({ ...viva, daSmistare: undefined });
+        nav.push({ k: 'item', id: i.id });
+      }}
     />
   );
 }
@@ -65,9 +73,10 @@ function RigaCollezione({ i, stella, classe, extra }: { i: Item; stella?: number
  * (salvato sul dispositivo). Tenendo premuta una riga la si sposta: l'ordine è la classifica delle preferite.
  */
 function GiaFatti({ voci, sub }: { voci: Item[]; sub: SubScoprire }) {
-  const posizione = new Map(voci.map((i, k) => [i.id, k + 1]));
+  // le voci da smistare (con il «?») non hanno ancora un posto: i numeri partono dalle altre
+  const posizione = new Map(voci.filter((i) => !i.daSmistare).map((i, k) => [i.id, k + 1]));
   return (
-    <GruppoFatte nome={NOMI_FATTI[sub]} n={voci.length} chiave={CHIAVE_FATTI} classifica
+    <GruppoFatte nome={NOMI_FATTI[sub]} n={voci.length} chiave={CHIAVE_FATTI} classifica blocco={50}
       sottoAperto="in ordine di preferenza"
       azione={voci.length >= 2 && (
         <button type="button" className="btn sobrio cf-caso" onClick={() => apriConfronto(voci[Math.floor(Math.random() * voci.length)])}>Riordina {NOMI_A_CASO[sub]} a caso</button>
@@ -85,7 +94,7 @@ function RigheFatte({ voci, quante, posizione }: { voci: Item[]; quante: number;
   return (
     <div ref={ord.cont} className="sz-corpo riordinabile">
       {ord.ordinati(visibili).map((i) => (
-        <RigaCollezione key={i.id} i={i} stella={posizione.get(i.id)}
+        <RigaCollezione key={i.id} i={i} stella={posizione.get(i.id)} fatta
           classe={ord.preso === i.id ? 'sollevata' : undefined}
           extra={ord.presa(i.id)} />
       ))}
@@ -116,9 +125,9 @@ export function Scoprire() {
       )}
       {scopri && <Scopri catalogo={catalogo} onChiudi={() => setScopri(false)} />}
       <div className="scroll">
-        {/* in cima le già fatte, come nelle altre schede; sotto la scelta tra film, serie, giochi, libri e ricette */}
-        <GiaFatti key={sub} voci={fatti} sub={sub} />
+        {/* in cima la scelta tra film, serie, giochi, libri e ricette; sotto le già fatte */}
         <Seg nav uguali voci={SUB} attivo={sub} onChange={(s) => { nav.setScoprireSub(s); setSeme(Math.random()); }} />
+        <GiaFatti key={sub} voci={fatti} sub={sub} />
         {lista.length === 0 && <Empty>Niente in lista.</Empty>}
         {lista.length >= 2 && <SceltaStasera key={`scelta-${sub}`} voci={lista} sub={sub} />}
         {lista.length > 0 && (

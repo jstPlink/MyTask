@@ -68,6 +68,8 @@ interface RowProps {
   rank?: number;
   /** Opera già vista (Svago): la posizione scelta dall'utente, scritta dentro il biglietto (`svago`). */
   stella?: number;
+  /** Opera segnata vista in «Scopri» e non ancora messa al suo posto: al posto del numero c'è un «?» rosso. */
+  daSmistare?: boolean;
   /** Riga dello Svago: la targhetta è il biglietto (con `stella` il numero tra le preferite). */
   svago?: boolean;
   /** Titolo normale anche se la nota è fatta (le opere già viste non si barrano). */
@@ -108,11 +110,11 @@ export function ClasseCasella(s: Stato): string {
  * Targhetta di una voce di Svago: lo schermo, uguale per film, serie, giochi, libri e ricette. Con `n` (opera già fatta) dentro
  * c'è il numero al posto del triangolino.
  */
-export function TargaSvago({ n, classe }: { n?: number; classe?: string }) {
+export function TargaSvago({ n, classe, domanda }: { n?: number; classe?: string; domanda?: boolean }) {
   return (
-    <span className={clsx('rank rank-svago', classe)} role={n !== undefined ? 'img' : undefined} aria-hidden={n === undefined ? true : undefined} aria-label={n !== undefined ? `${n}ª tra le preferite` : undefined}>
+    <span className={clsx('rank rank-svago', classe)} role={n !== undefined || domanda ? 'img' : undefined} aria-hidden={n === undefined && !domanda ? true : undefined} aria-label={domanda ? 'Da mettere al suo posto tra le preferite' : n !== undefined ? `${n}ª tra le preferite` : undefined}>
       <span className="sv-box">
-        {n === undefined ? <svg className="dt" viewBox="0 0 24 24" aria-hidden="true">{GLIFI.film}</svg> : <Schermo n={n} />}
+        {domanda ? <Schermo n="?" /> : n === undefined ? <svg className="dt" viewBox="0 0 24 24" aria-hidden="true">{GLIFI.film}</svg> : <Schermo n={n} />}
       </span>
     </span>
   );
@@ -137,7 +139,7 @@ export function dataFatta(i: Item, oggi: string): string {
  * - **senza `voce`** (anteprime, classifiche, liste semplici): titolo con `meta` sotto, parte destra libera (`right`) e casella
  *   semplice comandata da `done`/`onCheck`.
  */
-export function Row({ fatta, titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, stella, svago, senzaBarra, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
+export function Row({ fatta, daSmistare, titolo, meta, dettagli, right, conNote, tipo, level, rank, segnaposto, stella, svago, senzaBarra, voce, maniglia, classe, extra, check = 'circle', done, light, struck, centrato, selected, onCheck, onOpen }: RowProps) {
   // una nota «in corso» o «in pausa» mostra a destra il tempo lavorato con la barra della quota di stima
   const sessione = useSessione();
   const vs = voce ? statoVisto(voce.stato) : undefined;
@@ -166,7 +168,7 @@ export function Row({ fatta, titolo, meta, dettagli, right, conNote, tipo, level
   const body = voce ? (
     <>
       {maniglia && <span className="maniglia" data-grip aria-hidden="true"><i /></span>}
-      {targaTipo ?? (svago ? <TargaSvago n={stella} /> : <>
+      {targaTipo ?? (svago ? <TargaSvago n={stella} domanda={daSmistare} /> : <>
         {rank !== undefined && (
           <span className="rank et" aria-label={`Posizione ${rank}`}>
             <Targhetta n={rank} />

@@ -49,7 +49,7 @@ export const propostaDi = (i: Item): Proposta => ({
 
 /** La nota di catalogo diventa dell'utente, creata adesso: tra le cose da fare o, se `gia`, tra le già fatte «in passato». */
 export function faiMia(i: Item, gia: boolean, now: number): Item {
-  return { ...i, catalogo: undefined, creato: now, stato: gia ? 'fatto' : 'da_fare', completatoInPassato: gia || undefined };
+  return { ...i, catalogo: undefined, creato: now, stato: gia ? 'fatto' : 'da_fare', completatoInPassato: gia || undefined, daSmistare: gia || undefined };
 }
 
 /** Quanti titoli di ogni gruppo in un giro da 10: film e serie 9 dal 1996 in poi e 1 di prima; giochi per piattaforma. */

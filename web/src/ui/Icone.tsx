@@ -53,9 +53,9 @@ export function Fiamma({ size = 24 }: { size?: number }) {
 }
 
 /** Il numero scritto dentro una forma: più cifre, più piccolo. */
-function Numero({ n, x }: { n: number; x: number }) {
+function Numero({ n, x }: { n: number | string; x: number }) {
   const cifre = String(n).length;
-  return <text className="numero" x={x} y="12.3" fontSize={cifre > 2 ? 8 : cifre > 1 ? 9.8 : 12} textAnchor="middle" dominantBaseline="central">{n}</text>;
+  return <text className={n === '?' ? 'numero domanda' : 'numero'} x={x} y="12.3" fontSize={cifre > 2 ? 8 : cifre > 1 ? 9.8 : 12} textAnchor="middle" dominantBaseline="central">{n}</text>;
 }
 
 /**
@@ -80,7 +80,7 @@ export function Spunta({ size = 24 }: { size?: number }) {
 }
 
 /** Lo schermo dello Svago con dentro la posizione tra le preferite. */
-export function Schermo({ n }: { n: number }) {
+export function Schermo({ n }: { n: number | '?' }) {
   return (
     <svg className="dt targhetta" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <Forma corpo={<path d={SCHERMO} />} />

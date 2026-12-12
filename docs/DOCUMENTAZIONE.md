@@ -258,7 +258,7 @@ La lista delle aperte ha il titolo «Da fare» col numero di attività. Niente f
 recenti prima (`completate`).
 Tutti i gruppi delle già fatte (Attività, Esperienze, Svago, Curiosità) sono **una scheda sola**: chiusa mostra il numero, il nome e la freccia; aperta
 ha sotto il nome come sono ordinate, il pulsante tondo per richiudere e le righe fitte separate da una linea. Le righe sono
-**a blocchi di 30**, con «Mostra altro (n)» in fondo;
+**a blocchi di 30** (50 in Svago), con «Mostra altro (n)» in fondo;
 le righe **non sono barrate**. In Attività, Esperienze e Curiosità hanno solo il titolo e a destra la **data di completamento** (vuota se
 completata «In passato»), senza targhetta, stima né scadenza, tutte della stessa altezza (`fatta` di `Row` in `ui/kit.tsx`).
 
@@ -278,12 +278,14 @@ In alto cinque sotto-schede della stessa larghezza (Film, Serie, Giochi, Libri, 
 filtro per piattaforma. Le voci da fare compaiono in **ordine casuale**, nuovo a ogni ingresso nella scheda o nella sezione;
 ogni riga ha l'icona del suo tipo (4.3).
 
-**Già visti** («Già letti», «Già giocati», «Già fatte»…): in cima, sopra la scelta tra film, serie, giochi, libri e ricette, un gruppo
+**Già visti** («Già letti», «Già giocati», «Già fatte»…): subito sotto la scelta tra film, serie, giochi, libri e ricette, un gruppo
 collassabile con le voci completate del tipo; aperto o chiuso resta com'era (`mytask.intrattenimento.fatti`). Il numero
 è scritto da solo, senza riquadro (come in tutti i gruppi delle già fatte); aperto, ogni riga ha a sinistra solo il numero del posto e a destra la data di completamento. Sotto, la lista
 delle voci da fare ha il suo titolo («Da vedere», «Da giocare», «Da leggere», «Da cucinare»). La posizione è solo quella scelta dall'utente: tenendo premuta una riga (o trascinandola col mouse) la si
 sposta (`ordinaCompletati`, campo `ordine`, 0 = la preferita). Le opere mai spostate vengono dopo, le più recenti prima (quelle «In passato» per ultime)
-(`completatiCollezione`).
+(`completatiCollezione`). **In testa, con un «?» rosso al posto del numero**, ci sono le opere segnate «già viste» durante «Scopri»
+(campo `daSmistare`, la più recente prima): non contano nella numerazione; aprendole dalla lista il «?» sparisce e l'opera va in fondo,
+da mettere al suo posto con «Riordina».
 Nella scheda di un'opera già vista (barra grigia «Nª preferita su N») c'è il pulsante **«Riordina»** (con almeno due opere
 completate): apre il foglio «Meglio o peggio» (`ui/ConfrontoClassifica.tsx`, stato in `lib/confrontoClassifica.ts`). In alto c'è la
 classifica, in basso la domanda «X è meglio o peggio di Y?». Per un secondo e mezzo si vede il posto di partenza dell'opera; poi la sua riga va a metà e a ogni risposta scorre nel posto
@@ -405,7 +407,7 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
 **Tempo stimato** (`ui/CampoTempo.tsx`): non si scrive a mano; un foglio con tre rotelle (giorni 0-30, ore 0-23, minuti a passi di
 5). Oltre 24 ore compare l'avviso «Più di un giorno di lavoro» con il collegamento «Passa a progetto».
 
-**Commento:** segnando fatto un film, un libro, un gioco o simili si apre «Com'è andata?» con la data (di base oggi, si può cambiare) e un commento facoltativo. Niente voto:
+**Commento:** segnando fatto un film, un libro, un gioco o simili si apre «Com'è andata?» con la data (di base oggi, si può cambiare, oppure il tasto **«In passato»** per una cosa fatta tempo fa senza data) e un commento facoltativo. Niente voto:
 conta l'ordine delle preferite in «Già visti» (i voti vecchi restano nei dati ma non si vedono).
 
 **Avanzamento del progetto** (`ui/AvanzamentoProgetto.tsx`): completando un passo si apre per circa 4 secondi il pannello del

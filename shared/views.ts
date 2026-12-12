@@ -344,19 +344,21 @@ export function cambiaCompletamento(i: Item, giorno: string | 'passato'): Item {
 }
 
 /**
- * Le voci di questi tipi già completate (fatte o saltate): il gruppo «Già visti» di Svago. L'ordine è quello scelto dall'utente
- * trascinando le righe (`ordine`, 0 = la preferita); quelle mai spostate vengono dopo, le più recenti prima.
+ * Le voci di questi tipi già completate (fatte o saltate): il gruppo «Già visti» di Svago. In testa quelle «da smistare» (segnate
+ * viste in «Scopri», la più recente prima); poi l'ordine scelto dall'utente trascinando le righe (`ordine`, 0 = la preferita);
+ * quelle mai spostate vengono dopo, le più recenti prima.
  */
 export function completatiCollezione(items: Item[], tipi: Item['tipo'][]): Item[] {
   const quando = (i: Item) => i.completatoTs ?? ((i.completatoIl && Date.parse(i.completatoIl)) || 0);
   return live(items)
     .filter((i) => tipi.includes(i.tipo) && (i.stato === 'fatto' || i.stato === 'saltato') && !i.inbox)
-    .sort((a, b) => (a.ordine ?? 1e9) - (b.ordine ?? 1e9) || quando(b) - quando(a) || a.titolo.localeCompare(b.titolo, 'it'));
+    .sort((a, b) => Number(!!b.daSmistare) - Number(!!a.daSmistare) || (a.daSmistare && b.daSmistare ? b.creato - a.creato : 0) || (a.ordine ?? 1e9) - (b.ordine ?? 1e9) || quando(b) - quando(a) || a.titolo.localeCompare(b.titolo, 'it'));
 }
 
-/** Posizione di un'opera già vista tra le completate del suo tipo (1 = la preferita) e quante sono; undefined se non è completata. */
+/** Posizione di un'opera già vista tra le completate del suo tipo (1 = la preferita) e quante sono; undefined se non è completata o è ancora da smistare (quelle non contano nella classifica). */
 export function posizioneCompletato(items: Item[], voce: Item): { pos: number; tot: number } | undefined {
-  const lista = completatiCollezione(items, [voce.tipo]);
+  if (voce.daSmistare) return undefined;
+  const lista = completatiCollezione(items, [voce.tipo]).filter((i) => !i.daSmistare);
   const k = lista.findIndex((i) => i.id === voce.id);
   return k < 0 ? undefined : { pos: k + 1, tot: lista.length };
 }

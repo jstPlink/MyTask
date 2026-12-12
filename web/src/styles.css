@@ -1279,6 +1279,7 @@ html:not([data-stile=vetro]):not([data-stile=base]) .card.strong { background: v
 .rullo > span.gira { animation: rulla .8s cubic-bezier(.75, 0, .2, 1) both; }
 /* nella barra della scheda il numero scrive come il resto della riga */
 .prio-t b .rullo, .prio-t b .rullo span { font-size: inherit; font-weight: inherit; color: inherit; }
+.prio-t b:has(.rullo) { display: flex; align-items: center; line-height: 22px; } /* «3ª preferita»: numero che scorre e testo sulla stessa riga */
 @keyframes rulla { from { transform: translateY(0); } to { transform: translateY(var(--fine)); } }
 /* il foglio «Meglio o peggio» si apre sopra la finestra della scheda (nel sito largo è a z-index 30) */
 .dim.dim-confronto { z-index: 40; }
@@ -1311,6 +1312,7 @@ html .gia-fatti.aperta .sz-corpo > .row.row.row.sollevata { background: var(--su
 .gia-fatti .sz-corpo > .row .rank-svago .dt { filter: none; }
 .gia-fatti .sz-corpo > .row .rank-svago .forma { display: none; }
 .gia-fatti .sz-corpo > .row .rank-svago .numero { fill: var(--mid); font-size: 11px; }
+.gia-fatti .sz-corpo > .row .rank-svago .numero.domanda { fill: #e0453a; font-size: 16px; font-weight: 900; }
 /* in Svago le righe sono una classifica: il posto in un riquadro, pieno per i primi tre */
 .gia-fatti .mostra-altro { display: block; width: 100%; padding: 11px 0 7px; text-align: center; font-size: 13px; font-weight: 700; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
 .gia-fatti .mostra-altro span { color: var(--mid); font-weight: 500; }
@@ -1340,6 +1342,8 @@ html:root .gia-fatti.aperta .sz-corpo > .row.row.row.sollevata { background: var
 html:root .btn.danger.elimina-grande.elimina-grande { background: var(--warn); border-color: var(--warn); color: #fff; }
 html:root[data-theme=dark] .btn.danger.elimina-grande.elimina-grande { color: var(--bg); }
 .rec-data { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 14px; border-radius: var(--r-g, 14px); background: var(--surface2); font-weight: 700; }
+.rec-data.spenta { opacity: .5; }
+.rec-passato { margin-top: 8px; }
 .rec-data input { border: 0; background: transparent; color: inherit; font: inherit; text-align: right; }
 /* sito largo: i fogli (commento, confronto, stato) stanno sopra la finestra della nota, che ha z-index 30 */
 .shell .dim:has(+ .sheet) { z-index: 40; }

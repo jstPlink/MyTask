@@ -7,6 +7,7 @@ import { cambiaCompletamento, completatiCollezione } from '../../../shared/views
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
 import { getItems, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
+import { clsx } from '../lib/util.ts';
 import { BadgeTipo } from './Icone.tsx';
 import { useLayer } from './nav.tsx';
 
@@ -16,10 +17,12 @@ export function RecensioneSheet() {
   const item = useSyncExternalStore(subscribeRecensione, getRecensione);
   const [commento, setCommento] = useState('');
   const [giorno, setGiorno] = useState(today);
+  const [passato, setPassato] = useState(false);
 
   useEffect(() => {
     setCommento(item?.commento ?? '');
     setGiorno(today());
+    setPassato(false);
   }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export function RecensioneSheet() {
   const conferma = () => {
     const prima = item;
     const fatta = completa(item, today(), Date.now());
-    const dopo = { ...(giorno && giorno !== today() ? cambiaCompletamento(fatta, giorno) : fatta), commento: commento.trim() || undefined };
+    const dopo = { ...(passato ? cambiaCompletamento(fatta, 'passato') : giorno && giorno !== today() ? cambiaCompletamento(fatta, giorno) : fatta), commento: commento.trim() || undefined };
     saveItem(dopo);
     chiudiRecensione();
     mostraToast(`Segnat${femminile ? 'a' : 'o'} come ${parola}`, { label: 'Annulla', fn: () => saveItem(prima) });
@@ -60,10 +63,11 @@ export function RecensioneSheet() {
             <div className="t2">{NOMI_TIPO[item.tipo]}</div>
           </div>
         </div>
-        <label className="rec-data">
+        <label className={clsx('rec-data', passato && 'spenta')}>
           <span>{parola.charAt(0).toUpperCase() + parola.slice(1)} il</span>
-          <input type="date" max={today()} value={giorno} onChange={(e) => setGiorno(e.target.value)} />
+          <input type="date" max={today()} value={giorno} disabled={passato} onChange={(e) => setGiorno(e.target.value)} />
         </label>
+        <button type="button" className={clsx('chip rec-passato', passato && 'on')} aria-pressed={passato} onClick={() => setPassato(!passato)}>In passato</button>
         <textarea className="textarea" style={{ marginTop: 10 }} value={commento} placeholder="Un commento (facoltativo)" onChange={(e) => setCommento(e.target.value)} />
         <div className="btns">
           <button className="btn" onClick={chiudiRecensione}>Annulla</button>

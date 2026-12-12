@@ -453,3 +453,14 @@ test('priorità: tre esperienze diverse, una tra le prime per data, una vicina e
   }
   assert.equal(esperienzeProposte(tutte, OGGI, 1).length, 2, 'senza posizione manca quella vicina');
 });
+
+test('già fatte: le voci da smistare stanno in testa, più recente prima, e non contano nella classifica', () => {
+  const base = { tipo: 'film', stato: 'fatto', aggiornato: 1 } as const;
+  const a = { ...base, id: 'a', titolo: 'A', creato: 1, ordine: 0 } as Item;
+  const b = { ...base, id: 'b', titolo: 'B', creato: 1, ordine: 1 } as Item;
+  const x = { ...base, id: 'x', titolo: 'X', creato: 5, daSmistare: true, completatoInPassato: true } as Item;
+  const y = { ...base, id: 'y', titolo: 'Y', creato: 9, daSmistare: true, completatoInPassato: true } as Item;
+  assert.deepEqual(completatiCollezione([a, b, x, y], ['film']).map((i) => i.id), ['y', 'x', 'a', 'b']);
+  assert.equal(posizioneCompletato([a, b, x, y], x), undefined);
+  assert.deepEqual(posizioneCompletato([a, b, x, y], b), { pos: 2, tot: 2 });
+});

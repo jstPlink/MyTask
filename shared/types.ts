@@ -61,6 +61,8 @@ export interface Item {
   immagini?: string[];
   /** Nota di catalogo di «Scopri» (titolo preso da internet, non ancora dell'utente): è nell'account ma non compare in nessuna lista. */
   catalogo?: boolean;
+  /** Segnata «già vista» durante «Scopri»: sta in cima alle già fatte con un «?» rosso finché non la si apre per metterla al suo posto. */
+  daSmistare?: boolean;
   /** Anno di uscita (opere del catalogo). */
   anno?: number;
 

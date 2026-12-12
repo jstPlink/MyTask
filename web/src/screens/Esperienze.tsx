@@ -23,7 +23,6 @@ export function Esperienze() {
     <>
       {!nav.wide && <Top senzaTitolo title="Esperienze" right={<PulsanteAspetto />} />}
       <div className="scroll">
-        <GiaFatte tipi={['esperienza']} chiave="mytask.esperienze.fatte" />
         <RigheEsperienze />
       </div>
       <Fab />
@@ -114,6 +113,7 @@ function RigheEsperienze() {
   return (
     <>
       <Seg<OrdineEsperienze> uguali voci={[{ id: 'data', nome: 'Data' }, { id: 'luogo', nome: 'Luogo' }, { id: 'interesse', nome: 'Interesse' }, { id: 'perte', nome: 'Per te' }]} attivo={ordine} onChange={cambiaOrdine} />
+      <GiaFatte tipi={['esperienza']} chiave="mytask.esperienze.fatte" />
       {corpo}
     </>
   );

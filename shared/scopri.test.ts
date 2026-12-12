@@ -40,6 +40,6 @@ test('scopri: la nota di catalogo ha sempre lo stesso id e, quando diventa mia, 
   assert.deepEqual(n.immagini, [t.immagine]);
   assert.equal(propostaDi(n).descrizione, 'Sulla Luna.');
   const vista = faiMia(n, true, 500);
-  assert.deepEqual([vista.catalogo, vista.creato, vista.stato, vista.completatoInPassato], [undefined, 500, 'fatto', true]);
+  assert.deepEqual([vista.catalogo, vista.creato, vista.stato, vista.completatoInPassato, vista.daSmistare], [undefined, 500, 'fatto', true, true]);
   assert.equal(faiMia(n, false, 500).stato, 'da_fare');
 });
