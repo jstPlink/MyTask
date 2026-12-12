@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { livelloMargine } from '../../../shared/stima.ts';
-import { chiudiCompletamento, DURATA_COMPLETAMENTO_MS, getCompletamento, subscribeCompletamento } from '../lib/completamento.ts';
+import { chiudiCompletamento, DURATA_COMPLETAMENTO_MS, getCompletamento, subscribeCompletamento, type FoglioGiornata } from '../lib/completamento.ts';
+import { rispettoMedia } from '../../../shared/giornata.ts';
 import { clsx, durataLavoro, nomeTempo } from '../lib/util.ts';
 import { useLayer, useNav } from './nav.tsx';
 
@@ -15,7 +16,7 @@ export function CompletamentoSheet() {
   const c = useSyncExternalStore(subscribeCompletamento, getCompletamento);
   const nav = useNav();
   // chiusura: si torna a Priorità (la scheda e la pila cambiano insieme alla chiusura del foglio, che così non passa dalla cronologia)
-  const fine = () => { nav.setTab('oggi'); chiudiCompletamento(); };
+  const fine = () => { if (!c || !('giornata' in c) || c.tornaAPriorita) nav.setTab('oggi'); chiudiCompletamento(); };
   const fineRef = useRef(fine);
   fineRef.current = fine;
   useLayer('completamento', !!c, () => fineRef.current());
@@ -27,6 +28,7 @@ export function CompletamentoSheet() {
   }, [c]);
 
   if (!c) return null;
+  if ('giornata' in c) return <FoglioDellaGiornata c={c} chiudi={fine} />;
   const { stimaMin, realeMin } = c;
   const cambia = c.margineA !== c.margineDa;
   const punti = c.margineA - c.margineDa;
@@ -116,6 +118,61 @@ export function CompletamentoSheet() {
           )}
           {motivo && <div className="cmp-motivo">{motivo}</div>}
           <div className={clsx('cmp-frase', col(c.margineA))}>{frase}</div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Il foglio delle note senza stima: tre blocchi che compaiono uno alla volta, ognuno animato appena arriva (i tempi sono in
+ * `styles.css`, `.gio-*`): il contatore di oggi che scatta di uno, i giorni della settimana con quello di oggi che si riempie e il
+ * confronto con la media. Si chiude come l'altro foglio.
+ */
+function FoglioDellaGiornata({ c, chiudi }: { c: FoglioGiornata; chiudi: () => void }) {
+  const { oggi, ieri, settimana, giorno, media } = c.giornata;
+  const prima = Math.max(0, oggi - 1);
+  const diff = oggi - ieri;
+  const giorni = settimana.filter(Boolean).length;
+  const massimo = Math.max(oggi, media, 1) * 1.25;
+  const largo = (n: number) => `${(n / massimo) * 100}%`;
+  const da = rispettoMedia(prima, media);
+  const a = rispettoMedia(oggi, media);
+  const numero = (x: number) => x.toLocaleString('it-IT', { maximumFractionDigits: 1 });
+  return (
+    <>
+      <div className="dim cmp-dim" onClick={chiudi} />
+      <div className="sheet cmp-sheet gio" role="dialog" aria-label={`Fatta: ${c.titolo}`} onClick={chiudi}>
+        <div className="gio-sez">
+          <div className="gio-riga">
+            <span className="gio-num" aria-label={String(oggi)}><span><b>{prima}</b><b>{oggi}</b></span></span>
+            <div className="gio-testo">
+              <strong>{oggi === 1 ? 'completata oggi' : 'completate oggi'}</strong>
+              <small>{diff > 0 ? `${diff === 1 ? 'una' : diff} in più di ieri` : diff === 0 ? 'come ieri' : `ieri erano ${ieri}`}</small>
+            </div>
+            <span className="gio-piu">+1</span>
+          </div>
+        </div>
+        <div className="gio-sez">
+          <div className="gio-riga"><strong>Questa settimana</strong><small className="gio-dx">{giorni} {giorni === 1 ? 'giorno' : 'giorni'} su 7</small></div>
+          <div className="gio-giorni">
+            {['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((nome, k) => (
+              <div key={k}>
+                {k === giorno
+                  ? <i className={prima > 0 ? 'pieno' : 'oggi'}><b>✓</b></i>
+                  : <i className={settimana[k] ? 'pieno' : undefined}>{settimana[k] ? '✓' : ''}</i>}
+                <span>{nome}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="gio-sez">
+          <div className="gio-riga">
+            <strong>Rispetto alla tua media</strong>
+            <span className={clsx('gio-esito', da !== a && 'cambia')}>{da !== a && <span className="da">{da}</span>}<span className="a">{a}</span></span>
+          </div>
+          <div className="gio-barra"><span>Oggi</span><div><i className="gio-cresce" style={{ ['--da' as string]: largo(prima), ['--a' as string]: largo(oggi) }} /></div><b>{oggi}</b></div>
+          <div className="gio-barra"><span>Media</span><div><i style={{ width: largo(media) }} /></div><b>{numero(media)}</b></div>
         </div>
       </div>
     </>

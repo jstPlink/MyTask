@@ -43,6 +43,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
 | `shared/scopri.ts` | «Scopri»: note di catalogo, duelli tra i titoli, quote per anno e piattaforma |
 | `shared/pezzi.ts` | Invio delle modifiche al server a pezzi |
+| `shared/giornata.ts` | Riepilogo del giorno per il foglio delle note senza stima |
 | `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (quarti, terzi, metà; voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
 | `shared/sessione.ts` | Cronometro «in corso» (sessione di lavoro), blocco della stima, notifiche periodiche del timer |
@@ -470,6 +471,12 @@ importanza 3 → 21; importanza 3 e scadenza tra 5 giorni → 43.
 - **Tempo misurato dall'app:** il tempo reale (`durataRealeMin`) è quello del cronometro (`lavoratoMs`, almeno 30 secondi). Senza
   cronometro non si registra nulla. Dopo il completamento: «Fatto in 1 h 30 (stimati 2 ore)» e il foglio del margine
   (`ui/CompletamentoSheet.tsx`).
+- **Note senza stima** (attività, curiosità, esperienze): completandole si apre un foglio con tre blocchi che compaiono uno alla
+  volta, ognuno animato: **completate oggi** (il numero scatta di uno, «una in più di ieri», «+1»), **questa settimana** (sette
+  pallini, quello di oggi si riempie) e **rispetto alla tua media** (barre di oggi e della media delle ultime 4 settimane, con
+  l'etichetta «sotto la media», «in media» o «+20%»). Si contano attività, progetti, curiosità ed esperienze completate, non le opere
+  dello Svago né quelle «in passato» (`shared/giornata.ts`, con test). Dura 8 secondi, si chiude anche toccandolo; si resta dove si
+  era, tranne dalla schermata «in corso», che torna a Priorità.
 
 ### 7.5 Progetti e passi
 

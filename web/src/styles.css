@@ -1368,3 +1368,44 @@ html:root .cb.cb.done { border-radius: 50%; }
 .sp-fonti { margin-top: 6px; font-size: 9.5px; }
 /* sito largo: le schede senza testata non partono attaccate al bordo in alto */
 .shell main .scroll:first-child { padding-top: 20px; }
+
+/* ---- Foglio delle note senza stima: contatore, settimana e media, un blocco alla volta (ui/CompletamentoSheet.tsx) ---- */
+.sheet.cmp-sheet.gio { padding: 4px 18px; }
+.gio-sez { padding: 14px 0; border-bottom: 1px solid var(--bg); animation: gio-arriva .5s ease-out both; }
+.gio-sez:last-child { border-bottom: 0; }
+.gio-sez:nth-child(1) { animation-delay: .1s; }
+.gio-sez:nth-child(2) { animation-delay: 1.7s; }
+.gio-sez:nth-child(3) { animation-delay: 3.4s; }
+.gio-riga { display: flex; align-items: center; gap: 12px; }
+.gio-riga strong { font-size: 14px; font-weight: 650; }
+.gio-riga small { font-size: 12px; color: var(--mid); }
+.gio-testo { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.gio-dx { margin-left: auto; }
+.gio-num { height: 40px; overflow: hidden; min-width: 28px; text-align: center; }
+.gio-num > span { display: block; animation: gio-scatta .5s cubic-bezier(.3, 1.3, .4, 1) 1s both; }
+.gio-num b { display: block; height: 40px; line-height: 40px; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gio-piu, .gio-esito span { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--ink); color: var(--bg); }
+.gio-piu { animation: gio-spunta .5s ease-out 1.1s both; }
+.gio-giorni { display: flex; justify-content: space-between; margin-top: 12px; }
+.gio-giorni > div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--mid); }
+.gio-giorni i { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--ink) 16%, transparent); display: grid; place-items: center; font-style: normal; font-size: 13px; color: var(--bg); }
+.gio-giorni i.pieno { background: var(--ink); border-color: var(--ink); }
+.gio-giorni i.oggi { border: 2px dashed var(--ink); }
+.gio-giorni i b { position: absolute; inset: -2px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; animation: gio-spunta .7s ease-out 2.6s both; }
+.gio-esito { margin-left: auto; position: relative; display: inline-grid; justify-items: end; }
+.gio-esito span { grid-area: 1 / 1; }
+.gio-esito .da { background: var(--surface2); color: var(--ink); animation: gio-esce .3s ease-out 4.3s both; }
+.gio-esito.cambia .a { animation: gio-spunta .6s ease-out 4.6s both; }
+.gio-barra { display: flex; align-items: center; gap: 10px; margin-top: 9px; font-size: 12px; color: var(--mid); }
+.gio-barra > span { width: 42px; }
+.gio-barra > div { flex: 1; height: 10px; border-radius: 6px; background: var(--surface2); overflow: hidden; }
+.gio-barra i { display: block; height: 100%; border-radius: 6px; background: var(--mid); opacity: .7; }
+.gio-barra i.gio-cresce { background: var(--ink); opacity: 1; width: var(--a); animation: gio-cresce 1s cubic-bezier(.4, 0, .2, 1) 4.3s both; }
+.gio-barra > b { width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+@keyframes gio-arriva { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes gio-scatta { from { transform: translateY(0); } to { transform: translateY(-40px); } }
+.gio-num > span { transform: translateY(-40px); }
+@keyframes gio-spunta { 0% { opacity: 0; transform: scale(.4); } 65% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes gio-esce { to { opacity: 0; } }
+@keyframes gio-cresce { from { width: var(--da); } to { width: var(--a); } }
+@media (prefers-reduced-motion: reduce) { .gio * { animation-duration: .01s !important; animation-delay: 0s !important; } }

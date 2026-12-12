@@ -1,3 +1,4 @@
+import type { Giornata } from '../../../shared/giornata.ts';
 import type { LivelloMargine } from '../../../shared/stima.ts';
 // Stato del foglio che compare dopo aver completato una nota di cui si conosce il tempo reale: confronto tra
 // stimato e reale e margine d'errore aggiornato. Piccolo store con ascoltatori; il disegno è in ui/CompletamentoSheet.tsx.
@@ -19,17 +20,25 @@ interface Completamento {
   oggi?: BarraNotaFoglio;
 }
 
+/** Dati del foglio delle note senza stima (completate oggi, settimana, media). */
+export interface FoglioGiornata {
+  titolo: string;
+  giornata: Giornata;
+  /** Chiudendo si torna a Priorità (dalla schermata «in corso» a tutto schermo); altrimenti si resta dove si era. */
+  tornaAPriorita: boolean;
+}
+
 /** Il foglio resta aperto il tempo dell'animazione più 2 secondi, poi si chiude da solo. */
 export const DURATA_COMPLETAMENTO_MS = 8000;
 
-let corrente: Completamento | undefined;
+let corrente: Completamento | FoglioGiornata | undefined;
 const listeners = new Set<() => void>();
 
 export const getCompletamento = () => corrente;
 export const subscribeCompletamento = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 
 /** Apre il foglio con questi dati. */
-export function mostraCompletamento(c: Completamento) {
+export function mostraCompletamento(c: Completamento | FoglioGiornata) {
   corrente = c;
   listeners.forEach((l) => l());
 }

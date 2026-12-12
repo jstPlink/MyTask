@@ -1,7 +1,7 @@
 // Azioni sulle voci (creare, completare, cambiare stato, ordinare i passi): unico punto in cui la logica di dominio
 // condivisa (shared/) incontra l'archivio locale, i toast e i fogli di conferma. Le schermate chiamano queste funzioni.
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
-import { formatShort, today } from '../../../shared/dates.ts';
+import { toISO, formatShort, today } from '../../../shared/dates.ts';
 import { completa, riapri } from '../../../shared/recurrence.ts';
 import { isOpen } from '../../../shared/priority.ts';
 import { avanzamento, figli } from '../../../shared/views.ts';
@@ -10,6 +10,7 @@ import { barraNota, margineAtteso, ultimeNote } from '../../../shared/stima.ts';
 import { dopoCompletamento, fermaSessioneSe, lasciaInCorsoSolo, passaA, tempoDi } from './sessione.ts';
 import { avviabile, minutiMisurati } from '../../../shared/sessione.ts';
 import { mostraCompletamento } from './completamento.ts';
+import { giornata } from '../../../shared/giornata.ts';
 import { mostraToast } from './toast.ts';
 import { newId, nomeTempo } from './util.ts';
 import { chiediRecensione } from './recensione.ts';
@@ -23,6 +24,7 @@ export function nuovaVoce(p: Partial<Item> & { tipo: Tipo; titolo: string }): It
 
 /** Tipi per cui, prima di segnarli fatti, si chiede un commento (foglio «Com'è andata?»). */
 const TIPI_CON_VOTO = new Set<Tipo>(['film', 'serie', 'gioco', 'libro', 'ricetta']);
+const SENZA_STIMA = new Set<Tipo>(['azione', 'curiosita', 'esperienza']);
 
 /** Il progetto com'è adesso: passi (checklist e voci figlie) e avanzamento; il passo `idTarget` risulta ancora da fare. */
 function fotografaProgetto(progetto: Item, idTarget: string) {
@@ -63,9 +65,13 @@ export function completaVoce(item: Item, ora = Date.now(), opzioni: { sempreFogl
   // con il tempo misurato e una stima si apre il foglio con il confronto e il margine d'errore aggiornato
   // con il tempo misurato e una stima si apre il foglio con il confronto; da «in corso» a tutto schermo (`sempreFoglio`) si apre sempre
   // per le attività, anche senza stima o con un tempo troppo breve (allora il margine non cambia e il foglio lo spiega)
-  const confronto = (durata && item.sforzoMin) || (opzioni.sempreFoglio && misurabile)
-    ? () => mostraCompletamento({ titolo: item.titolo, stimaMin: item.sforzoMin, realeMin: durata, margineDa: Math.round(margineDa * 100), margineA: Math.round(margineAtteso(getItems()) * 100), note, oggi: oggiPc })
-    : undefined;
+  // senza stima non c'è niente da confrontare: si mostra la giornata (completate oggi, settimana, media)
+  const senzaStima = !item.sforzoMin && SENZA_STIMA.has(item.tipo) && toISO(new Date(ora)) === oggi;
+  const confronto = senzaStima
+    ? () => mostraCompletamento({ titolo: item.titolo, giornata: giornata(getItems(), oggi), tornaAPriorita: !!opzioni.sempreFoglio })
+    : (durata && item.sforzoMin) || (opzioni.sempreFoglio && misurabile)
+      ? () => mostraCompletamento({ titolo: item.titolo, stimaMin: item.sforzoMin, realeMin: durata, margineDa: Math.round(margineDa * 100), margineA: Math.round(margineAtteso(getItems()) * 100), note, oggi: oggiPc })
+      : undefined;
 
   if (progetto && fotoPrima) mostraAvanzamento({ ...fotoPrima, dopo: avanzamento(progetto, getItems()), alTermine: confronto });
   else confronto?.();
