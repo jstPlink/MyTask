@@ -234,3 +234,4 @@ Storico dei cambiamenti, una riga per versione (la più recente in fondo). Molte
 | 2026-12-12 | 0.184.0 | «In passato» nel foglio «Com'è andata?», opere segnate viste in «Scopri» in testa a «Già visti» con «?» rosso, «Mostra altro» a 50 in Svago, barra dei tipi (e in Esperienze quella dell'ordine) sopra «Già visti», testo della posizione allineato |
 | 2026-12-12 | 0.185.0 | Tolti gli stili Vetro e Flat: resta un solo stile (l'ex Morbido) con le sue palette; in Priorità le esperienze proposte sono sempre tre anche senza posizione |
 | 2026-12-12 | 0.186.0 | Completando una nota senza stima: foglio animato con completate oggi, giorni della settimana e confronto con la media |
+| 2026-12-12 | 0.187.0 | Swipe «In corso» porta subito alla schermata in corso (il clic non apre più la nota); «Inizia», «Riprendi» e «Fatta» chiudono la nota anche sul telefono |

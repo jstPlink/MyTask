@@ -16,7 +16,7 @@ import { livelloPriorita, dueDate, componentiPunteggio, score, withInheritance }
 import { avanzamento, cambiaCompletamento, classificaPriorita, figli, luoghiUsati, posizioneCompletato, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
 import { useAdesso, useItems, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
-import { cambiaStato, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
+import { cambiaStatoDaNota, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
 import { getItem, removeItem, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { apriStatoMenu } from '../lib/statoMenu.ts';
@@ -465,16 +465,15 @@ function TitoloNota({ valore, onChange, autoFocus }: { valore: string; onChange:
 /**
  * Barra in fondo alla scheda: «Fatta» (verde pieno) a sinistra; a destra «Inizia» se la nota non è mai partita, «Riprendi»
  * se è già stata iniziata (tutti e due solo con il contorno nel colore d'accento), solo per le attività: le altre note hanno solo «Fatta». La pausa è nella schermata a tutto schermo del timer. Tenendo premuto «Fatta» si apre il menu di tutti gli
- * stati (in pausa, da fare). Una nota fatta ha solo «Riapri». Sul sito largo «Inizia» e «Riprendi» chiudono
- * anche la finestra della nota.
+ * stati (in pausa, da fare). Una nota fatta ha solo «Riapri». «Inizia», «Riprendi» e «Fatta» chiudono anche la nota
+ * (tranne «Fatta» sulle opere dello Svago, dove resta per il voto).
  */
 function BarraStato({ voce, lavoratoMs, prima }: { voce: Item; lavoratoMs: number; prima: () => void }) {
   const s = statoVisto(voce.stato);
   const timer = useRef<number | undefined>(undefined);
   const lungo = useRef(false);
   const nav = useNav();
-  // sul sito largo, mettendo la nota in corso («Inizia», «Riprendi») la finestra della nota si chiude e resta il timer
-  const vai = (stato: Stato) => { prima(); cambiaStato(getItem(voce.id) ?? voce, stato); if (stato === 'in_corso' && nav.wide) nav.pop(); };
+  const vai = (stato: Stato) => { prima(); cambiaStatoDaNota(getItem(voce.id) ?? voce, stato, nav.chiudiNotaPoi); };
   if (s === 'fatto') {
     return (
       <div className="barra-stato">

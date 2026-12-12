@@ -23,7 +23,7 @@ export function nuovaVoce(p: Partial<Item> & { tipo: Tipo; titolo: string }): It
 }
 
 /** Tipi per cui, prima di segnarli fatti, si chiede un commento (foglio «Com'è andata?»). */
-const TIPI_CON_VOTO = new Set<Tipo>(['film', 'serie', 'gioco', 'libro', 'ricetta']);
+export const TIPI_CON_VOTO = new Set<Tipo>(['film', 'serie', 'gioco', 'libro', 'ricetta']);
 const SENZA_STIMA = new Set<Tipo>(['azione', 'curiosita', 'esperienza']);
 
 /** Il progetto com'è adesso: passi (checklist e voci figlie) e avanzamento; il passo `idTarget` risulta ancora da fare. */
@@ -88,6 +88,16 @@ export function completaVoce(item: Item, ora = Date.now(), opzioni: { sempreFogl
   } else {
     mostraToast(confronto ? 'Fatto' : durata ? `Fatto in ${nomeTempo(durata)}${item.sforzoMin ? ` (stimati ${nomeTempo(item.sforzoMin)})` : ''}` : 'Fatto', { label: 'Annulla', fn: () => saveItem(prima) });
   }
+}
+
+/**
+ * Cambio di stato scelto dalla nota aperta: mettendola in corso o segnandola fatta la nota si chiude prima, così si vedono la
+ * schermata «in corso» e il foglio di fine lavoro. Restano aperte le opere con il voto e i cambi a «da fare» o «in pausa».
+ */
+export function cambiaStatoDaNota(item: Item, nuovo: Stato, chiudiNotaPoi: (azione: () => void) => void) {
+  const chiude = nuovo === 'in_corso' ? avviabile(item) : nuovo === 'fatto' && statoVisto(item.stato) !== 'fatto' && (!TIPI_CON_VOTO.has(item.tipo) || !!item.ricorrenza);
+  if (chiude) chiudiNotaPoi(() => cambiaStato(item, nuovo));
+  else cambiaStato(item, nuovo);
 }
 
 /**

@@ -158,9 +158,9 @@ export function Row({ fatta, daSmistare, titolo, meta, dettagli, right, conNote,
   const oggi = useOggi();
   // Scorrimento della riga (solo attività da fare o in pausa): in tutte e due le direzioni la mette «in corso». Per segnarla
   // fatta bisogna aprirla o metterla prima in corso (dalla schermata a tutto schermo), così un gesto sbagliato non chiude niente.
-  // sul sito largo, se è aperta la finestra di una nota, mettendo in corso una riga la finestra si chiude e resta il timer
+  // se è aperta una nota (la riga è un passo di un progetto), mettendo in corso si chiude e si passa alla schermata «in corso»
   const nav = useNav();
-  const inCorso = voce ? { testo: 'In corso', tipo: 'corso' as const, esegui: () => { cambiaStato(voce, 'in_corso'); if (nav.wide && nav.openId) nav.pop(); } } : undefined;
+  const inCorso = voce ? { testo: 'In corso', tipo: 'corso' as const, esegui: () => { const avvia = () => cambiaStato(voce, 'in_corso'); if (nav.openId) nav.chiudiNotaPoi(avvia); else avvia(); } } : undefined;
   const azioni: AzioniScorrimento | undefined = voce && inCorso && avviabile(voce) && (vs === 'da_fare' || vs === 'in_pausa')
     ? { destra: inCorso, sinistra: inCorso }
     : undefined;

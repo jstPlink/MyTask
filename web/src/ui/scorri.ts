@@ -85,10 +85,12 @@ export function useScorri(azioni: AzioniScorrimento | undefined, soloDito: boole
     azione?.esegui();
   };
 
-  if (!azioni) return undefined;
+  // il clic che segue uno scorrimento va ignorato anche se intanto la riga ha perso le sue azioni (è passata «in corso»):
+  // altrimenti aprirebbe la nota sopra la schermata del timer
+  if (!azioni && !appena.current) return undefined;
   return {
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
-      if (e.button !== 0 || (soloDito && e.pointerType === 'mouse')) return;
+      if (!correnti.current || e.button !== 0 || (soloDito && e.pointerType === 'mouse')) return;
       if ((e.target as HTMLElement).closest(IGNORA)) return;
       g.current = { pid: e.pointerId, x: e.clientX, y: e.clientY, el: e.currentTarget, dx: 0, attivo: false, pronto: false };
     },

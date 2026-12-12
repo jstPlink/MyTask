@@ -389,8 +389,10 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
 6. **Elimina** (cancellazione logica).
 7. **Barra in fondo:** «Fatta» pieno nel colore primario a sinistra; a destra, solo per le attività, «▶ Inizia» (nota mai partita)
    o «↻ Riprendi» (già iniziata), a contorno. Tenendo premuto «Fatta» si apre il menu di tutti gli stati (`StatoMenu`). Una nota fatta ha
-   solo «Riapri». I progetti non hanno stato proprio (dipende dai passi). Sul sito largo «Inizia» e «Riprendi»
-   chiudono la finestra della nota (resta il timer); lo stato nuovo non viene riscritto dal salvataggio all'uscita.
+   solo «Riapri». I progetti non hanno stato proprio (dipende dai passi). «Inizia», «Riprendi» e «Fatta»
+   chiudono anche la nota, su telefono e computer: si passa alla schermata «in corso» o al foglio di fine lavoro (restano aperte
+   le opere dello Svago, per il voto). Lo stesso vale mettendo in corso un passo di un progetto scorrendo la sua riga. Lo stato
+   nuovo non viene riscritto dal salvataggio all'uscita.
 
 **Tempo stimato** (`ui/CampoTempo.tsx`): non si scrive a mano; un foglio con tre rotelle (giorni 0-30, ore 0-23, minuti a passi di
 5). Oltre 24 ore compare l'avviso «Più di un giorno di lavoro» con il collegamento «Passa a progetto».

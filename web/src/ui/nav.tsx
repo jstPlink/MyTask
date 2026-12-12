@@ -34,6 +34,8 @@ export interface Nav {
   capture: boolean;
   /** Finestre aperte sopra la schermata (cattura, mese, voto…): ognuna ha una voce nella cronologia, così "indietro" le chiude per prime. */
   layers: string[];
+  /** Chiude la nota aperta (appena non ci sono più finestre sopra) e poi fa `azione`: i pannelli che ne nascono restano in vista. */
+  chiudiNotaPoi: (azione: () => void) => void;
   openLayer: (id: string) => void;
   closeLayer: (id: string) => void;
   /** Testo con cui si apre la cattura rapida (dalla barra in alto). */

@@ -141,6 +141,19 @@ export function App() {
     else if (cur.stack.length) metti({ ...cur, stack: cur.stack.slice(0, -1) });
   }, []);
 
+  // completando o mettendo in corso dalla nota (o da una sua riga), prima si chiude la nota: così restano in vista la
+  // schermata «in corso» e i fogli che seguono. Se c'è ancora una finestra sopra (il menu degli stati) si aspetta che si chiuda.
+  const chiudiNotaPoi = useCallback((azione: () => void) => {
+    const prova = (giri: number, chiusa: boolean) => {
+      const cur = snapRef.current;
+      const occupato = indietroInCorso.current || cur.layers.length > 0;
+      if (occupato && giri < 40) { setTimeout(() => prova(giri + 1, chiusa), 25); return; }
+      if (!chiusa && !occupato && cur.stack[cur.stack.length - 1]?.k === 'item') { indietro(); setTimeout(() => prova(giri + 1, true), 0); return; }
+      azione();
+    };
+    prova(0, false);
+  }, [indietro]);
+
   // tasto indietro del telefono: chiude il pannello in cima, poi risale la pila; a pila vuota esce dall'app
   useEffect(() => {
     if (!NATIVO) return;
@@ -187,8 +200,8 @@ export function App() {
 
   const nav = useMemo<Nav>(() => ({
     tab, setTab, vaTab, stack, push, pop, scoprireSub, setScoprireSub,
-    capture, layers, openLayer, closeLayer, captureText, openCapture, wide, xl, vai, openId, query, setQuery, nuova,
-  }), [tab, setTab, vaTab, stack, push, pop, scoprireSub, setScoprireSub, capture, layers, openLayer, closeLayer, captureText, openCapture, wide, xl, vai, openId, query, nuova]);
+    capture, layers, openLayer, closeLayer, chiudiNotaPoi, captureText, openCapture, wide, xl, vai, openId, query, setQuery, nuova,
+  }), [chiudiNotaPoi, tab, setTab, vaTab, stack, push, pop, scoprireSub, setScoprireSub, capture, layers, openLayer, closeLayer, captureText, openCapture, wide, xl, vai, openId, query, nuova]);
 
   // un tocco sul widget della Home apre la pagina Priorità (anche se l'app era già aperta su un'altra schermata)
   useEffect(() => {
