@@ -136,7 +136,7 @@ public class WidgetService extends RemoteViewsService {
             boolean haData = !data.isEmpty();
             v.setViewVisibility(R.id.bd, haNote || haData ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.nota_img, haNote ? View.VISIBLE : View.GONE);
-            if (haNote) RigaFlat.immagine(v, R.id.nota_img, RigaFlat.targhettaNote(c, ink, Color.parseColor(s ? "#1D1F23" : "#FAFAFA")));
+            if (haNote) RigaFlat.immagine(v, R.id.nota_img, RigaFlat.targhettaNote(c, ink, RigaFlat.misto(ink, Color.parseColor(s ? "#151B18" : "#E0EBE3"), 0.14f), s));
             v.setViewVisibility(R.id.data, haData ? View.VISIBLE : View.GONE);
             v.setTextViewText(R.id.data, data);
             boolean inRitardo = o.optInt("dl", 0) == 1;

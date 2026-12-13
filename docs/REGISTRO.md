@@ -238,3 +238,4 @@ Storico dei cambiamenti, una riga per versione (la più recente in fondo). Molte
 | 2026-12-12 | 0.188.0 | Nuova targhetta del tempo, nell’app e nel widget: piena con ombra, si riempie da sinistra, tutta scura quando raggiunge la stima; la stima non avviata è scritta sottile |
 | 2026-12-12 | 0.189.0 | Tolta la barra di scorrimento dai fogli di fine lavoro |
 | 2026-12-13 | 0.190.0 | Modalità «Costringimi» (Android): un’attività scaduta o in scadenza blocca le app scelte finché non ci si lavora, anche se l’app è già aperta. Scadenza in targhetta piena, rossa se in ritardo, ovunque compaia. Priorità nella nota come fascia piena con testo nero |
+| 2026-12-13 | 0.190.1 | La targhetta degli appunti è piena e con l’ombra, come quella della scadenza, nell’app e nel widget |

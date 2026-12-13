@@ -173,7 +173,7 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 - **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
   di stato. Da sinistra: **targhetta di posizione** (targhetta a punta piena col numero in classifica dentro, colore del livello: tre toni della palette;
   per curiosità, esperienze e svago l'**icona del tipo**), il **titolo** su una riga e sotto la
-  targhetta delle note (se c'è del testo), la **data** (targhetta piena con l’ombra, senza contorno: «entro 6 nov» per la scadenza, «5
+  targhetta delle note (se c'è del testo; piena con l'ombra, come quella della data), la **data** (targhetta piena con l’ombra, senza contorno: «entro 6 nov» per la scadenza, «5
   nov» per la data fissa, rossa da oggi in poi; la stessa nei risultati di ricerca, nella schermata «In corso», in quella di blocco e nel widget; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
   fissa di 72 px: se la nota è cominciata (in corso o in pausa) la **targhetta del tempo** (piena, senza contorno, con l'ombra delle
   schedine: il tempo lavorato su un fondo che si riempie da sinistra in proporzione alla stima, con un colore leggero; raggiunta la

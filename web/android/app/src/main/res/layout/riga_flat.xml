@@ -49,7 +49,7 @@
                 <ImageView
                     android:id="@+id/nota_img"
                     android:layout_width="22dp"
-                    android:layout_height="18dp"
+                    android:layout_height="20dp"
                     android:layout_marginEnd="5dp"
                     android:contentDescription="@null"
                     android:visibility="gone" />

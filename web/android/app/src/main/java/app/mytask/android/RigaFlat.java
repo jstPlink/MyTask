@@ -103,21 +103,21 @@ final class RigaFlat {
         return b;
     }
 
-    /** Targhetta delle note 22 x 18 dp (angoli 6 dp, contorno 1 dp) con le tre righe: contorno e righe nel colore del testo, fondo nel colore della superficie. */
-    static Bitmap targhettaNote(Context c, int ink, int fondo) {
+    /** Targhetta delle note 22 x 20 dp: piena, senza contorno, con un filo d'ombra sotto come quella della scadenza, e le tre righe. */
+    static Bitmap targhettaNote(Context c, int ink, int fondo, boolean scuro) {
         float d = dp(c, 1);
         int w = Math.round(22 * d);
-        int h = Math.round(18 * d);
+        int h = Math.round(20 * d);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
-        RectF r = new RectF(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d);
-        cv.drawRoundRect(r, 6 * d, 6 * d, p(fondo, Paint.Style.FILL, 0));
-        cv.drawRoundRect(r, 6 * d, 6 * d, p(ink, Paint.Style.STROKE, 1f * d));
-        Paint l = p(ink, Paint.Style.STROKE, 1.2f * d);
+        cv.drawRoundRect(new RectF(0, 2 * d, w, h), 8 * d, 8 * d, p(scuro ? 0xA6000000 : 0x3D141E19, Paint.Style.FILL, 0));
+        cv.drawRoundRect(new RectF(0, 0, w, h - 2 * d), 8 * d, 8 * d, p(fondo, Paint.Style.FILL, 0));
+        Paint l = p(ink, Paint.Style.STROKE, 1.4f * d);
         float x0 = w / 2f - 4 * d;
-        cv.drawLine(x0, h / 2f - 3 * d, x0 + 8 * d, h / 2f - 3 * d, l);
-        cv.drawLine(x0, h / 2f, x0 + 8 * d, h / 2f, l);
-        cv.drawLine(x0, h / 2f + 3 * d, x0 + 5.5f * d, h / 2f + 3 * d, l);
+        float y = (h - 2 * d) / 2f;
+        cv.drawLine(x0, y - 3 * d, x0 + 8 * d, y - 3 * d, l);
+        cv.drawLine(x0, y, x0 + 8 * d, y, l);
+        cv.drawLine(x0, y + 3 * d, x0 + 5.5f * d, y + 3 * d, l);
         return b;
     }
 
