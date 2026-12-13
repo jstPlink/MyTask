@@ -24,6 +24,7 @@ import { RecensioneSheet } from './ui/Recensione.tsx';
 import { StatoMenu } from './ui/StatoMenu.tsx';
 import { ConfrontoClassifica } from './ui/ConfrontoClassifica.tsx';
 import { CompletamentoSheet } from './ui/CompletamentoSheet.tsx';
+import { Blocco } from './ui/Blocco.tsx';
 import { AvanzamentoProgetto } from './ui/AvanzamentoProgetto.tsx';
 import { ControlloSessione } from './ui/ControlloSessione.tsx';
 import { InCorso } from './ui/InCorso.tsx';
@@ -261,6 +262,7 @@ export function App() {
           <StatoMenu />
           <ConfrontoClassifica />
           <CompletamentoSheet />
+          <Blocco />
           <AvanzamentoProgetto />
           <ControlloSessione />
           <ToastView />
@@ -299,6 +301,7 @@ export function App() {
         <StatoMenu />
         <ConfrontoClassifica />
         <CompletamentoSheet />
+        <Blocco />
         <AvanzamentoProgetto />
         <ControlloSessione />
         <ToastView />

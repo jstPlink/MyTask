@@ -162,7 +162,7 @@ export function InCorso() {
             <span className="ic-tipo" aria-hidden="true"><GlifoTipo tipo={nota.tipo} size={18} /></span>
             <b>{NOMI_TIPO[nota.tipo]}</b>
             {progetto && <span>· {progetto.titolo}</span>}
-            {data && <span className={clsx('ic-data', ritardo > 0 && 'hard')}>{data}</span>}
+            {data && <span className={clsx('data-riga ic-data', ritardo >= 0 && d && d <= oggi && 'hard')}>{data}</span>}
           </div>
           <div ref={timerRef} className={clsx('ic-timer', sessione.stato === 'pausa' && 'fermo')} aria-live="off">{formatoCronometro(ms)}</div>
           {stimaMs > 0 ? (

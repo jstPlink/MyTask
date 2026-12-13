@@ -34,7 +34,7 @@ export function RigaNota({ voce: i, items, oggi, rank, onOpen }: { voce: Item; i
   const destra = chiusa ? dataFatta(i, oggi)
     : passi ? (passi.totale ? `${Math.round((passi.fatti / passi.totale) * 100)}%` : '')
     : i.tipo === 'azione' && inClassifica && i.sforzoMin ? tempoCompatto(i.sforzoMin)
-    : d ? formatShortYear(d, oggi) : '';
+    : '';
 
   // una bozza senza tipo dice solo che è in Inbox
   const bozza = i.tipo === 'nota' && !!i.inbox && !chiusa;
@@ -54,7 +54,10 @@ export function RigaNota({ voce: i, items, oggi, rank, onOpen }: { voce: Item; i
       <span className={clsx('rr-sx', inClassifica && `p${livelloPriorita(withInheritance(i, padre), oggi)}`)} aria-hidden="true">{icona}</span>
       <span className="rr-testo">
         <span className="rr-t1">{i.titolo}</span>
-        <span className="rr-t2">{dettagli}{data?.ritardo && <b> · {data.testo}</b>}</span>
+        <span className="rr-riga2">
+          {data && <span className={clsx('data-riga', data.ritardo && 'hard')}>{data.testo}</span>}
+          <span className="rr-t2">{dettagli}</span>
+        </span>
       </span>
       <span className="rr-dx">
         {destra && <span>{destra}</span>}

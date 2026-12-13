@@ -140,7 +140,7 @@ public class WidgetService extends RemoteViewsService {
             v.setViewVisibility(R.id.data, haData ? View.VISIBLE : View.GONE);
             v.setTextViewText(R.id.data, data);
             boolean inRitardo = o.optInt("dl", 0) == 1;
-            v.setTextColor(R.id.data, inRitardo ? rosso : ink);
+            v.setTextColor(R.id.data, inRitardo ? Color.parseColor(s ? "#151B18" : "#E0EBE3") : ink);
             v.setInt(R.id.data, "setBackgroundResource", inRitardo ? (s ? R.drawable.chip_flat_late_s : R.drawable.chip_flat_late_c) : (s ? R.drawable.chip_flat_s : R.drawable.chip_flat_c));
 
             // a destra: la targhetta del tempo che si riempie se la nota è cominciata, altrimenti solo la stima; sotto la riga un divisorio sottile

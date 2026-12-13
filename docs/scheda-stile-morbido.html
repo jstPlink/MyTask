@@ -180,7 +180,7 @@ body.mb { background: color-mix(in srgb, var(--bg) 93%, var(--ink)); }
 .mbn-t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .mbn-bd { display: flex; gap: 5px; margin-top: 3px; }
 .mbn-tg { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--ink) 40%, var(--card)); border-radius: 8px; font-size: 11px; font-weight: 700; color: var(--mid); }
-.mbn-tg.hard { border-color: #C62828; color: #C62828; background: color-mix(in srgb, #C62828 12%, transparent); }
+.mbn-tg.hard { border: 0; color: #fff; background: #EA4D55; box-shadow: 0 2px 6px rgba(20,30,25,.26); }
 .mbn-r2 { flex: none; width: 72px; display: flex; justify-content: flex-end; }
 .mbn-sti { font-size: 15px; font-weight: 400; color: color-mix(in srgb, var(--ink) 52%, var(--bg)); }
 .mbn-tc { --base: color-mix(in srgb, var(--ink) 14%, var(--card)); position: relative; overflow: hidden; display: grid; place-items: center; width: 72px; height: 32px; border-radius: 8px; background: var(--base); color: var(--ink); box-shadow: 0 3px 8px rgba(20,30,25,.26); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -205,7 +205,7 @@ body.mb { background: color-mix(in srgb, var(--bg) 93%, var(--ink)); }
 
 <section class="mb-sec" id="righe-0134">
   <h3 class="mb-sec-t">Righe e cartelle (dalla 0.134.0)</h3>
-  <p class="mbn-nota">Come nel Flat: riga a altezza fissa, niente casella di stato (lo stato si cambia scorrendo la riga o dalla barra in fondo alla scheda), posizione a sinistra, sotto il titolo le targhette delle note e della scadenza, a destra la stima scritta sottile o, se la nota è cominciata, la targhetta del tempo: piena, senza contorno, con l’ombra, che si riempie da sinistra; raggiunta la stima è tutta del colore del testo. Restano le schede morbide con l’ombra.</p>
+  <p class="mbn-nota">Come nel Flat: riga a altezza fissa, niente casella di stato (lo stato si cambia scorrendo la riga o dalla barra in fondo alla scheda), posizione a sinistra, sotto il titolo le targhette delle note e della scadenza (quella della scadenza piena, con l’ombra e senza contorno, rossa se in ritardo), a destra la stima scritta sottile o, se la nota è cominciata, la targhetta del tempo: piena, senza contorno, con l’ombra, che si riempie da sinistra; raggiunta la stima è tutta del colore del testo. Restano le schede morbide con l’ombra.</p>
   <div class="mbn-row"><span class="mbn-rank" style="--c:#C62828"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>1</b></span><div class="mbn-grow"><div class="mbn-t1">In scadenza</div><div class=mbn-bd><span class="mbn-tg hard">⚑ oggi</span></div></div><div class="mbn-r2"></div></div>
   <div class="mbn-row"><span class="mbn-rank" style="--c:#C62828"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>2</b></span><div class="mbn-grow"><div class="mbn-t1">Con note e data</div><div class=mbn-bd><span class="mbn-tg">≡</span><span class="mbn-tg">⚑ entro 5 dic</span></div></div><div class="mbn-r2"><span class="mbn-sti">45 min</span></div></div>
   <div class="mbn-row"><span class="mbn-rank" style="--c:#C62828"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>3</b></span><div class="mbn-grow"><div class="mbn-t1">Avviata</div></div><div class="mbn-r2"><span class="mbn-tc" style="--p:40%"><span>24 min</span></span></div></div>
@@ -215,7 +215,7 @@ body.mb { background: color-mix(in srgb, var(--bg) 93%, var(--ink)); }
     <div class="mbn-row"><span class="mbn-rank" style="--c:#D9A400"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>4</b></span><div class="mbn-grow"><div class="mbn-t1">Prenotare il furgone</div></div><div class="mbn-r2"><span class="mbn-sti">30 min</span></div></div>
     <div class="mbn-row"><span class="mbn-rank" style="--c:#D9A400"><svg viewBox="0 0 40 32" preserveAspectRatio="none"><path d="M6 1.6 H28.4 L36.8 13 Q38.4 16 36.8 19 L28.4 30.4 H6 Q1.6 30.4 1.6 26 V6 Q1.6 1.6 6 1.6 Z"/></svg><b>5</b></span><div class="mbn-grow"><div class="mbn-t1">Scatoloni</div></div><div class="mbn-r2"><span class="mbn-sti">2 h</span></div></div>
   </div>
-  <p class="mbn-nota">Scheda della nota: in fondo «Fatta» verde e «Inizia» blu o «Riprendi» giallo; accanto al titolo il tasto quadrato del tipo.</p>
+  <p class="mbn-nota">Scheda della nota: in fondo «Fatta» verde e «Inizia» blu o «Riprendi» giallo; accanto al titolo il tasto quadrato del tipo. In cima la priorità: fascia piena nel colore del livello, con l’ombra e il testo nero nei due temi (posizione grande, «su N», livello).</p>
   <div class="mbn-barra"><span style="background:#2f7d5b">✓ Fatta</span><span style="background:#2563eb">▶ Inizia</span></div>
 </section>
 

@@ -16,6 +16,8 @@ import { livelloPriorita, dueDate, componentiPunteggio, score, withInheritance }
 import { avanzamento, cambiaCompletamento, classificaPriorita, figli, luoghiUsati, posizioneCompletato, posizionePriorita, punteggioEffettivo, stimaProgetto } from '../../../shared/views.ts';
 import { useAdesso, useItems, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
+import { bloccabile } from '../../../shared/blocco.ts';
+import { Costringimi } from '../ui/Costringimi.tsx';
 import { cambiaStatoDaNota, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
 import { getItem, removeItem, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
@@ -24,7 +26,7 @@ import { apriConfronto } from '../lib/confrontoClassifica.ts';
 import { PostoRullo, TargaPosto } from '../ui/PostoRullo.tsx';
 import { useRiordino } from '../ui/riordina.tsx';
 import { Back, DatiProgetto, Field, Gruppo, ImportanzaDoppia, Margine, Row, Scelta, Seg, SliderImportanza, Toggle } from '../ui/kit.tsx';
-import { BadgeTipo, Freccia, Targhetta } from '../ui/Icone.tsx';
+import { BadgeTipo, Freccia } from '../ui/Icone.tsx';
 import { CampoTempo } from '../ui/CampoTempo.tsx';
 import { AllegatiNote } from '../ui/AllegatiNote.tsx';
 import { scriviQuando, scriviTrascorso } from '../../../shared/tempo.ts';
@@ -219,12 +221,10 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
         )}
         {/* Blocco della priorità: posizione in classifica, livello e, se aperto, il peso di ciascun parametro */}
         {puntegg !== undefined && d.stato !== 'fatto' && (
-          <div className={clsx('prio', `p${livello}`, prioAperta && 'aperta')} aria-label={`Priorità ${['', 'bassa', 'media', 'alta'][livello]}, ${posizione.pos}° su ${posizione.tot}`}>
+          <div className={clsx('prio', 'fascia', `p${livello}`, prioAperta && 'aperta')} aria-label={`Priorità ${['', 'bassa', 'media', 'alta'][livello]}, ${posizione.pos}° su ${posizione.tot}`}>
             <button type="button" className="prio-testa" aria-expanded={prioAperta} aria-controls="prio-dettagli" onClick={alternaPrio}>
-              <span className="prio-n"><Targhetta n={posizione.pos} /></span>
-              <div className="prio-t">
-                <b>{posizione.pos}° su {posizione.tot}</b>
-              </div>
+              <b className="prio-posto">{posizione.pos}°</b>
+              <span className="prio-su">su {posizione.tot}</span>
               <span className="prio-lvl">Priorità {['', 'bassa', 'media', 'alta'][livello]}</span>
               <span className="prio-chev" aria-hidden="true"><Freccia verso="giu" /></span>
             </button>
@@ -338,6 +338,9 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
             )}
           </Gruppo>
         )}
+
+        {/* «Costringimi»: per un'attività scaduta o in scadenza */}
+        {t === 'azione' && (d.costringimi || bloccabile(d, oggi)) && <Costringimi acceso={!!d.costringimi} onChange={(v) => up({ costringimi: v || undefined })} />}
 
         {/* Promemoria: solo con una data. Una notifica al giorno (da N giorni prima a scadenza, dal giorno stesso con la data fissa) e «Ripeti finché non spunto» */}
         {IS_DATATO(t) && d.inizio && (

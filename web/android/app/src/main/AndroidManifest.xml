@@ -79,6 +79,20 @@
             android:windowSoftInputMode="stateVisible|adjustResize"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Modalità «Costringimi»: si attiva a mano nelle impostazioni di accessibilità; solo il sistema può collegarsi -->
+        <service
+            android:name=".BloccoServizio"
+            android:label="@string/blocco_nome"
+            android:exported="false"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/blocco_servizio" />
+        </service>
+
         <!-- FileProvider richiesto da Capacitor per condividere file (percorsi in res/xml/file_paths.xml) -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -90,6 +104,18 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
     </application>
+
+    <!-- per scegliere quali app bloccare («Costringimi») servono i nomi di quelle con un'icona -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
 
     <!-- Permessi dichiarati qui. Altri (notifiche, sveglie esatte, vibrazione) li aggiungono per fusione i plugin
          Capacitor delle notifiche locali e dell'aptica. -->

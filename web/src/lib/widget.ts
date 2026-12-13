@@ -8,6 +8,7 @@ import { today } from '../../../shared/dates.ts';
 import { isOpen } from '../../../shared/priority.ts';
 import { archivioWidget, lavoroWidget, righeWidget } from '../../../shared/widget.ts';
 import { completaVoce, nuovaVoce } from './actions.ts';
+import { mostraBlocco } from './blocco.ts';
 import { finisciSessione, getSessione, iniziaLavoro, mettiInPausa, passaA, riprendi, subscribeSessione } from './sessione.ts';
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
 import { getAspetto, subscribeAspetto, type Tinta } from './theme.ts';
@@ -21,7 +22,8 @@ type AzioneWidget =
   | { tipo: 'fatto'; id: string; ts: number }
   | { tipo: 'avvia'; id: string; ts: number }
   | { tipo: 'pausa' | 'riprendi' | 'fine'; ts: number }
-  | { tipo: 'priorita'; ts: number };
+  | { tipo: 'priorita'; ts: number }
+  | { tipo: 'blocco'; app: string; ts: number };
 const Widget = registerPlugin<{ aggiorna(o: { righe: string; archivio?: string; lavoro?: string; accento?: string; priorita?: string }): Promise<void>; coda(): Promise<{ azioni: AzioneWidget[] }> }>('Widget');
 
 /** Un tocco sul widget chiede la pagina Priorità: il flag serve se l'app non ha ancora montato l'interfaccia, l'evento se è già aperta. */
@@ -56,6 +58,9 @@ async function applicaAzioni() {
       riprendi(a.ts);
     } else if (a.tipo === 'fine') {
       finisciSessione(a.ts);
+    } else if (a.tipo === 'blocco') {
+      // toccata un'app bloccata («Costringimi»): vale solo se la richiesta è appena arrivata
+      if (Date.now() - a.ts < 30_000) mostraBlocco(a.app);
     } else if (a.tipo === 'priorita') {
       richiestaPriorita = true;
       window.dispatchEvent(new Event(EVENTO_PRIORITA));

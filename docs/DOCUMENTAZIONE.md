@@ -43,6 +43,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
 | `shared/scopri.ts` | «Scopri»: note di catalogo, duelli tra i titoli, quote per anno e piattaforma |
 | `shared/pezzi.ts` | Invio delle modifiche al server a pezzi |
+| `shared/blocco.ts` | Modalità «Costringimi»: quali note bloccano le app e l’attesa di «Non adesso» |
 | `shared/giornata.ts` | Riepilogo del giorno per il foglio delle note senza stima |
 | `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (quarti, terzi, metà; voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
@@ -56,7 +57,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `web/src/screens/` | Una schermata per file: `Oggi` (Priorità), `Fare` (Attività), `Scoprire` (Svago), `Curiosita`, `ItemDetail` (scheda), `Secondarie` (Altro, Aspetto, Account, Inbox, Completato…) |
 | `web/src/lib/` | Archivio locale (`store`), `sync`, `actions` (cambiare stato, completare), `sessione` (cronometro), `theme`, `coloriPalette` (colori personali e temi colore), `widget`, notifiche (`native`, `reminders`, `promemoriaTimer`, `notificaTimerSito`), hook (`hooks`) |
 | `web/src/styles.css` | Tutto lo stile; in fondo i blocchi per le righe a altezza fissa (`data-righe=piatte`) |
-| `web/android/app/src/main/java/app/mytask/android/` | Codice nativo: plugin (`Haptica`, `Widget`, `Schermo`), widget (`WidgetBase`, `WidgetService`, `RigaFlat`, `WidgetDati`), `NotaRapidaActivity`, `AzioneActivity` |
+| `web/android/app/src/main/java/app/mytask/android/` | Codice nativo: plugin (`Haptica`, `Widget`, `Schermo`, `Blocco` con il servizio `BloccoServizio`), widget (`WidgetBase`, `WidgetService`, `RigaFlat`, `WidgetDati`), `NotaRapidaActivity`, `AzioneActivity` |
 | `desktop/` | App Electron per Windows (finestra sul sito del server) |
 | `orologio/` | Mini-app Zepp OS per Amazfit GTR 3 Pro (vedi `orologio/README.md`) |
 | `server/scripts/` | Importazione una tantum da Notion |
@@ -172,8 +173,8 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 - **Riga di una nota** (`Row` con `voce` in `ui/kit.tsx`, regole `.riga-a` in `styles.css`): altezza fissa 56 px, nessuna casella
   di stato. Da sinistra: **targhetta di posizione** (targhetta a punta piena col numero in classifica dentro, colore del livello: tre toni della palette;
   per curiosità, esperienze e svago l'**icona del tipo**), il **titolo** su una riga e sotto la
-  targhetta delle note (se c'è del testo), la **data** (solo testo: «entro 6 nov» per la scadenza, «5
-  nov» per la data fissa, rossa da oggi in poi; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
+  targhetta delle note (se c'è del testo), la **data** (targhetta piena con l’ombra, senza contorno: «entro 6 nov» per la scadenza, «5
+  nov» per la data fissa, rossa da oggi in poi; la stessa nei risultati di ricerca, nella schermata «In corso», in quella di blocco e nel widget; `DataRiga`, `etichettaData` in `shared/dataNota.ts`) ed eventuali dettagli. A destra, in una colonna
   fissa di 72 px: se la nota è cominciata (in corso o in pausa) la **targhetta del tempo** (piena, senza contorno, con l'ombra delle
   schedine: il tempo lavorato su un fondo che si riempie da sinistra in proporzione alla stima, con un colore leggero; raggiunta la
   stima diventa tutta del colore del testo, per risaltare; senza stima resta vuota), altrimenti la **stima** scritta sottile. Formato dei tempi (`tempoCompatto` in `lib/util.ts`, uguale in `RigaFlat.java`): «59 min», «9 h 59», «24 h»,
@@ -357,9 +358,10 @@ preposizioni non contano); le righe sono le stesse della ricerca (`ui/RigaNota.t
 
 Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo. Dall'alto:
 
-1. **Blocco della priorità** (collassabile, chiuso di base, `mytask.prio.aperta`): posizione in classifica («3° su 28», una sola
-   riga della stessa misura; sul sito largo allineato alle schede sotto, 22 px dai bordi della finestra) col livello; aperto, le quattro barre (scadenza, importanza, tempo, età), con il contorno nel colore
-   del livello spesso quanto il bordo del blocco, e il punteggio su 100.
+1. **Blocco della priorità** (collassabile, chiuso di base, `mytask.prio.aperta`): fascia piena nel colore del livello, con
+   l'ombra, senza contorno e con il testo nero nei due temi (in chiaro la priorità bassa ha un grigio più chiaro): posizione
+   grande («3°»), «su 28» e il livello (sul sito largo allineata alle schede sotto, 22 px dai bordi della finestra); aperta,
+   sotto ci sono le quattro barre (scadenza, importanza, tempo, età) e il punteggio su 100.
    **Opera già vista** (svago o ricetta completata): al posto della priorità una barra grigia con lo schermo e dentro la
    posizione tra le preferite del tipo («2ª preferita su 14 film già visti», `posizioneCompletato`); sotto solo titolo, note e
    cronologia.
@@ -551,6 +553,24 @@ tempo reale che affina stima e margine.
 Le curiosità non hanno punteggio. In Priorità **3 a caso**, scelte di nuovo **a ogni apertura dell'app** (anche al ritorno
 dallo sfondo): un seme casuale (`web/src/lib/semeCuriosita.ts`, `useSemeCuriosita`) che vale per la pagina e per il widget finché
 l'app resta aperta; completandone una subentra un'altra senza rimescolare. Quelle già iniziate restano sempre.
+
+### 7.15 Modalità «Costringimi» (`shared/blocco.ts`, solo Android)
+
+Per un'**attività** con una data passata, di oggi o di domani, la scheda ha l'interruttore **Costringimi** (`costringimi`,
+`ui/Costringimi.tsx`). Sul telefono, da acceso, si scelgono le **app bloccate** e dopo quanti **minuti di lavoro** (5, 10, 15, 25;
+di base 10) si sbloccano: sono impostazioni di quel telefono. Sito e app per computer salvano solo l'interruttore.
+
+- **Permesso:** il blocco è un servizio di accessibilità (`BloccoServizio.java`) che l'utente attiva a mano; vede solo quale app
+  passa in primo piano. MyTask, impostazioni, telefono e messaggi non si bloccano mai.
+- **Schermata di blocco** (`ui/Blocco.tsx`): aprendo un'app scelta si apre MyTask con la nota (quella sotto il cronometro,
+  altrimenti la più scaduta), «Faccio N minuti» (va «in corso» e parte il cronometro), «Sposta la data», «Spezza in passi»
+  (diventa un progetto) e «Lascia perdere» (toglie la data).
+- **Anche a app già aperta:** finché un'app scelta resta davanti il servizio la ricontrolla ogni 5 secondi, quindi il blocco
+  torna appena finisce il tempo libero.
+- **Sblocco:** lavorati i minuti richiesti le app sono libere per un'ora; poi servono altri minuti. Completare la nota toglie il
+  blocco.
+- **«Non adesso»:** chiede il motivo (aggiunto alle note della voce), fa aspettare 30 secondi, il doppio a ogni rimando dello
+  stesso giorno fino a 5 minuti, poi libera le app per 10 minuti.
 
 ### 7.14 Sincronizzazione e offline
 

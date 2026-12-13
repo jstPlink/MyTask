@@ -11,6 +11,7 @@ import { avviaPromemoria } from './lib/reminders.ts';
 import { avviaNotificaTimerSito } from './lib/notificaTimerSito.ts';
 import { avviaNotificheNative, isNative } from './lib/native.ts';
 import { avviaWidget } from './lib/widget.ts';
+import { avviaBlocco } from './lib/blocco.ts';
 import { avviaSessione } from './lib/sessione.ts';
 import { avviaAggiornamento } from './lib/aggiornamento.ts';
 import { avviaHaptic } from './lib/haptic.ts';
@@ -40,6 +41,7 @@ async function avvia() {
     // app Android: notifiche pianificate dal sistema e widget della Home; l'APK contiene già i file, niente service worker
     avviaNotificheNative();
     avviaWidget();
+    avviaBlocco();
   } else {
     // sito: promemoria con l'API Notification (finché la pagina è aperta) e service worker per l'uso offline e l'installazione
     avviaPromemoria();
