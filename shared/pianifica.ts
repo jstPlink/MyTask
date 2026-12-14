@@ -5,6 +5,7 @@ import type { Item } from './types.ts';
 import { addDays, diffDays, today as oggiDi, parseISO } from './dates.ts';
 import { dueDate, isOpen } from './priority.ts';
 import { haNotificaIl, oraNotifica, testoPromemoria } from './dataNota.ts';
+import { fattaOggi, weekCount } from './routine.ts';
 
 /** Una notifica locale da programmare nel telefono. */
 export interface Notifica {
@@ -49,6 +50,18 @@ export function pianificaNotifiche(items: Item[], ora: Date, giorni = 14, max = 
 
   for (const i of items) {
     if (i.eliminato || !isOpen(i) || i.stato === 'parcheggiato') continue;
+
+    if (i.tipo === 'routine') {
+      if (!i.oraPromemoria) continue;
+      for (let n = 0; n < giorni; n++) {
+        const g = addDays(oggi, n);
+        if (g === oggi && fattaOggi(i, oggi)) continue;
+        // quota settimanale già raggiunta: niente promemoria per il resto della settimana in corso
+        if (i.volteSettimana && diffDays(g, oggi) < 7 && weekCount(i, oggi) >= i.volteSettimana && weekCount(i, g) >= i.volteSettimana) continue;
+        aggiungi(`${i.id}|routine|${g}`, i.titolo, i.obiettivo ?? 'Routine di oggi', alle(g, i.oraPromemoria));
+      }
+      continue;
+    }
 
     const due = dueDate(i);
     if (!due) continue;

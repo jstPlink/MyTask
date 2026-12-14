@@ -6,6 +6,7 @@ import { completa, riapri } from '../../../shared/recurrence.ts';
 import { isOpen } from '../../../shared/priority.ts';
 import { avanzamento, figli } from '../../../shared/views.ts';
 import { getItem, getItems, saveItem } from './store.ts';
+import { toggleOggi } from '../../../shared/routine.ts';
 import { barraNota, margineAtteso, ultimeNote } from '../../../shared/stima.ts';
 import { dopoCompletamento, fermaSessioneSe, lasciaInCorsoSolo, passaA, tempoDi } from './sessione.ts';
 import { avviabile, minutiMisurati } from '../../../shared/sessione.ts';
@@ -116,6 +117,16 @@ export function ordinaPassi(padreId: string, idsNuovi: string[]) {
 /** Imposta l'ordine delle opere già viste di un tipo (`ids`, dalla preferita in giù): ognuna riceve la sua posizione in `ordine`. */
 export function ordinaCompletati(ids: string[]) {
   ids.forEach((id, n) => { const c = getItem(id); if (c && c.ordine !== n) saveItem({ ...c, ordine: n }); });
+}
+
+/** Segna (o toglie) la routine per oggi. */
+export function segnaRoutine(item: Item) {
+  saveItem(toggleOggi(item, today(), Date.now()));
+}
+
+/** Segna o toglie la routine per un giorno qualsiasi (griglia settimanale). */
+export function segnaRoutineGiorno(item: Item, giorno: string) {
+  saveItem(toggleOggi(item, giorno, Date.now()));
 }
 
 /** Gli stati che l'utente può scegliere (menu «Stato»): da fare, in corso, in pausa, fatta. */

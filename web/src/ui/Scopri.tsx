@@ -2,9 +2,10 @@ import { useRef, useState } from 'react';
 import { quantiDuelli, scegli, type Passo } from '../../../shared/scelta.ts';
 import { faiMia, iniziaScopri, proponibili, rimpiazza, type CategoriaScopri, type Proposta } from '../../../shared/scopri.ts';
 import { useItems } from '../lib/hooks.ts';
-import { getItem, getItems, saveItem } from '../lib/store.ts';
+import { getItem, getTutte, saveItem } from '../lib/store.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { useLayer } from './nav.tsx';
+import { useTipiSpenti } from '../lib/sezioni.ts';
 
 const CATEGORIE: CategoriaScopri[] = ['film', 'serie', 'gioco'];
 const TESTI: Record<CategoriaScopri, { nome: string; domanda: string; visto: string; lista: string; dafare: string; stasera: string }> = {
@@ -32,12 +33,14 @@ export function Scopri({ catalogo, onChiudi }: { catalogo: Proposta[]; onChiudi:
   useItems(); // ridisegna quando si aggiunge o si annulla
   useLayer('scopri', true, onChiudi);
   const usate = useRef(new Set<string>());
+  const spenti = useTipiSpenti();
+  const categorie = CATEGORIE.filter((c) => !spenti.has(c));
   const ultimoTocco = useRef(0);
-  const disponibili = (c: CategoriaScopri) => proponibili(catalogo, getItems(), c).filter((p) => !usate.current.has(p.id));
+  const disponibili = (c: CategoriaScopri) => proponibili(catalogo, getTutte(), c).filter((p) => !usate.current.has(p.id));
 
   const giro = (quale?: CategoriaScopri): { c: CategoriaScopri; passo: Passo<Proposta> } | undefined => {
     usate.current = new Set();
-    const c = quale ?? mescolate(CATEGORIE).find((x) => disponibili(x).length >= 2);
+    const c = quale ?? mescolate(categorie).find((x) => disponibili(x).length >= 2);
     const duello = c && iniziaScopri(mescolate(disponibili(c)));
     if (!c || !duello) return undefined;
     [duello.inTesta, duello.sfidante, ...duello.coda].forEach((p) => usate.current.add(p.id));
@@ -120,7 +123,7 @@ export function Scopri({ catalogo, onChiudi }: { catalogo: Proposta[]; onChiudi:
         {scheda('sfidante')}
         <div className="sc-due">
           <button type="button" className="sc-btn" onClick={onChiudi}>Chiudi</button>
-          <button type="button" className="sc-btn" onClick={() => setStato(giro(CATEGORIE[(CATEGORIE.indexOf(c) + 1) % 3]) ?? stato)}>⟳ Cambia categoria</button>
+          <button type="button" className="sc-btn" onClick={() => setStato(giro(categorie[(categorie.indexOf(c) + 1) % categorie.length]) ?? stato)}>⟳ Cambia categoria</button>
         </div>
         <p className="sp-fonti">Dati e immagini da TMDB, RAWG e Wikipedia. Non approvato né certificato da TMDB.</p>
       </>

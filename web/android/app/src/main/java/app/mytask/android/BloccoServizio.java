@@ -15,7 +15,7 @@ import android.view.inputmethod.InputMethodManager;
 import org.json.JSONObject;
 
 /**
- * Servizio di accessibilità della modalità «Costringimi». Sa solo quale app passa in primo piano (non legge il contenuto
+ * Servizio di accessibilità della modalità «Senza distrazioni». Sa solo quale app passa in primo piano (non legge il contenuto
  * dello schermo): se è una di quelle scelte e c'è da lavorare, apre MyTask sulla schermata di blocco. Finché un'app scelta
  * resta davanti la ricontrolla ogni pochi secondi, così il blocco scatta anche quando il tempo libero finisce mentre la si usa.
  */

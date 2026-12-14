@@ -7,6 +7,8 @@ import { clsx } from '../lib/util.ts';
 import { VERSIONE } from '../version.ts';
 import { CampoNuovaNota } from './CampoNuovaNota.tsx';
 import { useNav, type Screen, type SubScoprire, type Tab } from './nav.tsx';
+import { schedaVisibile } from './schede.ts';
+import { useTipiSpenti } from '../lib/sezioni.ts';
 
 /** Voce della barra laterale: `main` = categoria principale (senza icona), `sub` = sotto-voce rientrata, `n` = conteggio (in arancio con `warn`). */
 function Link({ nome, on, sub, main, n, warn, onClick }: { nome: string; on?: boolean; sub?: boolean; main?: boolean; n?: number; warn?: boolean; onClick: () => void }) {
@@ -35,7 +37,7 @@ const SUB_SCOPRIRE: { id: SubScoprire; nome: string }[] = [
 ];
 
 /** Le schermate che stanno sotto «Impostazioni»: con una di queste aperta la voce resta accesa. */
-const IN_IMPOSTAZIONI: Screen['k'][] = ['altro', 'archivio', 'aspetto', 'timer', 'account', 'pesi', 'pesimargine', 'storicomargine'];
+const IN_IMPOSTAZIONI: Screen['k'][] = ['altro', 'archivio', 'aspetto', 'sezioni', 'pagina', 'distrazioni', 'timer', 'account', 'pesi', 'pesimargine', 'storicomargine'];
 
 /**
  * Barra laterale per schermi larghi (≥900px): sostituisce le schede in basso e il menu «Altro». Contiene il campo «Crea o cerca una nota»,
@@ -47,6 +49,8 @@ export function Sidebar() {
   const items = useItems();
   const oggi = useOggi();
   const sync = useSyncStatus();
+  const spenti = useTipiSpenti();
+  const si = (t: Tab) => schedaVisibile(t, spenti);
 
   const n = useMemo(() => {
     const per = (t: Tipo) => collezione(items, [t]).length;
@@ -86,18 +90,20 @@ export function Sidebar() {
 
       <Link main nome="Priorità" on={inTab('oggi')} onClick={() => apriTab('oggi')} />
 
-      <Link main nome="Attività" n={n.azioni + n.progetti} on={inTab('fare')} onClick={() => apriTab('fare')} />
+      {si('fare') && <Link main nome="Attività" n={n.azioni + n.progetti} on={inTab('fare')} onClick={() => apriTab('fare')} />}
 
-      <Link main nome="Esperienze" n={n.esperienze} on={inTab('esperienze')} onClick={() => apriTab('esperienze')} />
+      {si('esperienze') && <Link main nome="Esperienze" n={n.esperienze} on={inTab('esperienze')} onClick={() => apriTab('esperienze')} />}
 
-      <Link main nome="Svago" n={n.intrattenimento} on={inTab('scoprire') && !subVisibili('scoprire')} onClick={() => apriTab('scoprire')} />
+      {si('scoprire') && <Link main nome="Svago" n={n.intrattenimento} on={inTab('scoprire') && !subVisibili('scoprire')} onClick={() => apriTab('scoprire')} />}
       {nav.tab === 'scoprire' && !schermata && (
         <div className="sb-subs">
-          {SUB_SCOPRIRE.map((s) => <Link key={s.id} sub nome={s.nome} n={n[s.id]} on={inTab('scoprire') && nav.scoprireSub === s.id} onClick={() => apriScoprire(s.id)} />)}
+          {SUB_SCOPRIRE.filter((s) => !spenti.has(s.id)).map((s) => <Link key={s.id} sub nome={s.nome} n={n[s.id]} on={inTab('scoprire') && nav.scoprireSub === s.id} onClick={() => apriScoprire(s.id)} />)}
         </div>
       )}
 
-      <Link main nome="Curiosità" on={inTab('curiosita')} n={n.curiosita} onClick={() => apriTab('curiosita')} />
+      {si('curiosita') && <Link main nome="Curiosità" on={inTab('curiosita')} n={n.curiosita} onClick={() => apriTab('curiosita')} />}
+
+      {si('routine') && <Link main nome="Routine" on={inTab('routine')} onClick={() => apriTab('routine')} />}
 
       <div className="sb-spacer" />
       <div className="sb-group">

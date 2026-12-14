@@ -10,6 +10,9 @@ import { archivio, dataChiusura, inbox } from '../../../shared/views.ts';
 import { riapri } from '../../../shared/recurrence.ts';
 import { useAspetto, useAuth, useItems, usePromemoriaTimer, useSyncStatus } from '../lib/hooks.ts';
 import { saveItem, setAuth } from '../lib/store.ts';
+import { useSpente } from '../lib/sezioni.ts';
+import { bloccoDisponibile } from '../lib/blocco.ts';
+import { useStatoBlocco } from '../lib/statoBlocco.ts';
 import { chiaveTitolo } from '../../../shared/testo.ts';
 import { ErroreApi, PASSWORD_MIN, apiBase, cambiaPassword, codiceOrologioAttivo, creaCodiceOrologio, logout, revocaCodiceOrologio } from '../lib/api.ts';
 import { VERSIONE } from '../version.ts';
@@ -38,6 +41,8 @@ export function Altro() {
   const items = useItems();
   const a = useAspetto();
   const pt = usePromemoriaTimer();
+  const nSpente = useSpente().length;
+  const [blocco] = useStatoBlocco(bloccoDisponibile());
   const nArch = useMemo(() => archivio(items).length, [items]);
   const voce = (nome: string, valore: string | number | undefined, k: Parameters<typeof nav.push>[0], classe?: string) => (
     <button className={clsx('field link', classe)} onClick={() => nav.push(k)}><b style={{ fontWeight: 620 }}>{nome}</b><span className="muted">{valore} <Freccia /></span></button>
@@ -48,6 +53,9 @@ export function Altro() {
       <Top title="Impostazioni" />
       <div className="scroll">
         {voce('Note completate', nArch, { k: 'archivio' })}
+        {voce('Sezioni', nSpente ? `${nSpente} ${nSpente === 1 ? 'spenta' : 'spente'}` : undefined, { k: 'sezioni' })}
+        {voce('Pagina Priorità', undefined, { k: 'pagina' })}
+        {bloccoDisponibile() && voce('Senza distrazioni', blocco ? `${blocco.app.length} app` : undefined, { k: 'distrazioni' })}
         {voce('Aspetto', a.tema === 'sistema' ? 'Sistema' : a.tema === 'chiaro' ? 'Chiaro' : 'Scuro', { k: 'aspetto' })}
         {voce('Notifica del timer', pt.attivo ? `ogni ${pt.ogniMinuti} min` : 'disattivata', { k: 'timer' })}
         {voce('Bilanciatore della priorità', undefined, { k: 'pesi' }, 'provvisoria')}

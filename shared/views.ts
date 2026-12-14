@@ -2,13 +2,15 @@
 // e il widget. Funzioni pure sul solo elenco di voci: stesso input, stesso output. Vale ovunque la regola dei progetti:
 // un progetto non compare mai da solo nelle liste di azione, compare il suo prossimo passo.
 import { distanzaKm, type Coordinate } from './esperienze.ts';
-import type { Item } from './types.ts';
+import { TIPI_INTRATTENIMENTO, type Item } from './types.ts';
 import { chiaveTitolo } from './testo.ts';
 import { addDays, diffDays } from './dates.ts';
 import {
   dueDate, isClosed, isOpen, chiavePriorita, withInheritance,
 } from './priority.ts';
-import { GIORNI_IN_ARRIVO, MAX_IN_ARRIVO, inArrivo, tipoDataDi } from './dataNota.ts';
+import { GIORNI_IN_ARRIVO, inArrivo, tipoDataDi } from './dataNota.ts';
+import { fattaOggi, routineDueToday } from './routine.ts';
+import { quante } from './pagina.ts';
 
 /** Una riga delle liste di azione con il suo punteggio di priorità. */
 export interface Entry {
@@ -154,7 +156,20 @@ export function posizionePriorita(items: Item[], nota: Item, today: string, now:
   return { pos: elenco.filter((e) => e.punteggio > mio).length + 1, tot: elenco.length + 1 };
 }
 
+/** Opere di Svago da fare proposte in Priorità: a caso (secondo il `seme`), alternando le sotto-sezioni. */
+export function svagoProposto(items: Item[], seme: number, max: number): Item[] {
+  const liste = TIPI_INTRATTENIMENTO
+    .map((t) => collezione(items, [t]).sort((a, b) => sorte(`${a.id}:${seme}:svago`) - sorte(`${b.id}:${seme}:svago`)))
+    .filter((l) => l.length > 0)
+    .sort((a, b) => sorte(`${a[0].tipo}:${seme}`) - sorte(`${b[0].tipo}:${seme}`));
+  const out: Item[] = [];
+  for (let giro = 0; out.length < max && liste.some((l) => l[giro]); giro++) for (const l of liste) if (l[giro] && out.length < max) out.push(l[giro]);
+  return out;
+}
+
 export interface VistaOggi {
+  /** Le routine di oggi (gruppo a parte, senza posizione in classifica). */
+  routine: Item[];
   fare: Entry[];
   /** Le curiosità proposte (scelta casuale che cambia a ogni apertura dell'app, `seme`), in un gruppo separato dalle attività. */
   curiosita: Item[];
@@ -202,7 +217,7 @@ export interface EsperienzaProposta { item: Item; km?: number }
  * Se manca una data futura, o la posizione e i luoghi non sono noti (sul computer di solito), il posto lo prende un'altra delle 5 più
  * interessanti: restano sempre tre, finché ce ne sono.
  */
-export function esperienzeProposte(items: Item[], today: string, seme: number, posizione?: Coordinate, coordinate: (i: Item) => Coordinate | undefined = () => undefined): EsperienzaProposta[] {
+export function esperienzeProposte(items: Item[], today: string, seme: number, posizione?: Coordinate, coordinate: (i: Item) => Coordinate | undefined = () => undefined, max = 3): EsperienzaProposta[] {
   const v = listaEsperienze(items);
   const tutte = [...v.conData, ...v.perZona.flatMap(([, l]) => l)];
   const km = new Map<string, number>();
@@ -215,8 +230,8 @@ export function esperienzeProposte(items: Item[], today: string, seme: number, p
   aggiungi(aCaso(libere(tutte.filter((i) => km.has(i.id)).sort((a, b) => km.get(a.id)! - km.get(b.id)!)).slice(0, ROSA_ESPERIENZE), 'vicine'));
   const perInteresse = libere(tutte).sort((a, b) => (b.interesse ?? 3) - (a.interesse ?? 3) || sorte(`${a.id}:${seme}:pari`) - sorte(`${b.id}:${seme}:pari`));
   aggiungi(aCaso(perInteresse.slice(0, ROSA_ESPERIENZE), 'interesse'));
-  while (scelte.length < 3 && libere(perInteresse).length) aggiungi(aCaso(libere(perInteresse).slice(0, ROSA_ESPERIENZE), 'ancora'));
-  return scelte.map((item) => ({ item, km: km.get(item.id) }));
+  while (scelte.length < max && libere(perInteresse).length) aggiungi(aCaso(libere(perInteresse).slice(0, ROSA_ESPERIENZE), 'ancora'));
+  return scelte.slice(0, max).map((item) => ({ item, km: km.get(item.id) }));
 }
 
 /** Quante attività mostra Priorità: le 3 con la posizione migliore, e basta (niente scadute o «in pausa» oltre la terza). */
@@ -242,12 +257,12 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
   const attivita = cand.filter((e) => e.item.tipo !== 'esperienza' || dovuta(e)).sort(perClassifica);
   // una nota con la data fissa ancora futura («dal giorno») non si può fare oggi: non scavalca le altre anche se è vicina
   const urgente = attivita.find((e) => { const d = due(e); return d !== undefined && diffDays(d, today) <= GIORNI_SCADENZA_VICINA && !(tipoDataDi(e.item) === 'fissa' && d > today); });
-  const fare = attivita.slice(0, MAX_OGGI);
-  if (urgente && !fare.includes(urgente)) fare[fare.length - 1] = urgente;
+  const fare = attivita.slice(0, quante('attivita'));
+  if (urgente && fare.length > 0 && !fare.includes(urgente)) fare[fare.length - 1] = urgente;
 
   const limite = addDays(today, 7);
   const prossimi = live(items)
-    .filter((i) => isOpen(i) && !parcheggiata(i) && !i.inbox)
+    .filter((i) => isOpen(i) && !parcheggiata(i) && !i.inbox && i.tipo !== 'routine')
     .filter((i) => { const d = dueDate(i); return d !== undefined && d > today && d <= limite; })
     .map((i) => ({ item: i, punteggio: chiavePriorita(i, today, now) }))
     .sort((a, b) => (dueDate(a.item) ?? '').localeCompare(dueDate(b.item) ?? ''));
@@ -258,14 +273,15 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
     .sort(perClassifica);
 
   return {
+    routine: routineDueToday(items, today).sort((a, b) => Number(fattaOggi(a, today)) - Number(fattaOggi(b, today))).slice(0, quante('routine')),
     fare,
     avviate,
-    curiosita: curiositaDaSmaltire(items, seme),
+    curiosita: curiositaDaSmaltire(items, seme, quante('curiosita')),
     prossimi,
     inArrivo: candidatiOggi(items, today, now, true)
       .filter((e) => diffDays(dueDate(e.item)!, today) <= GIORNI_IN_ARRIVO)
       .sort((a, b) => dueDate(a.item)!.localeCompare(dueDate(b.item)!) || a.item.creato - b.item.creato)
-      .slice(0, MAX_IN_ARRIVO),
+      .slice(0, quante('arrivo')),
     inbox: live(items).filter(inInbox).length,
   };
 }
@@ -394,7 +410,7 @@ export function dataChiusura(i: Item): string {
 /** Voci chiuse (fatte o saltate), esclusi i passi di progetto (si leggono dentro il progetto), per data di chiusura. */
 export function archivio(items: Item[]): Item[] {
   return live(items)
-    .filter((i) => isClosed(i) && !i.padreId)
+    .filter((i) => isClosed(i) && i.tipo !== 'routine' && !i.padreId)
     .sort((a, b) => dataChiusura(b).localeCompare(dataChiusura(a)));
 }
 

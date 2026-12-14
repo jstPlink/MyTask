@@ -69,8 +69,8 @@ export function senzaCampiSvago(i: Item): Item | undefined {
   return x;
 }
 
-/** Tipi che l'app non ha più: i contatti della vecchia importazione, le routine e le idee di game design. */
-const TIPI_RIMOSSI = ['persona', 'routine', 'gamedesign'];
+/** Tipi che l'app non ha più: i contatti della vecchia importazione e le idee di game design. */
+const TIPI_RIMOSSI = ['persona', 'gamedesign'];
 
 /**
  * Le note di un tipo che non esiste più si eliminano (scelta dell'utente) con una cancellazione logica, che arriva anche agli
@@ -78,6 +78,13 @@ const TIPI_RIMOSSI = ['persona', 'routine', 'gamedesign'];
  */
 export function eliminaTipiRimossi(i: Item): Item | undefined {
   return TIPI_RIMOSSI.includes(i.tipo) && !i.eliminato ? { ...i, eliminato: true } : undefined;
+}
+
+/** Segna sul progetto quando è stato chiuso l'ultimo passo (`avanzatoTs`): da lì si conta l'età dei suoi passi. */
+export function avanzamentoProgetti(progetto: Item, tutti: Item[]): Item | undefined {
+  if (progetto.tipo !== 'progetto' || progetto.eliminato) return undefined;
+  const ultimo = Math.max(0, ...figli(tutti, progetto.id).map((p) => p.completatoTs ?? 0));
+  return ultimo > (progetto.avanzatoTs ?? 0) ? { ...progetto, avanzatoTs: ultimo } : undefined;
 }
 
 /**
@@ -114,5 +121,5 @@ export function animeInSerie(i: Item): Item | undefined {
 
 /** L'archiviazione non esiste più: le note rimaste archiviate si eliminano (scelta dell'utente). */
 export function eliminaArchiviate(i: Item): Item | undefined {
-  return i.stato === 'parcheggiato' && !i.eliminato ? { ...i, eliminato: true } : undefined;
+  return i.stato === 'parcheggiato' && i.tipo !== 'routine' && !i.eliminato ? { ...i, eliminato: true } : undefined;
 }

@@ -970,10 +970,10 @@ html[data-righe=piatte] .prio-lvl { background: color-mix(in srgb, var(--c) 22%,
 html[data-righe=piatte] .prio.p1 .prio-lvl { background: var(--surface2); }
 /* barre della pagina (parti della priorità, tempo in corso): come la barra del tempo nelle righe, contorno e riempimento nel colore del testo */
 html[data-righe=piatte] .prio-bar, html[data-righe=piatte] .lv-barra { height: 8px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; }
-/* parti della priorità: contorno nel colore del livello, spesso quanto il bordo del blocco (1 px) */
-html[data-righe=piatte] .prio-bar { border: 1px solid var(--c); }
+/* parti della priorità: senza contorno, binario pieno appena più scuro della scheda */
+html[data-righe=piatte] .prio-bar { border: 0; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 html[data-righe=piatte] .lv-barra i { background: var(--ink); opacity: 1; border-radius: 0; }
-html[data-righe=piatte] .prio-bar i { background: var(--c); opacity: 1; border-radius: 0; }
+html[data-righe=piatte] .prio-bar i { background: var(--c); opacity: 1; border-radius: 4px; }
 /* stato della nota: schede piatte come le altre, solo la scelta ha il fondo tenue con il contorno; nessuna icona di stato */
 
 /* ---- Stile Flat: le stime di tempo (note non avviate e testata dei progetti) sono solo testo chiaro, centrato, senza contorno; il tempo trascorso resta in targhetta con il riempimento ---- */
@@ -1295,8 +1295,8 @@ html:root .gp-dx .gp-tg.gp-pc { border: 0; background: none; box-shadow: none; p
 html:root .tabs button.on .tab-in.tab-in.tab-in { border-color: transparent; box-shadow: inset 0 0 0 1px var(--ctl-bd, color-mix(in srgb, var(--ink) 22%, var(--surface2))); }
 html:root .btn.applica-stima.applica-stima.applica-stima { border: 1px solid var(--ctl-bd, color-mix(in srgb, var(--ink) 22%, var(--surface2))); box-shadow: none; }
 /* il «+» della nota nuova ha l'ombra sotto di sé */
-html:root .fab.fab.fab { box-shadow: 0 10px 20px rgba(30, 30, 40, .38), 0 3px 6px rgba(30, 30, 40, .22); }
-html:root[data-theme=dark] .fab.fab.fab { box-shadow: 0 10px 22px rgba(0, 0, 0, .65), 0 3px 6px rgba(0, 0, 0, .45); }
+html:root .fab.fab.fab { box-shadow: 0 16px 30px rgba(30, 30, 40, .52), 0 6px 12px rgba(30, 30, 40, .34); }
+html:root[data-theme=dark] .fab.fab.fab { box-shadow: 0 16px 32px rgba(0, 0, 0, .8), 0 6px 12px rgba(0, 0, 0, .6); }
 /* gruppi delle già fatte e targhetta del margine di stima: colore di superficie 2 */
 html:root .acc.acc.acc, html:root .gia-fatti.gia-fatti.gia-fatti { background: var(--surface2); }
 html:root .gia-fatti .gf-chiudi { background: var(--card, var(--surface)); }
@@ -1423,13 +1423,8 @@ html:root .cb.cb.done { border-radius: 50%; }
 @keyframes gio-cresce { from { width: var(--da); } to { width: var(--a); } }
 @media (prefers-reduced-motion: reduce) { .gio * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
-/* ---- Modalità «Costringimi»: interruttore nella nota (ui/Costringimi.tsx) e schermata di blocco (ui/Blocco.tsx) ---- */
-.cs-spiega { padding: 0 0 8px; }
+/* ---- Modalità «Senza distrazioni»: interruttore nella nota (ui/SenzaDistrazioni.tsx) e schermata di blocco (ui/Blocco.tsx) ---- */
 .cs-manca { color: var(--warn); }
-.cs-app { max-height: 320px; overflow-y: auto; scrollbar-width: none; padding: 2px 0; }
-.cs-voce { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 40px; text-align: left; color: var(--ink); }
-.cs-voce i { font-style: normal; width: 24px; height: 24px; flex: none; border-radius: 7px; display: grid; place-items: center; background: var(--surface2); }
-.cs-voce.on i { background: var(--ink); color: var(--bg); }
 .bk { position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 14px); overflow-y: auto; scrollbar-width: none; }
 .bk-testa { font-size: 13px; color: var(--mid); }
 .bk-centro { flex: 1; width: 100%; max-width: 420px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
@@ -1460,3 +1455,38 @@ html:root:root .prio.fascia .prio-chev { color: #111; }
 html:root:root .prio.fascia .prio-corpo-in > :first-child { margin-top: 12px; }
 html:root:root .prio.fascia :is(.prio-parti, .prio-dati) { padding: 0 14px; }
 html:root:root .prio.fascia .prio-dati { padding-bottom: 14px; }
+
+/* ---- Routine: riga dei sette giorni e griglia della settimana (sito largo) ---- */
+.week { display: flex; gap: 4px; margin-top: 7px; }
+.week i { flex: 1; height: 8px; border-radius: 4px; background: var(--surface2); }
+.week i.on { background: var(--ink); }
+.week i.today { outline: 1.5px solid var(--soft); outline-offset: 1px; }
+.board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 14px 0 6px; }
+.day { background: var(--surface); border-radius: 16px; padding: 10px; min-height: 140px; box-shadow: var(--shadow); }
+.day.today { outline: 1.5px solid var(--ink); }
+.day h4 { margin: 0 0 8px; font-size: 12px; color: var(--mid); font-weight: 600; display: flex; justify-content: space-between; text-transform: capitalize; }
+.pill { display: flex; width: 100%; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: var(--surface2); margin-bottom: 6px; text-align: left; color: var(--ink); }
+.pill.done { background: var(--ink); color: var(--surface); font-weight: 600; }
+.row.routine { height: auto; min-height: 56px; padding-top: 10px; padding-bottom: 10px; gap: 12px; align-items: center; }
+/* con sei schede (Routine) la barra si stringe per stare nello schermo del telefono */
+html .tabs:has(button:nth-child(6)) { gap: 0; padding-left: 2px; padding-right: 2px; }
+html .tabs:has(button:nth-child(6)) button { min-width: 0; }
+html .tabs:has(button:nth-child(6)) button .tab-in { padding-left: 1px; padding-right: 1px; align-self: stretch; }
+html .tabs:has(button:nth-child(6)) .tab-nome { font-size: 9.5px; letter-spacing: -.01em; }
+/* ---- Impostazioni › Pagina Priorità ---- */
+.field.pag-riga { gap: 10px; }
+.pag-riga > b { flex: 1; font-weight: 620; }
+.pag-ordine, .pag-quanti { display: flex; align-items: center; gap: 6px; }
+.pag-quanti > span { min-width: 38px; text-align: center; font-weight: 650; }
+.pag-riga .chip { min-width: 34px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.pag-riga .chip .freccia { width: 13px; height: 13px; }
+.pag-riga .chip:disabled { opacity: .35; }
+/* ---- Nota: data e promemoria su una riga ---- */
+.field.campo-data { gap: 6px; }
+.field.campo-data > span { flex: 1; }
+.field.campo-data .seg { flex: 0 1 148px; min-width: 120px; margin: 0; }
+.field.campo-data input[type=date] { flex: none; width: 122px; min-width: 0; padding-left: 0; padding-right: 0; font-size: 13.5px; }
+.coppia { display: flex; gap: 8px; padding: 8px 0; }
+.coppia-box { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--surface2); color: var(--mid); font-size: 13px; }
+.coppia-box.ora { flex: 0 0 auto; }
+.coppia-box select, .coppia-box input { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 650; min-width: 0; text-align: right; padding: 0; }

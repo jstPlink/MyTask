@@ -10,13 +10,17 @@
  * - Telefono: titolo con i pulsanti tondi (Tema, Inbox, Altro) e «+» per la cattura. Da 900 px (`nav.wide`) la stessa
  *   colonna senza pulsanti né «+», che stanno nella barra laterale.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { livelloPriorita } from '../../../shared/priority.ts';
-import { classificaPriorita, esperienzeProposte, listaEsperienze, raggruppaPerProgetto, vistaOggi, type Entry } from '../../../shared/views.ts';
+import { classificaPriorita, esperienzeProposte, listaEsperienze, raggruppaPerProgetto, svagoProposto, vistaOggi, type Entry } from '../../../shared/views.ts';
 import { descriviRicorrenza } from '../../../shared/recurrence.ts';
 import { useItems, useOggi, useSemeCuriosita, useSyncStatus } from '../lib/hooks.ts';
 import { Fab, Sezione, GruppoProgetto, Margine, Row, Top, unisciMeta } from '../ui/kit.tsx';
 import { useNav } from '../ui/nav.tsx';
+import { fattaOggi } from '../../../shared/routine.ts';
+import { segnaRoutine } from '../lib/actions.ts';
+import { useTipiSpenti } from '../lib/sezioni.ts';
+import { usePagina } from '../lib/pagina.ts';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { margineAtteso, percentuale, stimeMisurate } from '../../../shared/stima.ts';
 import { clsx } from '../lib/util.ts';
@@ -30,9 +34,12 @@ export function Oggi() {
   const oggi = useOggi();
   const sync = useSyncStatus();
   const nav = useNav();
+  const pagina = usePagina(); // gruppi, ordine e quantità scelti nelle Impostazioni
+  const quante = (id: string) => pagina.find((g) => g.id === id)!.n;
   const [mostraAvviate, setMostraAvviate] = useState(false);
+  const attivita = !useTipiSpenti().has('azione');
   const seme = useSemeCuriosita(); // le curiosità proposte cambiano a ogni apertura dell'app
-  const v = useMemo(() => vistaOggi(items, oggi, Date.now(), seme), [items, oggi, seme]);
+  const v = useMemo(() => vistaOggi(items, oggi, Date.now(), seme), [items, oggi, seme, pagina]);
   const margine = useMemo(() => margineAtteso(items), [items]);
   const nMisurate = useMemo(() => stimeMisurate(items), [items]);
   const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]); // la posizione è quella unica, uguale in ogni schermata
@@ -43,14 +50,15 @@ export function Oggi() {
   const [cacheLuoghi, setCacheLuoghi] = useState(leggiCacheLuoghi);
   const aperte = useMemo(() => { const l = listaEsperienze(items); return [...l.conData, ...l.perZona.flatMap(([, x]) => x)]; }, [items]);
   useEffect(() => {
-    if (aperte.length === 0) return;
+    if (aperte.length === 0 || quante('esperienze') === 0) return;
     let attivo = true;
     if (!posizioneRecente(pos)) void chiediPosizione().then((r) => { if (attivo && r.posizione) setPos(r.posizione); });
     const daCercare = luoghiDaCercare(aperte, cacheLuoghi);
     const ricerca = daCercare.length ? cercaLuoghi(daCercare, (nuova) => { if (attivo) setCacheLuoghi({ ...nuova }); }) : undefined;
     return () => { attivo = false; ricerca?.ferma(); };
-  }, [aperte.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const proposte = useMemo(() => esperienzeProposte(items, oggi, seme, pos, (i) => coordinateNote(i, cacheLuoghi)), [items, oggi, seme, pos, cacheLuoghi]);
+  }, [aperte.length, quante('esperienze') > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const proposte = useMemo(() => esperienzeProposte(items, oggi, seme, pos, (i) => coordinateNote(i, cacheLuoghi), quante('esperienze')), [items, oggi, seme, pos, cacheLuoghi, pagina]);
+  const opere = useMemo(() => svagoProposto(items, seme, quante('svago')), [items, seme, pagina]);
 
   // sotto il titolo solo la ricorrenza (scadenza e note le mostra la riga, la stima sta a destra)
   const dettagli = (e: Entry) => unisciMeta([e.item.ricorrenza ? descriviRicorrenza(e.item.ricorrenza) : undefined]);
@@ -75,7 +83,20 @@ export function Oggi() {
       <span className="acc-dx"><Margine valore={margine} /><span className="acc-freccia" aria-hidden="true"><Freccia /></span></span>
     </button>
   );
-  const prime = (
+  // Routine di oggi: etichette da spuntare.
+  const routine = v.routine.length > 0 && (
+    <Sezione titolo="Routine di oggi" dettaglio={`${v.routine.filter((r) => fattaOggi(r, oggi)).length} su ${v.routine.length}`}>
+      <div className="chips">
+        {v.routine.map((r) => (
+          <button key={r.id} className={clsx('chip', fattaOggi(r, oggi) && 'on')} onClick={() => segnaRoutine(r)} aria-pressed={fattaOggi(r, oggi)}>
+            {fattaOggi(r, oggi) ? '✓ ' : ''}{r.titolo}
+          </button>
+        ))}
+      </div>
+    </Sezione>
+  );
+
+  const prime = attivita && quante('attivita') > 0 && (
     <Sezione titolo="Attività" dettaglio={v.fare.length}>
       {v.fare.length === 0 && <div className="t2" style={{ padding: '14px 0' }}>Niente di urgente. Puoi pescare qualcosa da «Attività» o «Svago».</div>}
       {raggruppaPerProgetto(v.fare, items).map((g) => g.progetto
@@ -145,6 +166,17 @@ export function Oggi() {
     </Sezione>
   );
 
+  const svago = opere.length > 0 && (
+    <Sezione titolo="Svago" dettaglio={opere.length}>
+      {opere.map((i) => (
+        <Row key={i.id} titolo={i.titolo} tipo={i.tipo} svago centrato dettagli={null} voce={i} selected={nav.openId === i.id} onOpen={() => nav.push({ k: 'item', id: i.id })} />
+      ))}
+    </Sezione>
+  );
+
+  const gruppi = { routine, attivita: prime, arrivo: inArrivo, curiosita, esperienze, svago };
+  const corpo = pagina.map((g) => <Fragment key={g.id}>{gruppi[g.id]}</Fragment>);
+
   // Stato di sincronizzazione: sul telefono solo se si è offline o ci sono modifiche in attesa
   // (sul sito è sempre nella barra laterale, quindi qui non viene mostrato).
   const stato = sync.online && !sync.inAttesa ? null : (
@@ -160,10 +192,10 @@ export function Oggi() {
     return (
       <>
         <Top title="Priorità" />
-        <div className="fisso senza-ombra">{accuratezza}</div>
+        {attivita && <div className="fisso senza-ombra">{accuratezza}</div>}
         <div className="scroll wide-dash">
           <div className="dash">
-            <div>{prime}{inArrivo}{curiosita}{esperienze}</div>
+            <div>{corpo}</div>
           </div>
         </div>
       </>
@@ -178,12 +210,9 @@ export function Oggi() {
         senzaTitolo
         right={<PulsanteAspetto />}
       />
-      <div className="fisso">{accuratezza}</div>
+      {attivita && <div className="fisso">{accuratezza}</div>}
       <div className="scroll">
-        {prime}
-        {inArrivo}
-        {curiosita}
-        {esperienze}
+        {corpo}
         {stato}
       </div>
       <Fab />

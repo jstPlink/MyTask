@@ -38,6 +38,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 |---|---|
 | `shared/` | Logica pura in TypeScript, con test (`*.test.ts`), usata da server, sito e widget (sezione 8.7) |
 | `shared/types.ts` | Il modello `Item` e i nomi di tipi e stati |
+| `shared/sezioni.ts`, `shared/routine.ts` | Sezioni attivabili; routine (giorni fatti, quota settimanale) |
 | `shared/priority.ts` | Punteggio 0-100, livelli di colore, pesi e curve del bilanciatore |
 | `shared/views.ts` | Le liste: `vistaOggi` (Priorità), classifica unica, Attività, Progetti, Esperienze, ricerche, curiosità del turno |
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
@@ -83,12 +84,13 @@ anche offline, e gira in Docker sul NAS dell'utente.
 | **Esperienze** | Le cose da vivere, ordinabili per data, luogo, interesse o «Per te» |
 | **Svago** (codice `scoprire`) | Film, Serie (anche gli anime), Giochi, Libri, Ricette, con le opere già viste |
 | **Curiosità** | Cose da approfondire |
+| **Routine** | Abitudini da spuntare giorno per giorno (5.5) |
 | **Inbox** | Note catturate al volo, ancora da smistare |
-| **Impostazioni** (codice `altro`) | Completato, Aspetto, Notifica del timer, Bilanciatore della priorità, Bilanciatore del margine (queste due righe per ora in giallo), Account, Versione |
+| **Impostazioni** (codice `altro`) | Completato, Sezioni, Pagina Priorità, Aspetto, Notifica del timer, Bilanciatore della priorità, Bilanciatore del margine (queste due righe per ora in giallo), Account, Versione |
 
 ### 3.1 Telefono (colonna singola)
 
-- **Schede in basso** con icona e nome (Priorità, Attività, Esperienze, Svago, Curiosità: Priorità è una fiamma, le altre hanno la stessa icona del tipo di nota; le icone hanno tutte lo stesso tono), pillola dietro la scheda
+- **Schede in basso** con icona e nome (Priorità, Attività, Esperienze, Svago, Curiosità, Routine; solo quelle delle sezioni accese: Priorità è una fiamma, le altre hanno la stessa icona del tipo di nota; le icone hanno tutte lo stesso tono), pillola dietro la scheda
   attiva, e il pulsante **«+»** per la cattura rapida (pieno nel colore del testo, senza contorno, con la croce nel colore
   dello sfondo). La barra è più alta per stare sopra i gesti
   di Android.
@@ -199,7 +201,11 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 
 ### 5.1 Priorità (`screens/Oggi.tsx`)
 
-Non promette un orario né di finire tutto in giornata: mostra le cose più prioritarie. Dall'alto:
+Non promette un orario né di finire tutto in giornata: mostra le cose più prioritarie. La targhetta del margine sta in cima; i
+gruppi sotto si ordinano e si dimensionano in **Impostazioni › Pagina Priorità** (`shared/pagina.ts`, `screens/PaginaPriorita.tsx`,
+chiave sincronizzata `pagina`): Routine di oggi, Attività, In arrivo, Curiosità, Esperienze, Svago, ognuno con quante note mostrare
+(0 = nascosto; di base tutte le routine, 3 per gli altri, Svago nascosto). **Svago** propone opere da fare a caso, alternando le
+sotto-sezioni accese. I numeri di attività e curiosità valgono anche per il widget, l'ordine no. Con i valori di base, dall'alto:
 
 - **Targhetta del margine** (fissa): «Stima più tempo» / «Stima meno tempo» / «Le stime sono corrette» con il margine colorato;
   toccata apre lo **storico del margine** (5.1.2).
@@ -321,6 +327,14 @@ In cima il gruppo collassabile **«Già approfondite»** (`mytask.curiosita.fatt
 Poi le aperte, le più recenti prima; targhetta con la lampadina e il «?», uguale per tutte. Le curiosità **non hanno stima né interesse** (dalla
 0.128.0; i valori vecchi restano nei dati ma non si vedono).
 
+### 5.5 Routine (`screens/Routine.tsx`, `shared/routine.ts`)
+
+Le routine attive per momento della giornata (Mattina, Pomeriggio, Sera, Prima di dormire), con la casella di oggi, la riga dei sette
+giorni e il conteggio della settimana; sul sito largo anche la griglia della settimana, dove si spunta qualsiasi giorno. Quelle spente
+stanno in «Parcheggiate». In Priorità il gruppo **«Routine di oggi»** le mostra come etichette da toccare; con una quota settimanale
+raggiunta non compaiono più fino al lunedì. Nella scheda: Attiva, Quando, Quante volte, Obiettivo minimo, Promemoria alle (notifica
+nei giorni in cui non è ancora fatta). Non hanno priorità, stato, cronometro né posizione, e non sono nel widget.
+
 ### 5.6 Inbox, Completato (`screens/Secondarie.tsx`)
 
 - **Inbox:** note da smistare, la più recente prima; si smistano aprendole e scegliendo il tipo.
@@ -330,6 +344,12 @@ Poi le aperte, le più recenti prima; targhetta con la lampadina e il «?», ugu
 
 Voci in un elenco unico, senza intestazioni di gruppo; in fondo la versione.
 
+- **Pagina Priorità:** sezione 5.1.
+- **Sezioni** (`screens/Sezioni.tsx`, `lib/sezioni.ts`): un interruttore per Attività e progetti, Esperienze, Curiosità, Routine e, per
+  lo Svago, Film, Serie TV e anime, Giochi, Libri, Ricette. Una sezione spenta sparisce da scheda, liste, Priorità, ricerca, conteggi,
+  widget, notifiche e «Scopri», e non si può assegnare a una nota; le sue note restano salvate (l'interruttore dice quante sono
+  nascoste) e tornano riaccendendola. Priorità c'è sempre; Svago sparisce se sono spente tutte le sue sotto-sezioni. La scelta si
+  sincronizza (chiave `sezioni`).
 - **Aspetto:** sezione 4.1.
 - **Notifica del timer:** 7.12.
 - **Account:** email, ultima sincronizzazione (lo stato compare solo se si è offline, si sincronizza o ci sono modifiche da
@@ -367,7 +387,7 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
    cronologia.
 2. **Titolo** (va a capo da solo, al centro in altezza) con a destra un **tasto quadrato del tipo** (icona e nome; apre il menu dei
    tipi). Per lo svago la sezione (Film, Serie, Gioco, Libro, Ricetta) è una pillola sotto il tasto. Tipi: Attività, Progetto,
-   Esperienza, Svago, Curiosità. Una nota non assegnata dell'Inbox, aperta, diventa di base un'attività.
+   Esperienza, Routine, Svago, Curiosità (solo quelli delle sezioni accese). Una nota non assegnata dell'Inbox, aperta, diventa di base un'attività.
 3. **Campi per tipo:**
    - **Attività** e **Progetto:** Progetto (solo attività; tendina, «Nessuno»), Data, **Tipo di data** («Entro il giorno» o «Dal
      giorno», `tipoData`), Importanza (a doppio livello, `ImportanzaDoppia`; non per un passo, che eredita quella del progetto),
@@ -414,7 +434,7 @@ IndexedDB. Obbligatori: `id`, `tipo`, `titolo`, `stato`, `creato`, `aggiornato`.
 
 | Campo | Note |
 |---|---|
-| `tipo` | azione, progetto, esperienza, film, serie, gioco, libro, ricetta, curiosita; `nota` = non assegnata (Inbox). I tipi che non esistono più (persona, routine, game design) si eliminano all'avvio (`eliminaTipiRimossi`); «anime» diventa serie (`animeInSerie`) |
+| `tipo` | azione, progetto, esperienza, routine, film, serie, gioco, libro, ricetta, curiosita; `nota` = non assegnata (Inbox). I tipi che non esistono più (persona, game design) si eliminano all'avvio (`eliminaTipiRimossi`); «anime» diventa serie (`animeInSerie`) |
 | `stato` | `da_fare`, `in_corso`, `in_pausa`, `fatto`, `saltato` (conta come fatta), `parcheggiato` (solo nei dati vecchi: l'archiviazione non esiste più e le note rimaste archiviate si eliminano all'avvio, `eliminaArchiviate`). «Scaduto» non è uno stato |
 | `creato`, `aggiornato` | millisecondi; `aggiornato` decide chi vince nella sincronizzazione |
 | `eliminato` | cancellazione logica, così arriva agli altri dispositivi |
@@ -431,7 +451,8 @@ IndexedDB. Obbligatori: `id`, `tipo`, `titolo`, `stato`, `creato`, `aggiornato`.
 | `arricchitoIl`, `descrittoIl` | quando si è cercato su internet |
 | `voto`, `commento`, `completatoIl`, `completatoTs`, `completatoInPassato` | completamento (`completatoInPassato`: completata in un momento passato senza data; il voto non si chiede né si mostra più) |
 | `lavoratoMs`, `inCorsoTs` | tempo lavorato col cronometro; quando è passata «in corso» |
-| `log[]` | giorni in cui una voce ricorrente è stata completata |
+| `log[]` | giorni in cui una routine è stata fatta o una voce ricorrente completata |
+| `fascia`, `volteSettimana`, `obiettivo`, `oraPromemoria` | routine |
 | `rigida`, `persone[]`, `area`, `luogo` | non più usati: restano nei dati vecchi senza effetto |
 
 ### 7.2 Priorità (`shared/priority.ts`)
@@ -444,9 +465,12 @@ Un **punteggio da 0 a 100** (`score`) decide **ordine e colore**. È la somma pe
   giorni o senza data 0. Con la **data fissa**: oggi e oltre 100, domani 60, entro 3 giorni 40, entro 7 giorni 20, oltre 0.
 - **Importanza** da 1 a 5 (di base 3) riportata su 0-100; un passo eredita quella del progetto.
 - **Tempo stimato:** fino a 15 min 100, fino a 30 min 60, fino a 60 min 30, oltre 0; senza stima 30.
-- **Età** (`puntiEta`): stessa curva con x = giorni/60 e la curvatura dell'età (di base 3: 30 giorni 18, da 60 giorni 100).
+- **Età** (`puntiEta`): stessa curva con x = giorni/60 e la curvatura dell'età (di base 3: 30 giorni 18, da 60 giorni 100). Per le
+  cose brevi (stima fino a 30 min) x = giorni/21. Per un passo di progetto i giorni si contano dall'ultimo passo chiuso del progetto
+  (`avanzatoTs`, scritto dalla migrazione `avanzamentoProgetti`), se è più recente della creazione: conta da quanto è fermo.
 - **Un parametro forte basta per il rosso** (`spintaComponente`): il punteggio è il più alto tra la somma pesata e la spinta della
-  componente più forte (0 sotto 50, poi in linea retta fino a 80 punti a 100). Un parametro con peso 0 non spinge.
+  componente più forte (0 sotto 50, poi in linea retta fino a 80 punti a 100). Un parametro con peso 0 non spinge. **L'età non
+  spinge:** conta solo nella somma, quindi da sola non fa diventare rossa una nota.
 - **Colore** (`livelloPriorita`, `livelloDaPunteggio`): rosso da 60, ambra da 35, grigio sotto.
 - **Ordine** (`chiavePriorita`): punteggio, poi scadenza più vicina, importanza più alta, nota più vecchia.
 - **Classifica unica** (`classificaPriorita`, `posizionePriorita` in `shared/views.ts`): sempre sull'insieme completo, con ogni

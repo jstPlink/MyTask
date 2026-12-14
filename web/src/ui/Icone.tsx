@@ -37,6 +37,7 @@ export const GLIFI: Record<Tipo, ReactNode> = {
   azione: <Forma corpo={<path d={TARGHETTA} />} buco={<path d="M6.5 12.2l2.8 2.8 4.9-5.3" fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />} />,
   progetto: <><path className="tono" d="M2.5 9h19v9a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18z" /><path className="pieno" d="M2.5 9V6A2.5 2.5 0 0 1 5 3.5h4L11.4 6H19a2.5 2.5 0 0 1 2.5 3z" /><path className="segno sottile" d="M7 13.5h10M7 16.8h6" /></>,
   esperienza: <Forma corpo={<><path className="tondo" d={MONTI} /><circle cx="17" cy="6" r="3" /></>} />,
+  routine: <><path className="segno" d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3" /><path className="pieno" d="M20.5 3.5v7h-7zM3.5 20.5v-7h7z" /></>,
   film: SVAGO, serie: SVAGO, gioco: SVAGO, libro: SVAGO, ricetta: SVAGO,
   curiosita: <Forma corpo={<path d={BULBO} />} buco={<><path d="M9.6 8.2a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 1.9-2.4 3.5" fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /><circle cx="12" cy="16" r="1.4" /></>} />,
   // bozza dell’Inbox, ancora senza tipo: semplice contorno

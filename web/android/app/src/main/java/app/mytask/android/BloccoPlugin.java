@@ -17,7 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Plugin Capacitor «Blocco»: ponte tra la web app (web/src/lib/blocco.ts) e la modalità «Costringimi». */
+/** Plugin Capacitor «Blocco»: ponte tra la web app (web/src/lib/blocco.ts) e la modalità «Senza distrazioni». */
 @CapacitorPlugin(name = "Blocco")
 public class BloccoPlugin extends Plugin {
 

@@ -3,7 +3,7 @@
 // Contiene tre archivi: `items` (le voci), `dirty` (gli id delle voci modificate e non ancora inviate: la coda
 // di invio) e `meta` (sessione `auth` e `since`, l'ultimo numero di sequenza ricevuto dal server).
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Item } from '../../../shared/types.ts';
+import type { Item, Tipo } from '../../../shared/types.ts';
 
 interface Schema extends DBSchema {
   items: { key: string; value: Item };
@@ -20,6 +20,10 @@ const map = new Map<string, Item>();
 const dirty = new Set<string>();
 /** Elenco delle voci, ricreato a ogni modifica: la nuova identità fa aggiornare React. */
 let snapshot: Item[] = [];
+/** Come `snapshot`, ma anche con le note delle sezioni spente (migrazioni, doppioni del catalogo). */
+let tutteLeVoci: Item[] = [];
+/** Tipi delle sezioni spente (lib/sezioni.ts): le loro note restano salvate ma non compaiono. */
+let nascosti: Set<Tipo> = new Set();
 /** Le note di catalogo di «Scopri»: stanno a parte, così nessuna lista, ricerca, conteggio o widget le vede. */
 let catalogo: Item[] = [];
 let auth: Auth = {};
@@ -33,13 +37,16 @@ let onLocalChange: (() => void) | undefined;
 /** Rifà l'elenco `snapshot` e avvisa gli ascoltatori. */
 function rebuild() {
   const tutte = Array.from(map.values());
-  snapshot = tutte.filter((i) => !i.catalogo);
+  tutteLeVoci = tutte.filter((i) => !i.catalogo);
+  snapshot = nascosti.size ? tutteLeVoci.filter((i) => !nascosti.has(i.tipo)) : tutteLeVoci;
   catalogo = tutte.filter((i) => i.catalogo && !i.eliminato);
   listeners.forEach((l) => l());
 }
 
 /** Rifà le liste con gli stessi dati (per esempio dopo aver cambiato i pesi della priorità). */
 export const rinfrescaListe = () => rebuild();
+
+export function nascondiTipi(t: Set<Tipo>) { nascosti = t; rebuild(); }
 
 /** Apre IndexedDB e carica voci, coda di invio, sessione e `since` in memoria. Da chiamare prima di mostrare l'interfaccia. */
 export async function initStore(): Promise<void> {
@@ -57,8 +64,9 @@ export async function initStore(): Promise<void> {
   rebuild();
 }
 
-/** Tutte le voci dell'utente (anche quelle eliminate logicamente), senza le note di catalogo. */
+/** Tutte le voci dell'utente (anche quelle eliminate logicamente), senza le note di catalogo e quelle delle sezioni spente. */
 export const getItems = () => snapshot;
+export const getTutte = () => tutteLeVoci;
 export const getCatalogo = () => catalogo;
 export const getItem = (id: string) => map.get(id);
 export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };

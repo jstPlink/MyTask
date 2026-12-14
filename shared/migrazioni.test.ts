@@ -7,7 +7,7 @@ import { avviabile } from './sessione.ts';
 const mk = (p: Partial<Item>): Item => ({ id: 'x', tipo: 'azione', titolo: 'T', stato: 'da_fare', creato: 1, aggiornato: 1, ...p });
 
 test('migrazioni: le note dei tipi che non esistono più vengono eliminate, le altre restano', () => {
-  for (const tipo of ['persona', 'routine', 'gamedesign']) assert.equal(eliminaTipiRimossi(mk({ tipo: tipo as Item['tipo'] }))?.eliminato, true, tipo);
+  for (const tipo of ['persona', 'gamedesign']) assert.equal(eliminaTipiRimossi(mk({ tipo: tipo as Item['tipo'] }))?.eliminato, true, tipo);
   assert.equal(eliminaTipiRimossi(mk({ tipo: 'persona' as Item['tipo'], eliminato: true })), undefined, 'già eliminata');
   assert.equal(eliminaTipiRimossi(mk({ tipo: 'azione' })), undefined);
   assert.equal(eliminaTipiRimossi(mk({ tipo: 'nota' })), undefined);

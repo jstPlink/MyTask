@@ -12,6 +12,6 @@
     <string name="widget_descrizione">Le cose da fare oggi e un campo per scrivere una nota in Inbox</string>
     <string name="widget_nome_chiaro">MyTask · chiaro</string>
     <string name="widget_nome_scuro">MyTask · scuro</string>
-    <string name="blocco_nome">MyTask «Costringimi»</string>
-    <string name="blocco_descrizione">Quando hai un\'attività scaduta con «Costringimi» acceso, apre MyTask al posto delle app che hai scelto. Vede solo quale app apri, non quello che c\'è sullo schermo.</string>
+    <string name="blocco_nome">MyTask «Senza distrazioni»</string>
+    <string name="blocco_descrizione">Quando hai un\'attività scaduta con «Senza distrazioni» acceso, apre MyTask al posto delle app che hai scelto. Vede solo quale app apri, non quello che c\'è sullo schermo.</string>
 </resources>

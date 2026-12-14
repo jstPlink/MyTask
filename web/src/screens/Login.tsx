@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ErroreApi, PASSWORD_MIN, apiBase, impostaServer, login, registra, registrazioneAttiva } from '../lib/api.ts';
 import { isNative } from '../lib/native.ts';
-import { azzeraDatiLocali, getAuth, getItems, setAuth } from '../lib/store.ts';
+import { azzeraDatiLocali, getAuth, getTutte, setAuth } from '../lib/store.ts';
 import { sync } from '../lib/sync.ts';
 import { VERSIONE } from '../version.ts';
 import { componiIndirizzo, indirizzoValido, separaIndirizzo, type Schema } from '../../../shared/indirizzo.ts';
@@ -43,7 +43,7 @@ export function Login() {
       }
       // i dati rimasti sul dispositivo sono di un altro account: con un account diverso si tolgono da qui (restano sul server per quello di prima)
       const prima = getAuth().email?.toLowerCase();
-      if (prima && prima !== mail && getItems().length > 0) {
+      if (prima && prima !== mail && getTutte().length > 0) {
         if (!window.confirm(`Su questo dispositivo ci sono i dati di ${prima}. Entrando con un altro account verranno tolti da qui (restano sul server, nell'account di prima). Continuare?`)) { setInvio(false); return; }
         await azzeraDatiLocali();
       }

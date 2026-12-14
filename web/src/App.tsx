@@ -13,6 +13,12 @@ import { Fare } from './screens/Fare.tsx';
 import { Esperienze } from './screens/Esperienze.tsx';
 import { Scoprire } from './screens/Scoprire.tsx';
 import { Curiosita } from './screens/Curiosita.tsx';
+import { Routine } from './screens/Routine.tsx';
+import { PaginaPriorita } from './screens/PaginaPriorita.tsx';
+import { Distrazioni } from './screens/Distrazioni.tsx';
+import { Sezioni } from './screens/Sezioni.tsx';
+import { useTipiSpenti } from './lib/sezioni.ts';
+import { schedaVisibile } from './ui/schede.ts';
 import { Ricerca } from './screens/Ricerca.tsx';
 import { ItemDetail } from './screens/ItemDetail.tsx';
 import { Capture } from './screens/Capture.tsx';
@@ -50,6 +56,9 @@ function Schermata({ s }: { s: Screen }) {
     case 'altro': return <Altro />;
     case 'inbox': return <Inbox />;
     case 'archivio': return <Archivio />;
+    case 'distrazioni': return <Distrazioni />;
+    case 'pagina': return <PaginaPriorita />;
+    case 'sezioni': return <Sezioni />;
     case 'aspetto': return <Aspetto />;
     case 'timer': return <NotificaTimer />;
     case 'account': return <Account />;
@@ -193,7 +202,10 @@ export function App() {
   const vai = useCallback((s: Screen) => vaA((cur) => ({ ...cur, stack: [s] })), [vaA]);
   const nuova = useCallback((p: Partial<Item>) => push({ k: 'item', nuovo: p }), [push]);
 
-  const { tab, scoprireSub } = snap.pos;
+  const { scoprireSub } = snap.pos;
+  // una scheda la cui sezione è stata spenta lascia il posto a Priorità
+  const spenti = useTipiSpenti();
+  const tab: Tab = schedaVisibile(snap.pos.tab, spenti) ? snap.pos.tab : 'oggi';
   const { stack, layers } = snap;
   const capture = layers.includes('capture');
   const top = stack[stack.length - 1];
@@ -247,6 +259,7 @@ export function App() {
       {tab === 'esperienze' && <Esperienze />}
       {tab === 'scoprire' && <Scoprire />}
       {tab === 'curiosita' && <Curiosita />}
+      {tab === 'routine' && <Routine />}
     </>
   );
 

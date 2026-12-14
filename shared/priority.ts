@@ -31,8 +31,10 @@ export function isOverdue(i: Item, today: string): boolean {
 
 /** Giorni prima della scadenza da cui l'urgenza comincia a salire (più lontana di così vale 0). */
 export const ORIZZONTE_SCADENZA = 30;
-/** Giorni di età di una nota oltre i quali l'età pesa il massimo. */
+/** Giorni di età di una nota oltre i quali l'età pesa il massimo: le cose brevi (fino a 30 min) invecchiano prima. */
 export const ORIZZONTE_ETA = 60;
+export const ORIZZONTE_ETA_BREVE = 21;
+export const STIMA_BREVE_MIN = 30;
 
 /** Curvatura delle due curve esponenziali (0 = retta, più alta = sale piano e poi di colpo; da 0 a 8). */
 export interface CurvePunteggio { scadenza: number; eta: number }
@@ -75,12 +77,12 @@ export function urgency(i: Item, today: string): number {
   return Math.round(100 * curvaEsponenziale(1 - days / ORIZZONTE_SCADENZA, curveAttive.scadenza));
 }
 
-/** Giorni passati da quando la nota è stata creata. */
-export const giorniDiEta = (i: Item, today: string): number => Math.max(0, diffDays(today, toISO(new Date(i.creato))));
+/** Giorni passati da quando la nota è stata creata o, per un passo, da quando il suo progetto si è mosso l'ultima volta. */
+export const giorniDiEta = (i: Item, today: string): number => Math.max(0, diffDays(today, toISO(new Date(Math.max(i.creato, i.etaDa ?? 0)))));
 
-/** Punti (0-100) dell'età: una nota vecchia sale, **esponenzialmente** (curva dell'età), fino al massimo a 60 giorni. */
+/** Punti (0-100) dell'età: una nota vecchia sale, **esponenzialmente** (curva dell'età), fino al massimo a 60 giorni (21 per le cose brevi). */
 export function puntiEta(i: Item, today: string): number {
-  return Math.round(100 * curvaEsponenziale(giorniDiEta(i, today) / ORIZZONTE_ETA, curveAttive.eta));
+  return Math.round(100 * curvaEsponenziale(giorniDiEta(i, today) / (i.sforzoMin !== undefined && i.sforzoMin <= STIMA_BREVE_MIN ? ORIZZONTE_ETA_BREVE : ORIZZONTE_ETA), curveAttive.eta));
 }
 
 /** Punti (0-100) del tempo stimato: premia le cose brevi (fino a 15 min 100, fino a 30 min 60, fino a 60 min 30, oltre 0; senza stima 30). */
@@ -96,7 +98,7 @@ export interface ComponentiPunteggio { scadenza: number; importanza: number; tem
  * - scadenza: l'urgenza della data (`urgency`, curva esponenziale), 0 senza data;
  * - importanza: da 1 a 5 (di base 3) riportata su 0-100;
  * - tempo stimato: premia le attività brevi (fino a 15 min 100, fino a 30 min 60, fino a 60 min 30, oltre 0; senza stima 30);
- * - età: da quanti giorni la nota esiste (`puntiEta`, curva esponenziale, massimo a 60 giorni).
+ * - età: da quanti giorni la nota esiste (`puntiEta`, curva esponenziale, massimo a 60 giorni, 21 per le cose brevi).
  */
 export function componentiPunteggio(i: Item, today: string): ComponentiPunteggio {
   return {
@@ -135,7 +137,7 @@ export const PUNTEGGIO_RILIEVO = 80;
 
 /**
  * Spinta di una componente forte: sotto 50 non fa nulla, da 50 a 100 sale in linea retta fino a 80 punti (cioè rosso). Così basta UN parametro molto alto
- * (scadenza vicina, importanza massima, nota vecchia, lavoro brevissimo) per rendere la nota rossa, anche se la somma pesata, con i pesi divisi tra
+ * (scadenza vicina, importanza massima, lavoro brevissimo; l'età no: conta solo nella somma) per rendere la nota rossa, anche se la somma pesata, con i pesi divisi tra
  * quattro parametri, resterebbe bassa.
  */
 export const spintaComponente = (c: number): number => Math.max(0, (c - SOGLIA_RILIEVO) / (100 - SOGLIA_RILIEVO)) * PUNTEGGIO_RILIEVO;
@@ -149,7 +151,7 @@ export function score(i: Item, today: string): number {
   const c = componentiPunteggio(i, today);
   const w = pesiAttivi;
   const somma = w.scadenza * c.scadenza + w.importanza * c.importanza + w.tempo * c.tempo + w.eta * c.eta;
-  const spinta = Math.max(...(['scadenza', 'importanza', 'tempo', 'eta'] as const).filter((k) => w[k] > 0.005).map((k) => spintaComponente(c[k])), 0);
+  const spinta = Math.max(...(['scadenza', 'importanza', 'tempo'] as const).filter((k) => w[k] > 0.005).map((k) => spintaComponente(c[k])), 0);
   return Math.round(Math.min(100, Math.max(0, somma, spinta)));
 }
 
@@ -184,6 +186,7 @@ export function withInheritance(child: Item, parent: Item | undefined): Item {
   if (!parent) return child;
   return {
     ...child,
+    etaDa: parent.avanzatoTs,
     importanza: parent.importanza ?? child.importanza, // l'importanza di un passo è quella del progetto
     fine: child.fine ?? (child.inizio ? undefined : dueDate(parent)), // la data del progetto, anche se è salvata come data d'inizio
     tipoData: child.fine || child.inizio ? child.tipoData : parent.tipoData,

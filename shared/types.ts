@@ -3,7 +3,7 @@
 // Solo sintassi cancellabile (niente enum), così Node può eseguire questi file direttamente.
 
 export type Tipo =
-  | 'azione' | 'progetto' | 'esperienza'
+  | 'azione' | 'progetto' | 'esperienza' | 'routine'
   | 'film' | 'serie' | 'gioco' | 'libro' | 'ricetta'
   | 'curiosita'
   /** Nota non ancora smistata: il tipo lo sceglie l'utente quando la smista dall'Inbox. */
@@ -18,7 +18,7 @@ export const TIPI_VIDEO: Tipo[] = ['film', 'serie'];
 export const PAROLA_FATTO: Partial<Record<Tipo, string>> = { film: 'Visto', serie: 'Vista', gioco: 'Giocato', libro: 'Letto', ricetta: 'Cucinata' };
 
 export const NOMI_TIPO: Record<Tipo, string> = {
-  azione: 'Attività', progetto: 'Progetto', esperienza: 'Esperienza',
+  azione: 'Attività', progetto: 'Progetto', esperienza: 'Esperienza', routine: 'Routine',
   film: 'Film', serie: 'Serie', gioco: 'Gioco', libro: 'Libro', ricetta: 'Ricetta',
   curiosita: 'Curiosità', nota: 'Non assegnata',
 };
@@ -29,6 +29,12 @@ export const NOMI_TIPO: Record<Tipo, string> = {
  * e messa da parte (lo diventa da sola quando un'altra nota passa «in corso»).
  */
 export type Stato = 'da_fare' | 'in_corso' | 'in_pausa' | 'fatto' | 'saltato' | 'parcheggiato';
+
+/** Momento della giornata di una routine. */
+export type Fascia = 'mattina' | 'pomeriggio' | 'sera' | 'prima_di_dormire';
+export const NOMI_FASCIA: Record<Fascia, string> = {
+  mattina: 'Mattina', pomeriggio: 'Pomeriggio', sera: 'Sera', prima_di_dormire: 'Prima di dormire',
+};
 
 /** Ricorrenza: la voce si ripete ogni `ogni` giorni, settimane, mesi o anni. */
 export interface Ricorrenza { ogni: number; unita: 'giorni' | 'settimane' | 'mesi' | 'anni' }
@@ -59,7 +65,7 @@ export interface Item {
   link?: string[];
   /** Immagini allegate alle note (JPEG ridotti, come testo `data:`). */
   immagini?: string[];
-  /** Modalità «Costringimi»: da scaduta (o il giorno prima) blocca le app che distraggono sul telefono (shared/blocco.ts). */
+  /** Modalità «Senza distrazioni»: da scaduta (o il giorno prima) blocca le app che distraggono sul telefono (shared/blocco.ts). */
   costringimi?: boolean;
   /** Nota di catalogo di «Scopri» (titolo preso da internet, non ancora dell'utente): è nell'account ma non compare in nessuna lista. */
   catalogo?: boolean;
@@ -99,6 +105,10 @@ export interface Item {
   area?: string;
 
   // gerarchia
+  /** Di un progetto: quando è stato chiuso l'ultimo passo. L'età dei suoi passi si conta da lì (da quanto è fermo). */
+  avanzatoTs?: number;
+  /** Solo in memoria (`withInheritance`): da quando contare l'età di un passo. */
+  etaDa?: number;
   /** Progetto di cui la voce è un passo (un solo livello). */
   padreId?: string;
   checklist?: VoceChecklist[];
@@ -140,7 +150,14 @@ export interface Item {
   /** Posizione di un passo dentro il suo progetto (0 = il primo, il più prioritario) o di un'opera già vista tra le preferite del suo tipo (0 = la preferita). */
   ordine?: number;
 
-  /** date (YYYY-MM-DD) in cui una voce ricorrente è stata completata */
+  // routine
+  fascia?: Fascia;
+  /** Quota settimanale: la routine compare in Priorità finché non è stata fatta questo numero di volte nella settimana. */
+  volteSettimana?: number;
+  obiettivo?: string;
+  /** Ora (HH:MM) del promemoria giornaliero della routine. */
+  oraPromemoria?: string;
+  /** date (YYYY-MM-DD) in cui una routine è stata fatta o una voce ricorrente completata */
   log?: string[];
 }
 

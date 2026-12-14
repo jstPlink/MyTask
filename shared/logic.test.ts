@@ -364,7 +364,7 @@ test('priorità: un solo parametro molto alto basta per il rosso, anche con i pe
   const rossa = (i: Item) => livelloPriorita(i, OGGI) === 3;
   assert.ok(rossa(mk({ importanza: 5 })), 'importanza massima');
   assert.ok(rossa(mk({ importanza: 1, fine: OGGI })), 'scade oggi');
-  assert.ok(rossa(mk({ importanza: 1, creato: NOW - 70 * 86400000 })), 'nota vecchia di oltre 60 giorni');
+  assert.ok(!rossa(mk({ importanza: 1, creato: NOW - 70 * 86400000 })), 'l’età da sola non basta');
   assert.ok(rossa(mk({ importanza: 1, sforzoMin: 10 })), 'lavoro brevissimo');
   assert.ok(!rossa(mk({ importanza: 3 })), 'tutto nella media: non è rossa');
   assert.ok(!rossa(mk({ importanza: 3, sforzoMin: 30 })), 'mezz’ora non basta');

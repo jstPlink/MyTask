@@ -11,7 +11,7 @@ const PARAMETRI: { id: keyof PesiPunteggio; nome: string; descr: string }[] = [
   { id: 'scadenza', nome: 'Data di scadenza', descr: 'Quanto è vicina la scadenza: oggi o scaduta pesa il massimo, senza data niente. Sale in modo esponenziale (curva sotto)' },
   { id: 'importanza', nome: 'Importanza', descr: 'Il valore che dai tu all’attività (da 1 a 5)' },
   { id: 'tempo', nome: 'Tempo stimato', descr: 'Le attività brevi salgono: più rapide, più in alto (senza stima valgono poco)' },
-  { id: 'eta', nome: 'Età della nota', descr: 'Da quanto tempo esiste la nota: più è vecchia più sale, in modo esponenziale (curva sotto)' },
+  { id: 'eta', nome: 'Età della nota', descr: 'Da quanto aspetta la nota (per un passo: da quanto il progetto è fermo). Non fa diventare rossa una nota da sola' },
 ];
 
 /** Le due curve esponenziali regolabili: quale parametro, assi (con nomi e numeri) e parole. */
@@ -22,7 +22,7 @@ const CURVE: { id: keyof CurvePunteggio; nome: string; orizzonte: number; titolo
     frase: (m) => `A ${Math.round(ORIZZONTE_SCADENZA * 0.3)} giorni dalla scadenza l’urgenza vale ${m} punti su 100.`,
   },
   {
-    id: 'eta', nome: 'Curva dell’età', orizzonte: ORIZZONTE_ETA, titoloY: 'punti per l’età (da 0 a 100)', titoloX: 'da quanti giorni esiste la nota',
+    id: 'eta', nome: 'Curva dell’età', orizzonte: ORIZZONTE_ETA, titoloY: 'punti per l’età (da 0 a 100)', titoloX: 'da quanti giorni aspetta (fino a 30 min di lavoro: 21 giorni)',
     tacchex: [{ v: 0, testo: 'nuova' }, { v: 0.5, testo: `${ORIZZONTE_ETA / 2} giorni` }, { v: 1, testo: `${ORIZZONTE_ETA} giorni` }],
     frase: (m) => `Una nota di ${Math.round(ORIZZONTE_ETA * 0.7)} giorni prende ${m} punti su 100 per l’età.`,
   },

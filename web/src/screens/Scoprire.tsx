@@ -12,6 +12,7 @@ import { SceltaStasera } from '../ui/SceltaStasera.tsx';
 import { Scopri } from '../ui/Scopri.tsx';
 import { useCatalogo } from '../lib/catalogo.ts';
 import { useNav, type SubScoprire } from '../ui/nav.tsx';
+import { useTipiSpenti } from '../lib/sezioni.ts';
 import { apriConfronto } from '../lib/confrontoClassifica.ts';
 
 const SUB: { id: SubScoprire; nome: string }[] = [
@@ -105,7 +106,10 @@ function RigheFatte({ voci, quante, posizione }: { voci: Item[]; quante: number;
 export function Scoprire() {
   const nav = useNav();
   const items = useItems();
-  const sub: SubScoprire = SUB.some((x) => x.id === nav.scoprireSub) ? nav.scoprireSub : 'serie'; // un vecchio «anime» salvato nella cronologia diventa «serie»
+  const spenti = useTipiSpenti();
+  const voci = SUB.filter((x) => !spenti.has(x.id));
+  // la sotto-sezione ricordata può essere spenta (o essere il vecchio «anime»): allora la prima accesa
+  const sub: SubScoprire = voci.some((x) => x.id === nav.scoprireSub) ? nav.scoprireSub : (voci[0]?.id ?? 'serie');
   // seme dell'ordine casuale delle voci da fare: nuovo a ogni ingresso nella scheda e a ogni cambio di sezione
   const [seme, setSeme] = useState(Math.random);
   const lista = useMemo(() => {
@@ -114,19 +118,20 @@ export function Scoprire() {
   const fatti = useMemo(() => completatiCollezione(items, [sub]), [items, sub]);
   // «Scopri» (titoli presi da internet) c'è solo se il catalogo è stato scaricato
   const catalogo = useCatalogo();
+  const conScopri = catalogo.length > 0 && (['film', 'serie', 'gioco'] as const).some((c) => !spenti.has(c));
   const [scopri, setScopri] = useState(false);
 
   return (
     <>
       {/* sul sito largo niente titolo né tema (stanno nella barra laterale): la testata c'è solo per «Scopri» */}
-      {(!nav.wide || catalogo.length > 0) && (
+      {(!nav.wide || conScopri) && (
         <Top senzaTitolo title="Svago" right={!nav.wide && <PulsanteAspetto />}
-          left={catalogo.length > 0 && <button type="button" className="sp-apri" onClick={() => setScopri(true)}>✦ Scopri</button>} />
+          left={conScopri && <button type="button" className="sp-apri" onClick={() => setScopri(true)}>✦ Scopri</button>} />
       )}
       {scopri && <Scopri catalogo={catalogo} onChiudi={() => setScopri(false)} />}
       <div className="scroll">
         {/* in cima la scelta tra film, serie, giochi, libri e ricette; sotto le già fatte */}
-        <Seg nav uguali voci={SUB} attivo={sub} onChange={(s) => { nav.setScoprireSub(s); setSeme(Math.random()); }} />
+        <Seg nav uguali voci={voci} attivo={sub} onChange={(s) => { nav.setScoprireSub(s); setSeme(Math.random()); }} />
         <GiaFatti key={sub} voci={fatti} sub={sub} />
         {lista.length === 0 && <Empty>Niente in lista.</Empty>}
         {lista.length >= 2 && <SceltaStasera key={`scelta-${sub}`} voci={lista} sub={sub} />}

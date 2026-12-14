@@ -16,6 +16,8 @@ import { avviaSessione } from './lib/sessione.ts';
 import { avviaAggiornamento } from './lib/aggiornamento.ts';
 import { avviaHaptic } from './lib/haptic.ts';
 import { avviaPesi } from './lib/pesi.ts';
+import { avviaSezioni } from './lib/sezioni.ts';
+import { avviaPagina } from './lib/pagina.ts';
 import { avviaPesiMargine } from './lib/pesiMargine.ts';
 import { sistemaPersoneEChecklist } from './lib/migrazioni.ts';
 import { avviaArricchimento } from './lib/arricchimento.ts';
@@ -24,6 +26,8 @@ import { avviaArricchimento } from './lib/arricchimento.ts';
 avviaTema();
 avviaColoriPalette();
 avviaPesi();
+avviaSezioni();
+avviaPagina();
 avviaPesiMargine();
 avviaHaptic();
 

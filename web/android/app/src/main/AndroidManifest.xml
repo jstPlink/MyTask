@@ -79,7 +79,7 @@
             android:windowSoftInputMode="stateVisible|adjustResize"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Modalità «Costringimi»: si attiva a mano nelle impostazioni di accessibilità; solo il sistema può collegarsi -->
+        <!-- Modalità «Senza distrazioni»: si attiva a mano nelle impostazioni di accessibilità; solo il sistema può collegarsi -->
         <service
             android:name=".BloccoServizio"
             android:label="@string/blocco_nome"
@@ -105,7 +105,7 @@
         </provider>
     </application>
 
-    <!-- per scegliere quali app bloccare («Costringimi») servono i nomi di quelle con un'icona -->
+    <!-- per scegliere quali app bloccare («Senza distrazioni») servono i nomi di quelle con un'icona -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

@@ -5,15 +5,15 @@ import type { Item } from '../../../shared/types.ts';
 // di schermate (`stack`) che si aprono con `push` e si chiudono con `pop`. Sopra la pila stanno i «livelli» (fogli, menu, finestre)
 // legati al tasto "indietro" del telefono tramite `useLayer`.
 
-/** Le cinque schede principali (sul sito largo sono le voci della barra laterale). */
-export type Tab = 'oggi' | 'fare' | 'esperienze' | 'scoprire' | 'curiosita';
+/** Le sei schede principali (sul sito largo sono le voci della barra laterale). */
+export type Tab = 'oggi' | 'fare' | 'esperienze' | 'scoprire' | 'curiosita' | 'routine';
 
 export type SubScoprire = 'film' | 'serie' | 'gioco' | 'libro' | 'ricetta';
 
 /** Schermate che si aprono sopra una scheda. `item` senza `id` è una voce nuova (precompilata da `nuovo`). */
 export type Screen =
   | { k: 'item'; id?: string; nuovo?: Partial<Item> }
-  | { k: 'pesimargine' } | { k: 'altro' } | { k: 'inbox' } | { k: 'archivio' }
+  | { k: 'pesimargine' } | { k: 'sezioni' } | { k: 'pagina' } | { k: 'distrazioni' } | { k: 'altro' } | { k: 'inbox' } | { k: 'archivio' }
   | { k: 'aspetto' } | { k: 'account' } | { k: 'timer' }
   | { k: 'pesi' } | { k: 'storicomargine' } | { k: 'cerca' };
 

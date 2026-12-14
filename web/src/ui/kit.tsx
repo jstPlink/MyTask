@@ -10,6 +10,8 @@ import { avviabile } from '../../../shared/sessione.ts';
 import { stimaProgetto } from '../../../shared/views.ts';
 import { livelloMargine, percentuale } from '../../../shared/stima.ts';
 import { useLayer, useNav, type Tab } from './nav.tsx';
+import { schedaVisibile } from './schede.ts';
+import { useTipiSpenti } from '../lib/sezioni.ts';
 import { cambiaStato, statoVisto } from '../lib/actions.ts';
 import { useScorri, type AzioniScorrimento } from './scorri.ts';
 import type { Item, Stato, Tipo } from '../../../shared/types.ts';
@@ -379,12 +381,12 @@ export function unisciMeta(pezzi: (ReactNode | false | undefined | null)[]): Rea
   return vivi.map((p, i) => <span key={i}>{i > 0 ? ' · ' : ''}{p}</span>);
 }
 
-export type NomeIcona = 'oggi' | 'fare' | 'esperienze' | 'scoprire' | 'curiosita' | 'inbox' | 'altro';
+export type NomeIcona = 'oggi' | 'fare' | 'esperienze' | 'scoprire' | 'curiosita' | 'routine' | 'inbox' | 'altro';
 
 /** Icone delle sezioni e dell’intestazione (prendono il colore del testo). Attività, Esperienze, Svago e Curiosità sono le icone dei tipi di nota. */
 export function Icona({ nome, size = 24 }: { nome: NomeIcona; size?: number }) {
   const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-  const tipo = nome === 'fare' ? 'azione' : nome === 'esperienze' ? 'esperienza' : nome === 'scoprire' ? 'film' : nome === 'curiosita' ? 'curiosita' : undefined;
+  const tipo = nome === 'fare' ? 'azione' : nome === 'esperienze' ? 'esperienza' : nome === 'scoprire' ? 'film' : nome === 'curiosita' ? 'curiosita' : nome === 'routine' ? 'routine' : undefined;
   if (tipo) return <GlifoTipo tipo={tipo} size={size} />;
   if (nome === 'oggi') return <Fiamma size={size} />;
   return (
@@ -400,17 +402,18 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
-/** Nomi delle cinque schede; `breve` è il nome che sta nella barra del telefono, se quello intero non entra. */
+/** Nomi delle schede; `breve` è il nome che sta nella barra del telefono, se quello intero non entra. */
 const TAB_NOMI: { id: Tab; nome: string; breve?: string }[] = [
-  { id: 'oggi', nome: 'Priorità' }, { id: 'fare', nome: 'Attività' }, { id: 'esperienze', nome: 'Esperienze' }, { id: 'scoprire', nome: 'Svago' }, { id: 'curiosita', nome: 'Curiosità' },
+  { id: 'oggi', nome: 'Priorità' }, { id: 'fare', nome: 'Attività' }, { id: 'esperienze', nome: 'Esperienze' }, { id: 'scoprire', nome: 'Svago' }, { id: 'curiosita', nome: 'Curiosità' }, { id: 'routine', nome: 'Routine' },
 ];
 
-/** Barra delle cinque schede in basso (solo telefono, con le icone: sul sito la barra laterale è senza). Nessuna scheda risulta attiva mentre è aperta una schermata sopra la pila. */
+/** Barra delle schede (solo quelle delle sezioni accese) in basso (solo telefono, con le icone: sul sito la barra laterale è senza). Nessuna scheda risulta attiva mentre è aperta una schermata sopra la pila. */
 export function TabBar() {
   const { tab, setTab, stack } = useNav();
+  const spenti = useTipiSpenti();
   return (
     <nav className="tabs" aria-label="Sezioni">
-      {TAB_NOMI.map((t) => (
+      {TAB_NOMI.filter((t) => schedaVisibile(t.id, spenti)).map((t) => (
         <button key={t.id} className={clsx(tab === t.id && stack.length === 0 && 'on')} onClick={() => setTab(t.id)} aria-label={t.nome} aria-current={tab === t.id && stack.length === 0 ? 'page' : undefined}>
           <span className="tab-in">
             <span className="ic"><Icona nome={t.id} size={22} /></span>
