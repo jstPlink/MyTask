@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.164.0
+- **Versione documento:** 0.191.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -44,7 +44,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
 | `shared/scopri.ts` | «Scopri»: note di catalogo, duelli tra i titoli, quote per anno e piattaforma |
 | `shared/pezzi.ts` | Invio delle modifiche al server a pezzi |
-| `shared/blocco.ts` | Modalità «Costringimi»: quali note bloccano le app e l’attesa di «Non adesso» |
+| `shared/blocco.ts` | Modalità «Senza distrazioni»: quali note bloccano le app e l’attesa di «Non adesso» |
 | `shared/giornata.ts` | Riepilogo del giorno per il foglio delle note senza stima |
 | `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (quarti, terzi, metà; voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
@@ -389,10 +389,9 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
    tipi). Per lo svago la sezione (Film, Serie, Gioco, Libro, Ricetta) è una pillola sotto il tasto. Tipi: Attività, Progetto,
    Esperienza, Routine, Svago, Curiosità (solo quelli delle sezioni accese). Una nota non assegnata dell'Inbox, aperta, diventa di base un'attività.
 3. **Campi per tipo:**
-   - **Attività** e **Progetto:** Progetto (solo attività; tendina, «Nessuno»), Data, **Tipo di data** («Entro il giorno» o «Dal
-     giorno», `tipoData`), Importanza (a doppio livello, `ImportanzaDoppia`; non per un passo, che eredita quella del progetto),
-     **Tempo stimato** (solo attività; rotelle di `CampoTempo`) con margine e suggerimento «Usa». Con una data compare il gruppo
-     **Promemoria** (7.11).
+   - **Attività** e **Progetto:** Progetto (solo attività; tendina, «Nessuno»), Importanza (a doppio livello, `ImportanzaDoppia`; non per un passo, che eredita quella del progetto),
+     **Tempo stimato** (solo attività; rotelle di `CampoTempo`) con margine e suggerimento «Usa». In fondo, su una riga sola, **Data**: il selettore «Entro il» / «Dal» (`tipoData`, solo con una data) e la data. Con una data compare il gruppo
+     **Promemoria** (7.11), con «Da» (i giorni prima) e «Alle» affiancati.
    - **Correzione e blocco della stima:** sotto il tempo stimato un pulsante applica la correzione proposta dal margine («Aumenta
      la stima del 20%»); applicata sparisce (`stimaCorretta`) finché la stima non cambia a mano. Quando il tempo lavorato arriva a
      metà della stima il campo si blocca col lucchetto (a due toni, `Lucchetto` in `ui/Icone.tsx`) (`stimaBloccata` in `shared/sessione.ts`).
@@ -578,10 +577,10 @@ Le curiosità non hanno punteggio. In Priorità **3 a caso**, scelte di nuovo **
 dallo sfondo): un seme casuale (`web/src/lib/semeCuriosita.ts`, `useSemeCuriosita`) che vale per la pagina e per il widget finché
 l'app resta aperta; completandone una subentra un'altra senza rimescolare. Quelle già iniziate restano sempre.
 
-### 7.15 Modalità «Costringimi» (`shared/blocco.ts`, solo Android)
+### 7.15 Modalità «Senza distrazioni» (`shared/blocco.ts`, solo Android)
 
-Per un'**attività** con una data passata, di oggi o di domani, la scheda ha l'interruttore **Costringimi** (`costringimi`,
-`ui/Costringimi.tsx`). Sul telefono, da acceso, si scelgono le **app bloccate** e dopo quanti **minuti di lavoro** (5, 10, 15, 25;
+Per un'**attività** con una data passata, di oggi o di domani, la scheda ha l'interruttore **Senza distrazioni** (campo `costringimi`,
+`ui/SenzaDistrazioni.tsx`). Sul telefono, in **Impostazioni › Senza distrazioni** (`screens/Distrazioni.tsx`), si scelgono le **app bloccate** (una per una o «Tutte le app»), il permesso e dopo quanti **minuti di lavoro** (5, 10, 15, 25;
 di base 10) si sbloccano: sono impostazioni di quel telefono. Sito e app per computer salvano solo l'interruttore.
 
 - **Permesso:** il blocco è un servizio di accessibilità (`BloccoServizio.java`) che l'utente attiva a mano; vede solo quale app
