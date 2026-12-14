@@ -9,7 +9,7 @@
  * Titolo, tipo e stato stanno nella barra in alto (titolo da scrivere, tipo e stato come pillole con menu); una nota dell'Inbox aperta diventa di base un'attività.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NOMI_FASCIA, NOMI_TIPO, PAROLA_FATTO, TIPI_INTRATTENIMENTO, type Fascia, type Item, type Stato, type TipoData, type Tipo, type VoceChecklist } from '../../../shared/types.ts';
+import { NOMI_TIPO, PAROLA_FATTO, TIPI_INTRATTENIMENTO, type Item, type Stato, type TipoData, type Tipo, type VoceChecklist } from '../../../shared/types.ts';
 import { formatLong, formatShortYear, relativeDays, today } from '../../../shared/dates.ts';
 import { inizioPromemoria, tipoDataDi } from '../../../shared/dataNota.ts';
 import { livelloPriorita, dueDate, componentiPunteggio, score, withInheritance } from '../../../shared/priority.ts';
@@ -17,6 +17,7 @@ import { avanzamento, cambiaCompletamento, classificaPriorita, figli, luoghiUsat
 import { useAdesso, useItems, useSessione } from '../lib/hooks.ts';
 import { tempoDi } from '../lib/sessione.ts';
 import { bloccabile } from '../../../shared/blocco.ts';
+import { scegliSuoneria, suoniDisponibili } from '../lib/suoni.ts';
 import { SenzaDistrazioni } from '../ui/SenzaDistrazioni.tsx';
 import { cambiaStatoDaNota, nuovaVoce, ordinaPassi, statoVisto } from '../lib/actions.ts';
 import { getItem, removeItem, saveItem } from '../lib/store.ts';
@@ -41,7 +42,30 @@ import { avviabile, stimaBloccata } from '../../../shared/sessione.ts';
 // Un tipo fuori elenco (per esempio «nota», la bozza non assegnata dell'Inbox) viene aggiunto alle voci
 // finché la voce lo ha, così la tendina mostra sempre il valore reale.
 type GruppoTipo = Tipo | 'intrattenimento';
-const GRUPPI_TIPO: GruppoTipo[] = ['azione', 'progetto', 'esperienza', 'routine', 'intrattenimento', 'curiosita'];
+// quando avvisare per una routine, in minuti prima dell'orario (-1: mai)
+const ANTICIPI: [number, string][] = [[0, "All'orario"], [5, '5 minuti prima'], [10, '10 minuti prima'], [15, '15 minuti prima'], [30, '30 minuti prima'], [60, '1 ora prima'], [120, '2 ore prima'], [180, '3 ore prima'], [-1, 'Nessuno']];
+const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+
+/** I giorni della settimana di una routine: tutti accesi vuol dire «ogni giorno»; almeno uno resta scelto. */
+function SceltaGiorni({ giorni, onChange }: { giorni?: number[]; onChange: (v: number[] | undefined) => void }) {
+  const scelti = giorni?.length ? giorni : [0, 1, 2, 3, 4, 5, 6];
+  const cambia = (g: number) => {
+    const nuovi = scelti.includes(g) ? scelti.filter((x) => x !== g) : [...scelti, g].sort();
+    if (nuovi.length) onChange(nuovi.length === 7 ? undefined : nuovi);
+  };
+  return (
+    <div className="giorni" role="group" aria-label="Giorni della settimana">
+      <span>Giorni</span>
+      <div>
+        {GIORNI.map((nome, g) => (
+          <button key={nome} type="button" className={clsx(scelti.includes(g) && 'on')} aria-pressed={scelti.includes(g)} aria-label={nome} onClick={() => cambia(g)}>{nome[0]}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const GRUPPI_TIPO: GruppoTipo[] = ['azione', 'progetto', 'esperienza', 'intrattenimento', 'curiosita', 'routine'];
 const NOMI_GRUPPO: Record<string, string> = { ...NOMI_TIPO, intrattenimento: 'Svago' };
 const IS_INTRATT = (t: Tipo) => TIPI_INTRATTENIMENTO.includes(t);
 const gruppoDi = (t: Tipo): GruppoTipo => (IS_INTRATT(t) ? 'intrattenimento' : t);
@@ -53,7 +77,7 @@ const IS_COLLEZIONE = (t: Tipo) => IS_INTRATT(t); // svago: solo titolo, note e 
 const HA_INTERESSE = (t: Tipo) => t === 'esperienza'; // slider dell'interesse
 
 /** Il tipo che prende una nota dell'Inbox aperta: attività o, se la sezione è spenta, il primo tipo acceso. */
-const tipoDiBase = (): Tipo => (['azione', 'esperienza', 'curiosita', 'routine', ...TIPI_INTRATTENIMENTO] as Tipo[]).find((x) => !getTipiSpenti().has(x)) ?? 'azione';
+const tipoDiBase = (): Tipo => (['azione', 'esperienza', 'curiosita', ...TIPI_INTRATTENIMENTO, 'routine'] as Tipo[]).find((x) => !getTipiSpenti().has(x)) ?? 'azione';
 
 /** Quanti giorni prima della scadenza parte la notifica quotidiana. */
 const GIORNI_PRIMA = [1, 2, 3, 5, 7, 14, 30];
@@ -184,7 +208,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
     const p: Partial<Item> = { tipo: nt, inbox: undefined };
     if (nt !== 'azione') p.padreId = undefined;
     if (HA_INTERESSE(nt) && d.interesse === undefined) p.interesse = 3;
-    if (nt === 'routine') { p.fascia = d.fascia ?? 'sera'; p.log = d.log ?? []; }
+    if (nt === 'routine') { p.log = d.log ?? []; }
     if (IS_AZIONE(nt) && d.importanza === undefined) p.importanza = 3;
     up(p);
   };
@@ -360,22 +384,36 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
         {t === 'routine' && (
           <Gruppo titolo="Routine">
             <Field label="Attiva"><Toggle label="Routine attiva" on={d.stato !== 'parcheggiato'} onChange={(on) => up({ stato: on ? 'da_fare' : 'parcheggiato' })} /></Field>
-            <Field label="Quando">
-              <select value={d.fascia ?? 'sera'} onChange={(e) => up({ fascia: e.target.value as Fascia })}>
-                {(Object.keys(NOMI_FASCIA) as Fascia[]).map((f) => <option key={f} value={f}>{NOMI_FASCIA[f]}</option>)}
-              </select>
-            </Field>
-            <Field label="Quante volte">
-              <select value={d.volteSettimana ?? 0} onChange={(e) => up({ volteSettimana: Number(e.target.value) || undefined })}>
-                <option value={0}>Ogni giorno</option>
-                {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 1 ? '1 volta a settimana' : `${n} volte a settimana`}</option>)}
-              </select>
-            </Field>
-            <Field label="Obiettivo minimo"><input value={d.obiettivo ?? ''} placeholder="es. 10 minuti" onChange={(e) => up({ obiettivo: e.target.value || undefined })} /></Field>
-            <Field label="Promemoria alle"><input type="time" value={d.oraPromemoria ?? ''} onChange={(e) => up({ oraPromemoria: e.target.value || undefined })} /></Field>
+            <div className="coppia">
+              <label className="coppia-box">
+                <span>Dalle</span>
+                <input type="time" value={d.orario ?? ''} onChange={(e) => up({ orario: e.target.value || undefined })} />
+              </label>
+              <label className="coppia-box">
+                <span>Alle</span>
+                <input type="time" value={d.orarioFine ?? ''} onChange={(e) => up({ orarioFine: e.target.value || undefined })} />
+              </label>
+            </div>
+            <SceltaGiorni giorni={d.giorni} onChange={(giorni) => up({ giorni })} />
+            {d.orario && (
+              <Field label="Promemoria">
+                <select value={d.anticipoMin ?? 0} onChange={(e) => up({ anticipoMin: Number(e.target.value) || undefined })}>
+                  {ANTICIPI.map(([m, nome]) => <option key={m} value={m}>{nome}</option>)}
+                </select>
+              </Field>
+            )}
+            {d.orario && (d.anticipoMin ?? 0) >= 0 && suoniDisponibili() && (
+              <Field label="Suoneria" onClick={() => void scegliSuoneria(d.suoneria).then((s) => { if (s !== null) up({ suoneria: s }); })}>
+                <b>{d.suoneria ? d.suoneria.nome : 'Predefinita'} ›</b>
+              </Field>
+            )}
           </Gruppo>
         )}
 
+        {t === 'routine' && d.orario && d.orarioFine && (
+          <SenzaDistrazioni acceso={!!d.costringimi} onChange={(v) => up({ costringimi: v || undefined })}
+            spiega={`Nei giorni scelti, dalle ${d.orario} alle ${d.orarioFine}, le app scelte sono bloccate finché non la spunti.`} />
+        )}
         {/* «Senza distrazioni»: per un'attività scaduta o in scadenza */}
         {t === 'azione' && (d.costringimi || bloccabile(d, oggi)) && <SenzaDistrazioni acceso={!!d.costringimi} onChange={(v) => up({ costringimi: v || undefined })} />}
 

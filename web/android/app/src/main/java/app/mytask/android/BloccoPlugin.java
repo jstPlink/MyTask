@@ -3,6 +3,10 @@ package app.mytask.android;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
 import android.provider.Settings;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -10,6 +14,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,8 +62,24 @@ public class BloccoPlugin extends Plugin {
         Collator ordine = Collator.getInstance();
         Collections.sort(elenco, (a, b) -> ordine.compare(a[1], b[1]));
         JSArray apps = new JSArray();
-        for (String[] a : elenco) apps.put(new JSObject().put("id", a[0]).put("nome", a[1]));
+        for (String[] a : elenco) apps.put(new JSObject().put("id", a[0]).put("nome", a[1]).put("icona", icona(pm, a[0])));
         call.resolve(new JSObject().put("apps", apps));
+    }
+
+    /** L'icona dell'app come immagine PNG da 96 px (data URL); vuota se non si riesce a leggerla. */
+    private static String icona(PackageManager pm, String pacchetto) {
+        try {
+            Drawable d = pm.getApplicationIcon(pacchetto);
+            Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, 96, 96);
+            d.draw(new Canvas(b));
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+            b.recycle();
+            return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /** Salva le app scelte e/o i minuti richiesti. */

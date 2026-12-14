@@ -279,7 +279,7 @@ export function Seg<T extends string>({ voci, attivo, onChange, nav, uguali, com
 }
 
 /** Riga di un modulo: etichetta a sinistra e controllo (`children`) a destra. Con `onClick` diventa un pulsante-collegamento. */
-export function Field({ label, children, onClick }: { label: string; children?: ReactNode; onClick?: () => void }) {
+export function Field({ label, children, onClick }: { label: ReactNode; children?: ReactNode; onClick?: () => void }) {
   const inner = <><span>{label}</span><span style={{ display: 'contents' }}>{children}</span></>;
   return onClick ? <button className="field link" onClick={onClick}>{inner}</button> : <label className="field">{inner}</label>;
 }

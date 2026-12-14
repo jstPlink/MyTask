@@ -18,7 +18,7 @@ import { useItems, useOggi, useSemeCuriosita, useSyncStatus } from '../lib/hooks
 import { Fab, Sezione, GruppoProgetto, Margine, Row, Top, unisciMeta } from '../ui/kit.tsx';
 import { useNav } from '../ui/nav.tsx';
 import { fattaOggi } from '../../../shared/routine.ts';
-import { segnaRoutine } from '../lib/actions.ts';
+import { RigaRoutine } from '../ui/RigaRoutine.tsx';
 import { useTipiSpenti } from '../lib/sezioni.ts';
 import { usePagina } from '../lib/pagina.ts';
 import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
@@ -83,16 +83,10 @@ export function Oggi() {
       <span className="acc-dx"><Margine valore={margine} /><span className="acc-freccia" aria-hidden="true"><Freccia /></span></span>
     </button>
   );
-  // Routine di oggi: etichette da spuntare.
+  // Routine di oggi: la stessa riga della scheda Routine.
   const routine = v.routine.length > 0 && (
     <Sezione titolo="Routine di oggi" dettaglio={`${v.routine.filter((r) => fattaOggi(r, oggi)).length} su ${v.routine.length}`}>
-      <div className="chips">
-        {v.routine.map((r) => (
-          <button key={r.id} className={clsx('chip', fattaOggi(r, oggi) && 'on')} onClick={() => segnaRoutine(r)} aria-pressed={fattaOggi(r, oggi)}>
-            {fattaOggi(r, oggi) ? '✓ ' : ''}{r.titolo}
-          </button>
-        ))}
-      </div>
+      {v.routine.map((r) => <RigaRoutine key={r.id} r={r} />)}
     </Sezione>
   );
 

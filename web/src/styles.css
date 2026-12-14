@@ -1457,17 +1457,12 @@ html:root:root .prio.fascia :is(.prio-parti, .prio-dati) { padding: 0 14px; }
 html:root:root .prio.fascia .prio-dati { padding-bottom: 14px; }
 
 /* ---- Routine: riga dei sette giorni e griglia della settimana (sito largo) ---- */
-.week { display: flex; gap: 4px; margin-top: 7px; }
-.week i { flex: 1; height: 8px; border-radius: 4px; background: var(--surface2); }
-.week i.on { background: var(--ink); }
-.week i.today { outline: 1.5px solid var(--soft); outline-offset: 1px; }
 .board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 14px 0 6px; }
 .day { background: var(--surface); border-radius: 16px; padding: 10px; min-height: 140px; box-shadow: var(--shadow); }
 .day.today { outline: 1.5px solid var(--ink); }
 .day h4 { margin: 0 0 8px; font-size: 12px; color: var(--mid); font-weight: 600; display: flex; justify-content: space-between; text-transform: capitalize; }
 .pill { display: flex; width: 100%; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: var(--surface2); margin-bottom: 6px; text-align: left; color: var(--ink); }
 .pill.done { background: var(--ink); color: var(--surface); font-weight: 600; }
-.row.routine { height: auto; min-height: 56px; padding-top: 10px; padding-bottom: 10px; gap: 12px; align-items: center; }
 /* con sei schede (Routine) la barra si stringe per stare nello schermo del telefono */
 html .tabs:has(button:nth-child(6)) { gap: 0; padding-left: 2px; padding-right: 2px; }
 html .tabs:has(button:nth-child(6)) button { min-width: 0; }
@@ -1476,10 +1471,9 @@ html .tabs:has(button:nth-child(6)) .tab-nome { font-size: 9.5px; letter-spacing
 /* ---- Impostazioni › Pagina Priorità ---- */
 .field.pag-riga { gap: 10px; }
 .pag-riga > b { flex: 1; font-weight: 620; }
-.pag-ordine, .pag-quanti { display: flex; align-items: center; gap: 6px; }
+.pag-quanti { display: flex; align-items: center; gap: 6px; }
 .pag-quanti > span { min-width: 38px; text-align: center; font-weight: 650; }
 .pag-riga .chip { min-width: 34px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
-.pag-riga .chip .freccia { width: 13px; height: 13px; }
 .pag-riga .chip:disabled { opacity: .35; }
 /* ---- Nota: data e promemoria su una riga ---- */
 .field.campo-data { gap: 6px; }
@@ -1490,3 +1484,31 @@ html .tabs:has(button:nth-child(6)) .tab-nome { font-size: 9.5px; letter-spacing
 .coppia-box { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--surface2); color: var(--mid); font-size: 13px; }
 .coppia-box.ora { flex: 0 0 auto; }
 .coppia-box select, .coppia-box input { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 650; min-width: 0; text-align: right; padding: 0; }
+/* trascinamento dei gruppi (Pagina Priorità) e giorni delle routine */
+.field.pag-riga { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.field.pag-riga.sollevata { position: relative; z-index: 3; background: var(--surface); border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.2); }
+.pag-maniglia { align-self: stretch; display: grid; place-items: center; width: 22px; touch-action: none; cursor: grab; }
+.pag-maniglia i { display: block; width: 3px; height: 16px; border-radius: 2px; background: var(--line); box-shadow: 5px 0 0 var(--line); transform: translateX(-2px); }
+.giorni { padding: 4px 0 8px; }
+.giorni > span { display: block; color: var(--mid); margin-bottom: 8px; }
+.giorni > div { display: flex; gap: 6px; }
+.giorni button { display: grid; place-items: center; padding: 0; text-align: center; flex: 1; min-width: 0; height: 36px; border-radius: 10px; background: var(--surface2); color: var(--mid); font-weight: 650; }
+.giorni button.on { background: var(--ink); color: var(--bg); }
+.board .pill.fuori { opacity: .4; }
+.cs-nome { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cs-nome img { width: 30px; height: 30px; flex: none; }
+/* ---- Riga di una routine (ui/RigaRoutine.tsx) ---- */
+.rt-card { background: var(--card, var(--surface)); border-radius: var(--r-g, 14px); box-shadow: 0 3px 10px rgba(30, 30, 40, .13); margin-bottom: 8px; padding: 0 12px; }
+.rt-riga { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+.rt-riga > svg { flex: none; }
+.rt-testo { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 3px; text-align: left; color: var(--ink); }
+.rt-titolo { font-size: 15px; overflow-wrap: anywhere; }
+.rt-orario { font-size: 11px; font-weight: 750; background: var(--surface2); border-radius: 6px; padding: 1px 6px; }
+.rt-riga .cb { flex: none; margin: 0; }
+.rt-card.fatta .rt-titolo { text-decoration: line-through; color: var(--mid); }
+.rt-giorni { display: flex; gap: 5px; padding: 8px 0 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+.rt-giorni i { flex: 1; font-style: normal; text-align: center; font-size: 11.5px; font-weight: 700; line-height: 24px; border-radius: 8px; color: var(--mid); background: color-mix(in srgb, var(--ink) 6%, transparent); opacity: .55; }
+.rt-giorni i.attivo { background: var(--ink); color: var(--bg); opacity: 1; }
+.rt-giorni i.oggi { outline: 1.5px solid var(--ink); outline-offset: 1.5px; }
+.rt-meta { display: flex; flex-wrap: wrap; gap: 5px; }
+.rt-orario.sd { background: var(--ink); color: var(--bg); }

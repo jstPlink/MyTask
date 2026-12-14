@@ -30,12 +30,6 @@ export const NOMI_TIPO: Record<Tipo, string> = {
  */
 export type Stato = 'da_fare' | 'in_corso' | 'in_pausa' | 'fatto' | 'saltato' | 'parcheggiato';
 
-/** Momento della giornata di una routine. */
-export type Fascia = 'mattina' | 'pomeriggio' | 'sera' | 'prima_di_dormire';
-export const NOMI_FASCIA: Record<Fascia, string> = {
-  mattina: 'Mattina', pomeriggio: 'Pomeriggio', sera: 'Sera', prima_di_dormire: 'Prima di dormire',
-};
-
 /** Ricorrenza: la voce si ripete ogni `ogni` giorni, settimane, mesi o anni. */
 export interface Ricorrenza { ogni: number; unita: 'giorni' | 'settimane' | 'mesi' | 'anni' }
 /** Promemoria a "giorniPrima" giorni dalla scadenza, all'ora indicata (HH:MM). */
@@ -151,12 +145,16 @@ export interface Item {
   ordine?: number;
 
   // routine
-  fascia?: Fascia;
-  /** Quota settimanale: la routine compare in Priorità finché non è stata fatta questo numero di volte nella settimana. */
-  volteSettimana?: number;
-  obiettivo?: string;
-  /** Ora (HH:MM) del promemoria giornaliero della routine. */
-  oraPromemoria?: string;
+  /** Ora (HH:MM) in cui la si fa. */
+  orario?: string;
+  /** Ora (HH:MM) in cui finisce. */
+  orarioFine?: string;
+  /** Giorni della settimana (0 = lunedì … 6 = domenica); senza valore: ogni giorno. */
+  giorni?: number[];
+  /** Quanti minuti prima dell'orario arriva il promemoria; senza valore: all'orario; -1: nessun promemoria. */
+  anticipoMin?: number;
+  /** Suono del promemoria sul telefono (suoneria di sistema); senza valore: quello predefinito, `uri` vuoto: silenzioso. */
+  suoneria?: { uri: string; nome: string };
   /** date (YYYY-MM-DD) in cui una routine è stata fatta o una voce ricorrente completata */
   log?: string[];
 }

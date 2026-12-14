@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { impostaPagina, normalizzaPagina, spostaGruppo, PAGINA_PREDEFINITA } from './pagina.ts';
+import { impostaPagina, normalizzaPagina, riordinaGruppi, PAGINA_PREDEFINITA } from './pagina.ts';
 import { vistaOggi } from './views.ts';
 import { puntiEta, score, withInheritance } from './priority.ts';
 import { avanzamentoProgetti } from './migrazioni.ts';
@@ -14,7 +14,7 @@ test('pagina: valori mancanti o strani tornano validi', () => {
   const p = normalizzaPagina([{ id: 'svago', n: 99 }, { id: 'boh', n: 1 }, { id: 'svago', n: 2 }]);
   assert.deepEqual(p[0], { id: 'svago', n: 10 });
   assert.equal(p.length, PAGINA_PREDEFINITA.length);
-  assert.deepEqual(spostaGruppo(p, 'routine', -1)[0].id, 'routine');
+  assert.deepEqual(riordinaGruppi(p, ['routine', 'svago']).map((g) => g.id).slice(0, 2), ['routine', 'svago']);
 });
 
 test('pagina: il numero di attività scelto vale per Priorità, 0 le nasconde', () => {

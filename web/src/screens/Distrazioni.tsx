@@ -34,7 +34,7 @@ export function Distrazioni() {
               {!apps && <div className="t2">Leggo le app…</div>}
               {!!apps?.length && <Field label="Tutte le app"><Toggle label="Tutte le app" on={tutte} onChange={(v) => cambia({ app: v ? apps.map((a) => a.id) : [] })} /></Field>}
               {apps?.map((a) => (
-                <Field key={a.id} label={a.nome}>
+                <Field key={a.id} label={<span className="cs-nome">{a.icona && <img src={a.icona} alt="" />}{a.nome}</span>}>
                   <Toggle label={a.nome} on={scelte.includes(a.id)} onChange={(v) => cambia({ app: v ? [...scelte, a.id] : scelte.filter((x) => x !== a.id) })} />
                 </Field>
               ))}

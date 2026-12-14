@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.191.0
+- **Versione documento:** 0.193.0
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -38,7 +38,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 |---|---|
 | `shared/` | Logica pura in TypeScript, con test (`*.test.ts`), usata da server, sito e widget (sezione 8.7) |
 | `shared/types.ts` | Il modello `Item` e i nomi di tipi e stati |
-| `shared/sezioni.ts`, `shared/routine.ts` | Sezioni attivabili; routine (giorni fatti, quota settimanale) |
+| `shared/sezioni.ts`, `shared/routine.ts` | Sezioni attivabili; routine (orario, giorni della settimana, giorni fatti) |
 | `shared/priority.ts` | Punteggio 0-100, livelli di colore, pesi e curve del bilanciatore |
 | `shared/views.ts` | Le liste: `vistaOggi` (Priorità), classifica unica, Attività, Progetti, Esperienze, ricerche, curiosità del turno |
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
@@ -202,10 +202,10 @@ File: `web/public/icon.svg` (grande), `web/public/favicon.svg` (semplificata), `
 ### 5.1 Priorità (`screens/Oggi.tsx`)
 
 Non promette un orario né di finire tutto in giornata: mostra le cose più prioritarie. La targhetta del margine sta in cima; i
-gruppi sotto si ordinano e si dimensionano in **Impostazioni › Pagina Priorità** (`shared/pagina.ts`, `screens/PaginaPriorita.tsx`,
+gruppi sotto si ordinano (tenendo premuto e trascinando, o dalla maniglia) e si dimensionano in **Impostazioni › Pagina Priorità** (`shared/pagina.ts`, `screens/PaginaPriorita.tsx`,
 chiave sincronizzata `pagina`): Routine di oggi, Attività, In arrivo, Curiosità, Esperienze, Svago, ognuno con quante note mostrare
 (0 = nascosto; di base tutte le routine, 3 per gli altri, Svago nascosto). **Svago** propone opere da fare a caso, alternando le
-sotto-sezioni accese. I numeri di attività e curiosità valgono anche per il widget, l'ordine no. Con i valori di base, dall'alto:
+sotto-sezioni accese. Il widget mostra gli stessi gruppi, nello stesso ordine e con gli stessi numeri. Con i valori di base, dall'alto:
 
 - **Targhetta del margine** (fissa): «Stima più tempo» / «Stima meno tempo» / «Le stime sono corrette» con il margine colorato;
   toccata apre lo **storico del margine** (5.1.2).
@@ -329,11 +329,15 @@ Poi le aperte, le più recenti prima; targhetta con la lampadina e il «?», ugu
 
 ### 5.5 Routine (`screens/Routine.tsx`, `shared/routine.ts`)
 
-Le routine attive per momento della giornata (Mattina, Pomeriggio, Sera, Prima di dormire), con la casella di oggi, la riga dei sette
-giorni e il conteggio della settimana; sul sito largo anche la griglia della settimana, dove si spunta qualsiasi giorno. Quelle spente
-stanno in «Parcheggiate». In Priorità il gruppo **«Routine di oggi»** le mostra come etichette da toccare; con una quota settimanale
-raggiunta non compaiono più fino al lunedì. Nella scheda: Attiva, Quando, Quante volte, Obiettivo minimo, Promemoria alle (notifica
-nei giorni in cui non è ancora fatta). Non hanno priorità, stato, cronometro né posizione, e non sono nel widget.
+Le routine attive divise in **Oggi** e **Altri giorni**, in ordine di orario. La riga (`ui/RigaRoutine.tsx`) ha icona, titolo, orario in targhetta
+(«07:30 – 08:00») e la casella di oggi; qui sotto ci sono anche i sette giorni (pieni quelli attivi, spuntati quelli fatti, contornato oggi); sul sito largo anche la griglia della settimana, dove si spunta qualsiasi
+giorno. Quelle spente stanno in «Parcheggiate». In Priorità il gruppo **«Routine di oggi»** le mostra con la stessa riga, nei
+loro giorni. Nella scheda: Attiva, **Dalle** e **Alle** (orario di inizio e di fine), **Giorni** (sette pulsanti; di base tutti) e, con un orario, **Promemoria**:
+all'orario (di base), 5, 10, 15 o 30 minuti prima, 1, 2 o 3 ore prima, oppure nessuno. Sul telefono, con il promemoria acceso,
+**Suoneria** apre il selettore di sistema (predefinita, silenziosa o un suono del telefono; `lib/suoni.ts`, `SuoniPlugin.java`, un canale
+di notifica per suono). Con inizio e fine c'è **Senza distrazioni** (7.15): nell'intervallo dei giorni scelti le app restano bloccate
+finché non è spuntata, anche oltre la mezzanotte (`bloccaOra` in `shared/routine.ts`); la riga lo dice con una targhetta. Non hanno priorità, stato, cronometro né
+posizione, e non sono nel widget.
 
 ### 5.6 Inbox, Completato (`screens/Secondarie.tsx`)
 
@@ -451,7 +455,8 @@ IndexedDB. Obbligatori: `id`, `tipo`, `titolo`, `stato`, `creato`, `aggiornato`.
 | `voto`, `commento`, `completatoIl`, `completatoTs`, `completatoInPassato` | completamento (`completatoInPassato`: completata in un momento passato senza data; il voto non si chiede né si mostra più) |
 | `lavoratoMs`, `inCorsoTs` | tempo lavorato col cronometro; quando è passata «in corso» |
 | `log[]` | giorni in cui una routine è stata fatta o una voce ricorrente completata |
-| `fascia`, `volteSettimana`, `obiettivo`, `oraPromemoria` | routine |
+| `suoneria` | routine: suono del promemoria sul telefono (assente = predefinito, `uri` vuoto = silenzioso) |
+| `orario`, `orarioFine`, `giorni[]`, `anticipoMin` | routine: ora di inizio e di fine, giorni della settimana (0 = lunedì; assente = tutti), minuti di anticipo del promemoria (-1 = nessuno) |
 | `rigida`, `persone[]`, `area`, `luogo` | non più usati: restano nei dati vecchi senza effetto |
 
 ### 7.2 Priorità (`shared/priority.ts`)
@@ -580,9 +585,11 @@ l'app resta aperta; completandone una subentra un'altra senza rimescolare. Quell
 ### 7.15 Modalità «Senza distrazioni» (`shared/blocco.ts`, solo Android)
 
 Per un'**attività** con una data passata, di oggi o di domani, la scheda ha l'interruttore **Senza distrazioni** (campo `costringimi`,
-`ui/SenzaDistrazioni.tsx`). Sul telefono, in **Impostazioni › Senza distrazioni** (`screens/Distrazioni.tsx`), si scelgono le **app bloccate** (una per una o «Tutte le app»), il permesso e dopo quanti **minuti di lavoro** (5, 10, 15, 25;
+`ui/SenzaDistrazioni.tsx`). Sul telefono, in **Impostazioni › Senza distrazioni** (`screens/Distrazioni.tsx`), si scelgono le **app bloccate** (con la loro icona; una per una o «Tutte le app»), il permesso e dopo quanti **minuti di lavoro** (5, 10, 15, 25;
 di base 10) si sbloccano: sono impostazioni di quel telefono. Sito e app per computer salvano solo l'interruttore.
 
+- **Routine:** la schermata di blocco di una routine ha «✓ Fatta», «Apri la routine» e «Non adesso»; non ci sono minuti di lavoro da fare,
+  e l'ora libera guadagnata con un'attività non la sblocca. Ha la precedenza sulle attività.
 - **Permesso:** il blocco è un servizio di accessibilità (`BloccoServizio.java`) che l'utente attiva a mano; vede solo quale app
   passa in primo piano. MyTask, impostazioni, telefono e messaggi non si bloccano mai.
 - **Schermata di blocco** (`ui/Blocco.tsx`): aprendo un'app scelta si apre MyTask con la nota (quella sotto il cronometro,
@@ -679,8 +686,8 @@ Windows». Il sito dentro la finestra segue il server.
   `setImageViewBitmap`. Da Android 15 il sistema copia le righe della lista dentro il widget e le bitmap finiscono in un archivio
   numerato comune che, dopo un ridisegno (per esempio all'apertura dell'app), non corrisponde più: le immagini comparivano nei posti
   sbagliati. Dopo un aggiornamento dell'app (`MY_PACKAGE_REPLACED`) i widget si ricostruiscono comunque da capo.
-- **Lista scorrevole** (`WidgetService`, dati da `righeWidget` in `shared/widget.ts`): sezione **Attività** (lo stesso elenco di
-  Priorità) e **Curiosità** (quelle del turno). Ogni riga è come quella dell'app (`riga_flat.xml`, disegni a runtime in
+- **Lista scorrevole** (`WidgetService`, dati da `righeWidget` in `shared/widget.ts`): i gruppi della pagina Priorità, ognuno con la sua
+  intestazione (le esperienze senza la distanza; per le routine l'orario, barrate se fatte, con ↻ nella targhetta; ▲ per le esperienze, ▶ per lo svago). Ogni riga è come quella dell'app (`riga_flat.xml`, disegni a runtime in
   `RigaFlat.java`): targhetta di posizione (per le curiosità la lampadina col «?»), titolo, targhetta delle note e data sotto, a destra la stima sottile o la targhetta del tempo
   lavorato (come nell'app, `RigaFlat.targhettaTempo`). Colori fissi grigio grafite; il «+» (70 dp, `RigaFlat.piu`) è come nell'app, pieno nel colore del testo della palette con la croce nel colore dello sfondo (l'app li manda in `accento`),
   le targhette i colori originali delle priorità, grigio, giallo, rosso (l'app manda `priorita` vuoto; il campo «basso,medio,alto|scuri» resta per il futuro).

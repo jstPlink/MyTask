@@ -14,6 +14,7 @@ import { getItem, getItems, saveItem, subscribe } from './store.ts';
 import { getAspetto, subscribeAspetto, type Tinta } from './theme.ts';
 import { colorePersonale, subscribeColori, temaAttivo } from './coloriPalette.ts';
 import { debounce } from './util.ts';
+import { subscribePagina } from './pagina.ts';
 import { getSemeCuriosita, subscribeSemeCuriosita } from './semeCuriosita.ts';
 
 /** Azione accodata dal widget mentre l'app era chiusa. `ts` è il momento in cui è stata fatta. */
@@ -105,6 +106,7 @@ export function avviaWidget() {
   const ciclo = async () => { await applicaAzioni(); spingi(); };
   subscribe(spingi);
   subscribeSessione(spingi);
+  subscribePagina(spingi); // gruppi, ordine e numeri della pagina Priorità
   subscribeSemeCuriosita(spingi); // curiosità nuove a ogni apertura: anche il widget le mostra
   subscribeColori(spingi); // colori personali: il «+» del widget prende i nuovi testo e sfondo
   subscribeAspetto(spingi); // cambio di palette: il «+» del widget e le targhette prendono i nuovi colori

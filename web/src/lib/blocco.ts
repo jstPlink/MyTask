@@ -2,7 +2,7 @@
 // schermata di blocco (ui/Blocco.tsx), aperta quando si tocca un'app bloccata. Le app bloccate e i minuti richiesti
 // sono impostazioni di questo telefono, salvate dal plugin nativo `Blocco`. Nel browser non fa nulla.
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { vociBlocco } from '../../../shared/blocco.ts';
+import { vociBlocco, vociRoutine } from '../../../shared/blocco.ts';
 import { getSessione, subscribeSessione } from './sessione.ts';
 import { getItems, subscribe } from './store.ts';
 import { debounce } from './util.ts';
@@ -17,7 +17,7 @@ export interface StatoBlocco {
   basi: Record<string, number>;
   liberoFino: number;
 }
-export interface AppTelefono { id: string; nome: string }
+export interface AppTelefono { id: string; nome: string; /** Icona (data URL), vuota se non letta. */ icona?: string }
 
 const Blocco = registerPlugin<{
   aggiorna(o: { voci: string }): Promise<void>;
@@ -47,7 +47,7 @@ export function chiudiBlocco() { if (!richiesta) return; richiesta = undefined; 
 /** Tiene aggiornate le note del servizio di blocco (dopo ogni modifica alle note o al cronometro). */
 export function avviaBlocco() {
   if (!bloccoDisponibile()) return;
-  const spingi = debounce(() => { void Blocco.aggiorna({ voci: JSON.stringify(vociBlocco(getItems(), getSessione())) }).catch(() => undefined); }, 400);
+  const spingi = debounce(() => { void Blocco.aggiorna({ voci: JSON.stringify([...vociRoutine(getItems()), ...vociBlocco(getItems(), getSessione())]) }).catch(() => undefined); }, 400);
   subscribe(spingi);
   subscribeSessione(spingi);
   spingi();

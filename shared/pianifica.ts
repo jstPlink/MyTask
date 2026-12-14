@@ -5,7 +5,7 @@ import type { Item } from './types.ts';
 import { addDays, diffDays, today as oggiDi, parseISO } from './dates.ts';
 import { dueDate, isOpen } from './priority.ts';
 import { haNotificaIl, oraNotifica, testoPromemoria } from './dataNota.ts';
-import { fattaOggi, weekCount } from './routine.ts';
+import { fattaOggi, istantePromemoria } from './routine.ts';
 
 /** Una notifica locale da programmare nel telefono. */
 export interface Notifica {
@@ -15,6 +15,8 @@ export interface Notifica {
   corpo: string;
   /** Istante in millisecondi */
   quando: number;
+  /** Suoneria scelta per la routine (Android). */
+  suoneria?: { uri: string; nome: string };
 }
 
 /** Numero intero positivo ricavato dal testo (hash FNV-1a): la stessa notifica ha sempre lo stesso id, così Android la sostituisce invece di duplicarla. */
@@ -44,21 +46,19 @@ export function pianificaNotifiche(items: Item[], ora: Date, giorni = 14, max = 
   const oggi = oggiDi(ora);
   const fine = addDays(oggi, giorni);
   const out: Notifica[] = [];
-  const aggiungi = (chiave: string, titolo: string, corpo: string, quando: number) => {
-    if (quando > ora_ms && quando <= alle(fine, '23:59')) out.push({ id: idStabile(chiave), titolo, corpo, quando });
+  const aggiungi = (chiave: string, titolo: string, corpo: string, quando: number, suoneria?: Notifica['suoneria']) => {
+    if (quando > ora_ms && quando <= alle(fine, '23:59')) out.push({ id: idStabile(chiave), titolo, corpo, quando, ...(suoneria && { suoneria }) });
   };
 
   for (const i of items) {
     if (i.eliminato || !isOpen(i) || i.stato === 'parcheggiato') continue;
 
     if (i.tipo === 'routine') {
-      if (!i.oraPromemoria) continue;
-      for (let n = 0; n < giorni; n++) {
+      for (let n = 0; n <= giorni; n++) {
         const g = addDays(oggi, n);
-        if (g === oggi && fattaOggi(i, oggi)) continue;
-        // quota settimanale già raggiunta: niente promemoria per il resto della settimana in corso
-        if (i.volteSettimana && diffDays(g, oggi) < 7 && weekCount(i, oggi) >= i.volteSettimana && weekCount(i, g) >= i.volteSettimana) continue;
-        aggiungi(`${i.id}|routine|${g}`, i.titolo, i.obiettivo ?? 'Routine di oggi', alle(g, i.oraPromemoria));
+        const quando = istantePromemoria(i, g);
+        if (quando === undefined || (g === oggi && fattaOggi(i, oggi))) continue;
+        aggiungi(`${i.id}|routine|${g}`, i.titolo, `Alle ${i.orario}`, quando, i.suoneria);
       }
       continue;
     }

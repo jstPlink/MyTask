@@ -9,7 +9,7 @@ import {
   dueDate, isClosed, isOpen, chiavePriorita, withInheritance,
 } from './priority.ts';
 import { GIORNI_IN_ARRIVO, inArrivo, tipoDataDi } from './dataNota.ts';
-import { fattaOggi, routineDueToday } from './routine.ts';
+import { fattaOggi, perOrario, routineDueToday } from './routine.ts';
 import { quante } from './pagina.ts';
 
 /** Una riga delle liste di azione con il suo punteggio di priorità. */
@@ -273,7 +273,7 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
     .sort(perClassifica);
 
   return {
-    routine: routineDueToday(items, today).sort((a, b) => Number(fattaOggi(a, today)) - Number(fattaOggi(b, today))).slice(0, quante('routine')),
+    routine: routineDueToday(items, today).sort(perOrario).sort((a, b) => Number(fattaOggi(a, today)) - Number(fattaOggi(b, today))).slice(0, quante('routine')),
     fare,
     avviate,
     curiosita: curiositaDaSmaltire(items, seme, quante('curiosita')),

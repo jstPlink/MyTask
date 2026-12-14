@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.provider.Settings;
 import android.telecom.TelecomManager;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Locale;
@@ -16,7 +17,7 @@ import org.json.JSONObject;
  * Dati e regole della modalità «Senza distrazioni». L'app scrive le note che possono bloccare (BloccoPlugin), l'utente sceglie le app
  * e i minuti; qui si decide, quando si apre un'app, se è bloccata.
  *
- * Le app sono libere se nessuna nota è arrivata al suo giorno, o fino a `libero` (un'ora dopo aver lavorato i minuti richiesti
+ * Una routine blocca nel suo intervallo di tempo, nei suoi giorni, finché non è spuntata. Per le attività le app sono libere se nessuna nota è arrivata al suo giorno, o fino a `libero` (un'ora dopo aver lavorato i minuti richiesti
  * sulla nota in cima, 10 minuti dopo «Non adesso»). Il lavoro si conta da `basi[id]`, il tempo che la nota aveva quando ha
  * cominciato a bloccare o all'ultimo sblocco.
  */
@@ -74,10 +75,15 @@ final class BloccoDati {
         long adesso = System.currentTimeMillis();
         String oggi = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(adesso));
         JSONArray voci = voci(c);
+        // le routine nel loro intervallo: solo «Non adesso» le rimanda
+        for (int i = 0; i < voci.length(); i++) {
+            JSONObject v = voci.optJSONObject(i);
+            if (v != null && v.has("dalle") && routineAdesso(v, adesso)) return adesso >= libero(c);
+        }
         JSONObject prima = null;
         for (int i = 0; i < voci.length() && prima == null; i++) {
             JSONObject v = voci.optJSONObject(i);
-            if (v != null && v.optString("dal").compareTo(oggi) <= 0) prima = v;
+            if (v != null && !v.has("dalle") && v.optString("dal").compareTo(oggi) <= 0) prima = v;
         }
         if (prima == null) return false;
         JSONObject basi = basi(c);
@@ -85,10 +91,38 @@ final class BloccoDati {
         long fatto = lavorato(prima);
         if (fatto - basi.optLong(id, fatto) >= minuti(c) * 60_000L) {
             try { basi.put(id, fatto); } catch (Exception ignorata) { }
-            prefs(c).edit().putString("basi", basi.toString()).putLong("libero", adesso + LIBERO_DOPO_LAVORO_MS).apply();
+            prefs(c).edit().putString("basi", basi.toString()).putLong("liberoLavoro", adesso + LIBERO_DOPO_LAVORO_MS).apply();
             return false;
         }
-        return adesso >= libero(c);
+        return adesso >= Math.max(libero(c), prefs(c).getLong("liberoLavoro", 0));
+    }
+
+    /** Come `bloccaOra` in shared/routine.ts. */
+    private static boolean routineAdesso(JSONObject v, long adesso) {
+        Calendar ora = Calendar.getInstance();
+        ora.setTimeInMillis(adesso);
+        SimpleDateFormat giornoIso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        String oggi = giornoIso.format(ora.getTime());
+        String t = String.format(Locale.US, "%02d:%02d", ora.get(Calendar.HOUR_OF_DAY), ora.get(Calendar.MINUTE));
+        String dalle = v.optString("dalle"), alle = v.optString("alle");
+        boolean oltre = alle.compareTo(dalle) <= 0;
+        boolean prima = t.compareTo(dalle) < 0, dopo = t.compareTo(alle) >= 0;
+        if (oltre ? prima && dopo : prima || dopo) return false;
+        if (oltre && !dopo) ora.add(Calendar.DAY_OF_MONTH, -1);
+        String giorno = giornoIso.format(ora.getTime());
+        JSONArray giorni = v.optJSONArray("giorni");
+        if (giorni != null && giorni.length() > 0) {
+            int settimana = (ora.get(Calendar.DAY_OF_WEEK) + 5) % 7; // 0 = lunedì
+            boolean utile = false;
+            for (int i = 0; i < giorni.length(); i++) utile |= giorni.optInt(i) == settimana;
+            if (!utile) return false;
+        }
+        JSONArray fatte = v.optJSONArray("fatte");
+        if (fatte != null) for (int i = 0; i < fatte.length(); i++) {
+            String f = fatte.optString(i);
+            if (f.equals(giorno) || f.equals(oggi)) return false;
+        }
+        return true;
     }
 
     /** App che non si bloccano mai, anche se scelte: MyTask, impostazioni, telefono, messaggi. */

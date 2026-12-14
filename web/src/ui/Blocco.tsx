@@ -2,7 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { attesaSecondi, LIBERO_DOPO_LAVORO_MIN, LIBERO_DOPO_RIMANDO_MIN, vociBlocco } from '../../../shared/blocco.ts';
 import { addDays, diffDays, formatShort } from '../../../shared/dates.ts';
 import type { Item } from '../../../shared/types.ts';
-import { cambiaStato } from '../lib/actions.ts';
+import { bloccaOra } from '../../../shared/routine.ts';
+import { cambiaStato, segnaRoutine } from '../lib/actions.ts';
 import { chiudiBlocco, getRichiestaBlocco, permettiApp, statoBlocco, subscribeBlocco, type StatoBlocco } from '../lib/blocco.ts';
 import { useAdesso, useItems, useOggi, useSessione } from '../lib/hooks.ts';
 import { passaA } from '../lib/sessione.ts';
@@ -38,16 +39,18 @@ function Schermata({ app }: { app?: string }) {
   useEffect(() => { void statoBlocco().then(setStato); }, []);
 
   const voce = vociBlocco(items, sessione).find((v) => v.dal <= oggi);
-  const nota = voce ? items.find((i) => i.id === voce.id) : undefined;
+  // una routine nel suo intervallo viene prima delle attività
+  const routine = items.find((i) => bloccaOra(i, new Date(adesso)));
+  const nota = routine ?? (voce ? items.find((i) => i.id === voce.id) : undefined);
   useEffect(() => { if (!nota) chiudiBlocco(); }, [nota]);
-  if (!voce || !nota) return null;
+  if (!nota) return null;
 
   const minuti = stato?.minuti ?? 10;
-  const lavorato = voce.fatto + (voce.ref ? Math.max(0, adesso - voce.ref) : 0);
-  const fatti = Math.max(0, lavorato - (stato?.basi[nota.id] ?? lavorato));
+  const lavorato = voce ? voce.fatto + (voce.ref ? Math.max(0, adesso - voce.ref) : 0) : 0;
+  const fatti = voce ? Math.max(0, lavorato - (stato?.basi[nota.id] ?? lavorato)) : 0;
   const mancano = Math.max(1, Math.ceil((minuti * 60_000 - fatti) / 60_000));
-  const ritardo = diffDays(oggi, voce.scadenza);
-  const quando = ritardo > 0 ? (ritardo === 1 ? 'scaduta ieri' : `scaduta da ${ritardo} giorni`) : ritardo === 0 ? 'scade oggi' : voce.scadenza === addDays(oggi, 1) ? 'scade domani' : `scade il ${formatShort(voce.scadenza)}`;
+  const ritardo = voce ? diffDays(oggi, voce.scadenza) : 0;
+  const quando = routine ? `fino alle ${routine.orarioFine}` : !voce ? '' : ritardo > 0 ? (ritardo === 1 ? 'scaduta ieri' : `scaduta da ${ritardo} giorni`) : ritardo === 0 ? 'scade oggi' : voce.scadenza === addDays(oggi, 1) ? 'scade domani' : `scade il ${formatShort(voce.scadenza)}`;
   const attesa = attesaSecondi(rimandi(oggi));
   const resta = Math.max(0, Math.ceil((fine - adesso) / 1000));
 
@@ -71,7 +74,10 @@ function Schermata({ app }: { app?: string }) {
     chiudiBlocco();
     void permettiApp(LIBERO_DOPO_RIMANDO_MIN, app);
   };
-  const tasto = <button type="button" className="bk-primo" onClick={lavora}>▶ {fatti > 0 ? `Ancora ${mancano} minuti` : `Faccio ${minuti} minuti`}</button>;
+  const fatta = () => { segnaRoutine(nota); chiudiBlocco(); };
+  const tasto = routine
+    ? <button type="button" className="bk-primo" onClick={fatta}>✓ Fatta</button>
+    : <button type="button" className="bk-primo" onClick={lavora}>▶ {fatti > 0 ? `Ancora ${mancano} minuti` : `Faccio ${minuti} minuti`}</button>;
 
   return (
     <div className="bk" role="dialog" aria-label="App bloccata">
@@ -89,14 +95,20 @@ function Schermata({ app }: { app?: string }) {
           </>
         ) : (
           <>
-            <div className="bk-nota"><span className="bk-segno" aria-hidden="true"><GlifoTipo tipo="azione" size={44} /></span><h3>{nota.titolo}</h3><span className="bk-data">{quando}</span></div>
+            <div className="bk-nota"><span className="bk-segno" aria-hidden="true"><GlifoTipo tipo={routine ? 'routine' : 'azione'} size={44} /></span><h3>{nota.titolo}</h3><span className="bk-data">{quando}</span></div>
             {tasto}
-            <div className="bk-poi">Poi le app restano libere per {LIBERO_DOPO_LAVORO_MIN === 60 ? 'un’ora' : `${LIBERO_DOPO_LAVORO_MIN} minuti`}</div>
-            <div className="bk-tre">
-              <button type="button" onClick={() => apri(nota.id)}>Sposta la data</button>
-              <button type="button" onClick={spezza}>Spezza in passi</button>
-              <button type="button" onClick={lascia}>Lascia perdere</button>
-            </div>
+            {routine ? (
+              <div className="bk-tre"><button type="button" onClick={() => apri(nota.id)}>Apri la routine</button></div>
+            ) : (
+              <>
+                <div className="bk-poi">Poi le app restano libere per {LIBERO_DOPO_LAVORO_MIN === 60 ? 'un’ora' : `${LIBERO_DOPO_LAVORO_MIN} minuti`}</div>
+                <div className="bk-tre">
+                  <button type="button" onClick={() => apri(nota.id)}>Sposta la data</button>
+                  <button type="button" onClick={spezza}>Spezza in passi</button>
+                  <button type="button" onClick={lascia}>Lascia perdere</button>
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

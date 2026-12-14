@@ -15,8 +15,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Servizio che fornisce al ListView del widget le righe della lista di oggi (lette da WidgetDati): l'intestazione
- * «Attività» con le attività, poi «Curiosità» con le curiosità, e la lista scorre. Ogni riga è quella dello stile Flat
+ * Servizio che fornisce al ListView del widget le righe della lista di oggi (lette da WidgetDati): gli stessi gruppi della
+ * pagina Priorità, ognuno con la sua intestazione, nell'ordine e nel numero scelti nell'app; la lista scorre. Ogni riga è quella dello stile Flat
  * dell'app (`riga_flat.xml`, disegni in RigaFlat): targhetta di posizione, titolo, note e scadenza sotto, a destra la stima
  * o il tempo lavorato. Il tocco apre l'app: gli stati si cambiano lì.
  */
@@ -44,26 +44,21 @@ public class WidgetService extends RemoteViewsService {
         @Override public void onDataSetChanged() {
             righe = WidgetDati.righe(c);
             voci.clear();
-            aggiungi("Attività", false);
-            aggiungi("Curiosità", true);
-        }
-
-        /** Intestazione (con il tempo necessario a finire le voci) e righe di una sezione; se non ha voci non compare. */
-        private void aggiungi(String nome, boolean curiosita) {
-            List<JSONObject> sezione = new ArrayList<>();
-            long minuti = 0;
+            // le righe arrivano già in ordine; a ogni cambio di gruppo si mette l'intestazione
+            String gruppo = "";
             for (int i = 0; i < righe.length(); i++) {
                 JSONObject o = righe.optJSONObject(i);
-                if (o == null || "c".equals(o.optString("k")) != curiosita) continue;
-                sezione.add(o);
-                minuti += o.optLong("p", 0);
+                if (o == null) continue;
+                String g = o.optString("g", "c".equals(o.optString("k")) ? "Curiosità" : "Attività");
+                if (!g.equals(gruppo)) {
+                    gruppo = g;
+                    try {
+                        voci.add(new JSONObject().put("h", g));
+                    } catch (Exception ignored) {
+                    }
+                }
+                voci.add(o);
             }
-            if (sezione.isEmpty()) return;
-            try {
-                voci.add(new JSONObject().put("h", nome).put("m", minuti));
-            } catch (Exception ignored) {
-            }
-            voci.addAll(sezione);
         }
 
         @Override public void onDestroy() { }
@@ -97,6 +92,7 @@ public class WidgetService extends RemoteViewsService {
         private RemoteViews rigaFlat(JSONObject o) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.riga_flat);
             boolean fatto = o.optInt("f", 0) == 1;
+            String tipo = o.optString("k");
             String id = o.optString("id");
             JSONObject lavoro = WidgetDati.lavoro(c);
             boolean inLavoro = lavoro != null && id.equals(lavoro.optString("id"));
@@ -108,13 +104,15 @@ public class WidgetService extends RemoteViewsService {
 
             // targhetta di posizione
             int rank = o.optInt("r", 0);
-            boolean curiosita = "c".equals(o.optString("k"));
-            if (rank > 0 || curiosita) {
+            boolean curiosita = "c".equals(tipo);
+            // routine, esperienze e svago non hanno posizione: un segno nella stessa targhetta
+            String segno = "r".equals(tipo) ? "↻" : "e".equals(tipo) ? "▲" : "s".equals(tipo) ? "▶" : null;
+            if (rank > 0 || curiosita || segno != null) {
                 int col;
                 String numero;
-                if (curiosita) {
+                if (curiosita || segno != null) {
                     col = ink; // nel colore del testo, come nell'app: solo le attività hanno il colore della priorità
-                    numero = "?";
+                    numero = curiosita ? "?" : segno;
                 } else {
                     col = WidgetDati.priorita(c, s, o.optInt("l", 1)); // colori della palette scelta nell'app (Morbido), o quelli di base
                     numero = String.valueOf(rank);
@@ -132,7 +130,7 @@ public class WidgetService extends RemoteViewsService {
 
             // sotto il titolo: targhetta delle note, poi la targhetta della scadenza (rossa se in ritardo)
             boolean haNote = o.optInt("n", 0) == 1 && !fatto;
-            String data = fatto ? "" : o.optString("d", "");
+            String data = o.optString("d", ""); // per le routine è l'orario
             boolean haData = !data.isEmpty();
             v.setViewVisibility(R.id.bd, haNote || haData ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.nota_img, haNote ? View.VISIBLE : View.GONE);

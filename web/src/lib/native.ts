@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { Item } from '../../../shared/types.ts';
 import { pianificaNotifiche } from '../../../shared/pianifica.ts';
+import { canaleSuoneria } from './suoni.ts';
 import { debounce } from './util.ts';
 import { getItems, subscribe } from './store.ts';
 import { getSessione, scadenzaControllo, subscribeSessione, tempoDi } from './sessione.ts';
@@ -73,6 +74,9 @@ async function aggiornaNotificheNative(items: Item[]): Promise<void> {
       smallIcon: 'ic_stat_mytask',
       channelId: CANALE_TIMER,
     }));
+    // le routine con una suoneria propria usano il canale di quel suono
+    const canali = new Map<string, string | undefined>();
+    for (const n of lista) if (n.suoneria && !canali.has(n.suoneria.uri)) canali.set(n.suoneria.uri, await canaleSuoneria(n.suoneria));
     if (lista.length || controllo.length || periodiche.length) {
       await LocalNotifications.schedule({
         notifications: [
@@ -84,6 +88,7 @@ async function aggiornaNotificheNative(items: Item[]): Promise<void> {
             body: n.corpo,
             schedule: { at: new Date(n.quando), allowWhileIdle: true },
             smallIcon: 'ic_stat_mytask',
+            channelId: n.suoneria && canali.get(n.suoneria.uri),
           })),
         ],
       });

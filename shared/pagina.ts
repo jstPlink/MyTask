@@ -30,11 +30,9 @@ export const getPagina = (): Gruppo[] => attiva;
 export function impostaPagina(v: unknown) { attiva = normalizzaPagina(v); }
 export const quante = (id: IdGruppo): number => attiva.find((g) => g.id === id)!.n;
 
-/** Sposta un gruppo di un posto (-1 su, +1 giù) tra quelli `visibili`. */
-export function spostaGruppo(l: Gruppo[], id: IdGruppo, verso: -1 | 1, visibili: IdGruppo[] = l.map((g) => g.id)): Gruppo[] {
-  const altro = visibili[visibili.indexOf(id) + verso];
-  if (!visibili.includes(id) || altro === undefined) return l;
-  const x = l.find((g) => g.id === id)!;
-  const y = l.find((g) => g.id === altro)!;
-  return l.map((g) => (g === x ? y : g === y ? x : g));
+/** Mette i gruppi trascinati nel nuovo ordine; quelli non in elenco (sezioni spente) restano al loro posto. */
+export function riordinaGruppi(l: Gruppo[], ids: string[]): Gruppo[] {
+  const nuovi = ids.map((id) => l.find((g) => g.id === id)!);
+  let k = 0;
+  return l.map((g) => (ids.includes(g.id) ? nuovi[k++] : g));
 }

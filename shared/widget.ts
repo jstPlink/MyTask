@@ -3,7 +3,9 @@
 import type { Item } from './types.ts';
 import { livelloPriorita, isClosed } from './priority.ts';
 import type { Sessione } from './sessione.ts';
-import { classificaPriorita, live, vistaOggi } from './views.ts';
+import { classificaPriorita, esperienzeProposte, live, svagoProposto, vistaOggi } from './views.ts';
+import { getPagina, quante, type IdGruppo } from './pagina.ts';
+import { fattaOggi, orarioRoutine } from './routine.ts';
 import { chiaveTitolo } from './testo.ts';
 import { NOMI_TIPO } from './types.ts';
 import { etichettaData } from './dataNota.ts';
@@ -26,8 +28,12 @@ export interface RigaWidget {
   z?: 1;
   /** Tempo previsto in minuti (la stima della nota), se c'è. */
   p?: number;
-  /** «c» se è una curiosità (in una sezione sua, con un «?» al posto della posizione e senza stima); assente per le attività. */
-  k?: 'c';
+  /** Che cos'è, se non è un'attività: «c» curiosità (con un «?»), «r» routine, «e» esperienza, «s» svago; senza posizione. */
+  k?: 'c' | 'r' | 'e' | 's';
+  /** Intestazione del gruppo a cui appartiene (gli stessi nomi e lo stesso ordine della pagina Priorità). */
+  g?: string;
+  /** 1 se è una routine già spuntata oggi (titolo barrato). */
+  f?: 1;
   /** 1 se la nota ha del testo: targhetta delle note sotto il titolo. */
   n?: 1;
   /** Scadenza o data fissa già scritta («oggi», «scaduta ieri», «entro sab 22») e `dl` = 1 se è in ritardo (rossa). */
@@ -41,19 +47,22 @@ function notaEData(i: Item, oggi: string): Pick<RigaWidget, 'n' | 'd' | 'dl'> {
 }
 
 /**
- * Le cose da fare oggi per il widget, come in Priorità: prima le attività (`vistaOggi().fare`, con posizione in classifica
- * e priorità), poi le curiosità proposte (`k: 'c'`, le stesse dell'app grazie al `seme`, senza posizione né stima). Nessuna è tagliata: il widget scorre.
+ * Le cose per il widget, come nella pagina Priorità: gli stessi gruppi, nello stesso ordine e con lo stesso numero di note
+ * (Impostazioni › Pagina Priorità); le curiosità sono quelle dell'app grazie al `seme`. Nessuna è tagliata: il widget scorre.
  */
 export function righeWidget(items: Item[], oggi: string, max = 20, seme = 0): RigaWidget[] {
   const classifica = classificaPriorita(items, oggi); // la stessa posizione che si legge nell'app
   const v = vistaOggi(items, oggi, Date.now(), seme);
-  const attivita: RigaWidget[] = v.fare.slice(0, max).map((e) => ({
-    id: e.item.id, t: e.item.titolo, r: classifica.get(e.item.id), l: livelloPriorita(e.item, oggi), w: e.item.lavoratoMs || undefined, c: e.item.stato === 'in_corso' ? 1 : undefined, z: e.item.stato === 'in_pausa' ? 1 : undefined, p: e.item.sforzoMin || undefined, ...notaEData(e.item, oggi),
-  }));
-  const curiosita: RigaWidget[] = v.curiosita.map((i) => ({
-    id: i.id, t: i.titolo, l: 1, w: i.lavoratoMs || undefined, c: i.stato === 'in_corso' ? 1 : undefined, z: i.stato === 'in_pausa' ? 1 : undefined, k: 'c', ...notaEData(i, oggi),
-  }));
-  return [...attivita, ...curiosita];
+  const stato = (i: Item) => ({ w: i.lavoratoMs || undefined, c: i.stato === 'in_corso' ? 1 as const : undefined, z: i.stato === 'in_pausa' ? 1 as const : undefined });
+  const gruppi: Record<IdGruppo, () => RigaWidget[]> = {
+    routine: () => v.routine.map((i) => ({ id: i.id, t: i.titolo, l: 1, k: 'r', g: 'Routine di oggi', d: orarioRoutine(i), f: fattaOggi(i, oggi) ? 1 : undefined })),
+    attivita: () => v.fare.slice(0, max).map((e) => ({ id: e.item.id, t: e.item.titolo, r: classifica.get(e.item.id), l: livelloPriorita(e.item, oggi), g: 'Attività', p: e.item.sforzoMin || undefined, ...stato(e.item), ...notaEData(e.item, oggi) })),
+    arrivo: () => v.inArrivo.map(({ item }) => ({ id: item.id, t: item.titolo, l: 1, g: 'In arrivo', p: item.sforzoMin || undefined, ...stato(item), ...notaEData(item, oggi) })),
+    curiosita: () => v.curiosita.map((i) => ({ id: i.id, t: i.titolo, l: 1, k: 'c', g: 'Curiosità', ...stato(i), ...notaEData(i, oggi) })),
+    esperienze: () => esperienzeProposte(items, oggi, seme, undefined, undefined, quante('esperienze')).map(({ item }) => ({ id: item.id, t: item.titolo, l: 1, k: 'e', g: 'Esperienze', ...notaEData(item, oggi) })),
+    svago: () => svagoProposto(items, seme, quante('svago')).map((i) => ({ id: i.id, t: i.titolo, l: 1, k: 's', g: 'Svago' })),
+  };
+  return getPagina().flatMap((g) => (g.n > 0 ? gruppi[g.id]() : []));
 }
 
 /** La sessione «Inizia» come la vede il widget: il cronometro mostra `base` più, se corre (`lavoro`), il tempo da `ref`. */

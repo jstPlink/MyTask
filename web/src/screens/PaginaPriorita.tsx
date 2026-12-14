@@ -1,10 +1,11 @@
-import { MAX_GRUPPO, spostaGruppo, type Gruppo as Voce, type IdGruppo } from '../../../shared/pagina.ts';
+import { MAX_GRUPPO, riordinaGruppi, type Gruppo as Voce, type IdGruppo } from '../../../shared/pagina.ts';
 import type { Tipo } from '../../../shared/types.ts';
 import { svagoAttivo } from '../../../shared/sezioni.ts';
 import { salvaPagina, usePagina } from '../lib/pagina.ts';
 import { useTipiSpenti } from '../lib/sezioni.ts';
 import { Back, Gruppo, Top } from '../ui/kit.tsx';
-import { Freccia } from '../ui/Icone.tsx';
+import { useRiordino } from '../ui/riordina.tsx';
+import { clsx } from '../lib/util.ts';
 
 const NOMI: Record<IdGruppo, string> = { routine: 'Routine di oggi', attivita: 'Attività', arrivo: 'In arrivo', curiosita: 'Curiosità', esperienze: 'Esperienze', svago: 'Svago' };
 const TIPO: Record<Exclude<IdGruppo, 'svago'>, Tipo> = { routine: 'routine', attivita: 'azione', arrivo: 'azione', curiosita: 'curiosita', esperienze: 'esperienza' };
@@ -15,6 +16,7 @@ export function PaginaPriorita() {
   const spenti = useTipiSpenti();
   const gruppi = pagina.filter((g) => (g.id === 'svago' ? svagoAttivo(spenti).length > 0 : !spenti.has(TIPO[g.id])));
   const ids = gruppi.map((g) => g.id);
+  const { cont, presa, preso, ordinati } = useRiordino(ids, (nuovi) => salvaPagina(riordinaGruppi(pagina, nuovi)));
   const cambia = (id: IdGruppo, n: number) => salvaPagina(pagina.map((g) => (g.id === id ? { ...g, n } : g)));
   const quanti = (g: Voce) => (g.n === 0 ? 'No' : g.id === 'routine' && g.n === MAX_GRUPPO.routine ? 'Tutte' : String(g.n));
   // tra «1» e «tutte» le routine passano per i numeri fino a 10
@@ -26,12 +28,10 @@ export function PaginaPriorita() {
       <Top title="Pagina Priorità" />
       <div className="scroll">
         <Gruppo titolo="Gruppi, dall'alto in basso">
-          {gruppi.map((g, k) => (
-            <div key={g.id} className="field pag-riga">
-              <span className="pag-ordine">
-                <button type="button" className="chip" aria-label={`Sposta su ${NOMI[g.id]}`} disabled={k === 0} onClick={() => salvaPagina(spostaGruppo(pagina, g.id, -1, ids))}><Freccia verso="su" /></button>
-                <button type="button" className="chip" aria-label={`Sposta giù ${NOMI[g.id]}`} disabled={k === gruppi.length - 1} onClick={() => salvaPagina(spostaGruppo(pagina, g.id, 1, ids))}><Freccia verso="giu" /></button>
-              </span>
+          <div ref={cont} className="pag-lista">
+          {ordinati(gruppi).map((g) => (
+            <div key={g.id} {...presa(g.id)} className={clsx('field', 'pag-riga', preso === g.id && 'sollevata')}>
+              <span className="pag-maniglia" data-grip aria-hidden="true"><i /></span>
               <b className={g.n === 0 ? 'muted' : undefined}>{NOMI[g.id]}</b>
               <span className="pag-quanti">
                 <button type="button" className="chip" aria-label={`Meno ${NOMI[g.id]}`} disabled={g.n === 0} onClick={() => cambia(g.id, meno(g))}>−</button>
@@ -40,8 +40,9 @@ export function PaginaPriorita() {
               </span>
             </div>
           ))}
+          </div>
         </Gruppo>
-        <div className="t2" style={{ padding: '12px 2px' }}>Il numero è quante note mostrare in ogni gruppo; con «No» il gruppo non compare. Il widget segue il numero di attività e curiosità, non l'ordine.</div>
+        <div className="t2" style={{ padding: '12px 2px' }}>Trascina un gruppo per spostarlo. Il numero è quante note mostrare in ogni gruppo; con «No» il gruppo non compare. Il widget mostra gli stessi gruppi nello stesso ordine.</div>
         <button type="button" className="btn" onClick={() => salvaPagina(undefined)}>Ripristina</button>
       </div>
     </>

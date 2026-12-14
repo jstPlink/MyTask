@@ -41,5 +41,12 @@ export function vociBlocco(items: Item[], s: Sessione): VoceBlocco[] {
     .sort((a, b) => Number(b.ref > 0) - Number(a.ref > 0) || a.scadenza.localeCompare(b.scadenza));
 }
 
+/** Una routine che blocca nel suo intervallo di tempo (il servizio riconosce queste voci da `dalle`). */
+export interface VoceRoutine { id: string; titolo: string; giorni: number[]; dalle: string; alle: string; fatte: string[] }
+
+export const vociRoutine = (items: Item[]): VoceRoutine[] => items
+  .filter((i) => !i.eliminato && !!i.costringimi && i.tipo === 'routine' && i.stato !== 'parcheggiato' && !!i.orario && !!i.orarioFine)
+  .map((i) => ({ id: i.id, titolo: i.titolo, giorni: i.giorni ?? [], dalle: i.orario!, alle: i.orarioFine!, fatte: (i.log ?? []).slice(-3) }));
+
 /** Secondi di attesa per «Non adesso»: 30, poi il doppio a ogni rimando dello stesso giorno, fino a 5 minuti. */
 export const attesaSecondi = (rimandiOggi: number): number => Math.min(300, 30 * 2 ** Math.max(0, rimandiOggi));
