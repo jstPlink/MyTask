@@ -12,6 +12,7 @@ import {
 import type { Item, ImpostazioniSync } from '../../../shared/types.ts';
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
 import { mostraToast } from './toast.ts';
+import { datiAggiornati, subscribeAggiornati } from './aggiornati.ts';
 
 const KEY = 'mytask.sessione';
 /** Nome con cui la sessione viaggia tra i dispositivi nella sincronizzazione. */
@@ -164,7 +165,7 @@ export function dopoCompletamento(id: string, now = Date.now()) {
 
 /** Se il task della sessione non è più aperto (archiviato, eliminato, completato altrove) la sessione si chiude, senza passare ad altre note. */
 function allinea() {
-  if (corrente.stato === 'ferma') return;
+  if (corrente.stato === 'ferma' || !datiAggiornati()) return;
   const item = corrente.taskId ? getItem(corrente.taskId) : undefined;
   if (item && isOpen(item) && item.stato !== 'parcheggiato') return;
   const now = Date.now();
@@ -175,6 +176,7 @@ function allinea() {
 /** Tiene la sessione coerente con i dati: se il task su cui si lavora sparisce dalla lista, passa al successivo. */
 export function avviaSessione() {
   subscribe(allinea);
+  subscribeAggiornati(allinea);
   allinea();
 }
 

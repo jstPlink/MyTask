@@ -12,6 +12,7 @@ import { applicaPaginaDaServer, impostazioniPaginaDaInviare, subscribePagina } f
 import { applicaMargineDaServer, impostazioniMargineDaInviare, subscribeMargine } from './pesiMargine.ts';
 import { applicaColoriDaServer, impostazioniColoriDaInviare, subscribeColori } from './coloriPalette.ts';
 import { debounce } from './util.ts';
+import { ricontrolla, segnaAggiornati, segnaNonAggiornati } from './aggiornati.ts';
 
 /** Stato mostrato nell'interfaccia (rete, sincronizzazione in corso, ultimo errore, voci in attesa). */
 interface StatoSync { online: boolean; inCorso: boolean; errore?: string; ultima?: number; inAttesa: number }
@@ -49,6 +50,7 @@ export async function sync(): Promise<void> {
     if (res.status === 401) {
       await setAuth({ email: getAuth().email }); // la sessione è scaduta: serve rifare l'accesso, i dati restano
       set({ errore: 'Sessione scaduta' });
+      segnaNonAggiornati();
       return;
     }
     if (!res.ok) throw new Error(`Il server ha risposto ${res.status}`);
@@ -58,9 +60,11 @@ export async function sync(): Promise<void> {
     await setSince(data.seq);
     applicando = true;
     try { applicaSessioneDaServer(data.impostazioni); applicaPesiDaServer(data.impostazioni); applicaSezioniDaServer(data.impostazioni); applicaPaginaDaServer(data.impostazioni); applicaMargineDaServer(data.impostazioni); applicaColoriDaServer(data.impostazioni); } finally { applicando = false; }
+    segnaAggiornati();
     set({ ultima: Date.now(), online: true });
     if (changes.length < tutte.length) richiestaPendente = true; // solo dopo un invio riuscito, per non insistere se va male
   } catch (e) {
+    segnaNonAggiornati();
     set({ errore: e instanceof Error ? e.message : 'Sincronizzazione non riuscita' });
   } finally {
     inVolo = false;
@@ -83,8 +87,8 @@ export function avviaSync() {
   subscribeColori(() => { if (!applicando) sincronizzaPoi(); });
   window.addEventListener('online', () => { set({ online: true }); void sync(); });
   window.addEventListener('offline', () => set({ online: false }));
-  window.addEventListener('focus', () => { void sync(); }); // finestra del computer riportata in primo piano (può restare visibile senza che cambi la visibilità)
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void sync(); });
+  window.addEventListener('focus', () => { ricontrolla(); void sync(); }); // finestra del computer riportata in primo piano (può restare visibile senza che cambi la visibilità)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { ricontrolla(); void sync(); } });
   setInterval(() => { if (document.visibilityState === 'visible') void sync(); }, 60_000);
   void sync();
 }

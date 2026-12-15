@@ -1,9 +1,10 @@
-// Migrazioni dei dati locali, eseguite all'avvio e a ogni sincronizzazione (idempotenti: dopo la prima non fanno nulla).
+// Migrazioni dei dati locali, eseguite dopo ogni sincronizzazione riuscita, mai prima (idempotenti: dopo la prima non fanno nulla).
 import type { Item } from '../../../shared/types.ts';
 import { animeInSerie, avanzamentoProgetti, checklistInPassi, eliminaArchiviate, eliminaTipiRimossi, nonAvviabileDaFare, ripristinaChecklistProgetto, inboxNonAssegnata, senzaCampiSvago, senzaDataSvago, spostaInNote } from '../../../shared/migrazioni.ts';
 import { today } from '../../../shared/dates.ts';
 import { getTutte, saveMany } from './store.ts';
 import { newId } from './util.ts';
+import { datiAggiornati } from './aggiornati.ts';
 
 /** Evita rientri: il salvataggio notifica gli ascoltatori, che richiamerebbero la migrazione. */
 let inCorso = false;
@@ -15,7 +16,7 @@ let inCorso = false;
  * Restituisce quante voci ha cambiato.
  */
 export function sistemaPersoneEChecklist(items: Item[] = getTutte()): number {
-  if (inCorso) return 0;
+  if (inCorso || !datiAggiornati()) return 0; // mai su una copia che potrebbe essere vecchia
   const cambiate = new Map<string, Item>();
   for (const i of items) {
     const senzaData = senzaDataSvago(i);

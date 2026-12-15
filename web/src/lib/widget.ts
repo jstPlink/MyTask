@@ -14,6 +14,7 @@ import { getItem, getItems, saveItem, subscribe } from './store.ts';
 import { getAspetto, subscribeAspetto, type Tinta } from './theme.ts';
 import { colorePersonale, subscribeColori, temaAttivo } from './coloriPalette.ts';
 import { debounce } from './util.ts';
+import { attendiDati } from './aggiornati.ts';
 import { subscribePagina } from './pagina.ts';
 import { getSemeCuriosita, subscribeSemeCuriosita } from './semeCuriosita.ts';
 
@@ -103,7 +104,8 @@ async function spingiLista() {
 export function avviaWidget() {
   if (!Capacitor.isNativePlatform()) return;
   const spingi = debounce(() => { void spingiLista(); }, 1500);
-  const ciclo = async () => { await applicaAzioni(); spingi(); };
+  // le spunte fatte dal widget si applicano sui dati aggiornati (o subito, se si è offline)
+  const ciclo = async () => { await attendiDati(); await applicaAzioni(); spingi(); };
   subscribe(spingi);
   subscribeSessione(spingi);
   subscribePagina(spingi); // gruppi, ordine e numeri della pagina Priorità

@@ -21,6 +21,7 @@ import { avviaPagina } from './lib/pagina.ts';
 import { avviaPesiMargine } from './lib/pesiMargine.ts';
 import { sistemaPersoneEChecklist } from './lib/migrazioni.ts';
 import { avviaArricchimento } from './lib/arricchimento.ts';
+import { subscribeAggiornati } from './lib/aggiornati.ts';
 
 // Punto d'ingresso. Tema, pesi della priorità e aptica non dipendono dai dati: partono subito, prima del disegno.
 avviaTema();
@@ -34,8 +35,8 @@ avviaHaptic();
 /** Carica l'archivio locale, mostra l'app e avvia i servizi in background (diversi per app Android e sito). */
 async function avvia() {
   await initStore();
-  sistemaPersoneEChecklist();
-  // anche per le voci che arrivano dopo, con la sincronizzazione (idempotente: dopo la prima passata non fa nulla)
+  // le migrazioni partono solo dopo che i dati sono arrivati dal server (e poi per le voci nuove; idempotenti)
+  subscribeAggiornati(() => { sistemaPersoneEChecklist(); });
   subscribe(() => { sistemaPersoneEChecklist(); });
   createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
   avviaSync();

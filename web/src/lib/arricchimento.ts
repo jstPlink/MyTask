@@ -4,6 +4,7 @@ import type { Item, Tipo } from '../../../shared/types.ts';
 import { accorciaDescrizione, campiDaDati, daArricchire, descrizioneCompatibile, type DatiTrovati } from '../../../shared/arricchimento.ts';
 import { chiaveTitolo } from '../../../shared/testo.ts';
 import { getItem, getItems, saveItem, subscribe } from './store.ts';
+import { datiAggiornati, subscribeAggiornati } from './aggiornati.ts';
 
 const WIKIDATA = 'https://www.wikidata.org/w/api.php?format=json&origin=*&';
 /** Pausa tra una voce e l'altra: i servizi gratuiti rispondono 429 se si va troppo veloci. */
@@ -67,12 +68,13 @@ async function elabora() {
   let limiti = 0;
   try {
     for (;;) {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine || !datiAggiornati()) return;
       const prossima = daArricchire(getItems()).find((i) => !provate.has(i.id));
       if (!prossima) return;
       provate.add(prossima.id);
       try {
         const dati = await cercaDati(prossima.titolo, prossima.tipo);
+        if (!datiAggiornati()) return; // durante l'attesa della risposta il dispositivo può essere rimasto indietro
         const attuale: Item = getItem(prossima.id) ?? prossima;
         // non si sovrascrive nulla: se nel frattempo è cambiato qualcosa, vale la versione più recente
         saveItem({ ...attuale, ...(dati ? campiDaDati(attuale, dati) : {}), arricchitoIl: Date.now(), descrittoIl: Date.now() });
@@ -102,6 +104,7 @@ function pianifica(ritardo = 4000) {
 /** Avvia l'arricchimento: all'apertura, a ogni modifica dei dati (voci nuove o in arrivo dalla sincronizzazione) e al ritorno della rete e ogni 30 minuti. */
 export function avviaArricchimento() {
   subscribe(() => pianifica());
+  subscribeAggiornati(() => { if (!inCorso && datiAggiornati()) pianifica(); });
   window.addEventListener('online', () => pianifica(2000));
   pianifica(6000);
   setInterval(() => pianifica(0), 30 * 60_000);

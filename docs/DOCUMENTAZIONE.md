@@ -324,7 +324,7 @@ circa 4 MB (`shared/pezzi.ts`).
 ### 5.4 Curiosità (`screens/Curiosita.tsx`)
 
 In cima il gruppo collassabile **«Già approfondite»** (`mytask.curiosita.fatte`) con le curiosità completate, le più recenti prima.
-Poi le aperte, le più recenti prima; targhetta con la lampadina e il «?», uguale per tutte. Le curiosità **non hanno stima né interesse** (dalla
+Poi le aperte, in ordine casuale nuovo a ogni ingresso nella pagina; targhetta con la lampadina e il «?», uguale per tutte. Le curiosità **non hanno stima né interesse** (dalla
 0.128.0; i valori vecchi restano nei dati ma non si vedono).
 
 ### 5.5 Routine (`screens/Routine.tsx`, `shared/routine.ts`)
@@ -610,7 +610,12 @@ di base 10) si sbloccano: sono impostazioni di quel telefono. Sito e app per com
   lascia i dati.
 - Conflitti risolti **per voce** con la modifica più recente (`aggiornato`). Cancellazioni logiche.
 - Il database sul NAS è il riferimento; il server ne salva una copia al giorno (ultime 14). Niente esportazione JSON dall'app.
-- **Migrazioni** all'avvio e a ogni sincronizzazione (`web/src/lib/migrazioni.ts`, `shared/migrazioni.ts`): le note dei tipi che non esistono più si eliminano, persone e checklist
+- **Prima si aggiornano i dati, poi il resto** (`web/src/lib/aggiornati.ts`, `ui/PrimaAggiorna.tsx`): all'avvio, e tornando nell'app dopo
+  più di 10 minuti, la schermata «Aggiorno i dati…» copre l'app finché non sono arrivati i dati dal server; se non arrivano c'è «Riprova»
+  o «Continua senza aggiornare», e senza rete l'app si usa subito. Senza una sincronizzazione riuscita negli ultimi 150 secondi nessuna
+  modifica automatica parte (migrazioni, descrizioni da Wikipedia, chiusura del timer): altrimenti un dispositivo fermo da tempo
+  risalverebbe le sue copie vecchie come nuove. Le azioni in coda dal widget aspettano il primo scaricamento (al massimo 10 secondi).
+- **Migrazioni** dopo ogni sincronizzazione riuscita (`web/src/lib/migrazioni.ts`, `shared/migrazioni.ts`): le note dei tipi che non esistono più si eliminano, persone e checklist
   non dei progetti passano nelle note, le checklist dei progetti diventano passi, le note in Inbox create come attività e mai
   toccate tornano «non assegnate», le opere dello svago e le ricette perdono data, scadenza e promemoria (`senzaDataSvago`: non
   hanno date e risultavano scadute).

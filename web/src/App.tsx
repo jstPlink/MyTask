@@ -23,6 +23,7 @@ import { Ricerca } from './screens/Ricerca.tsx';
 import { ItemDetail } from './screens/ItemDetail.tsx';
 import { Capture } from './screens/Capture.tsx';
 import { Login } from './screens/Login.tsx';
+import { PrimaAggiorna } from './ui/PrimaAggiorna.tsx';
 import { PesiPriorita } from './screens/PesiPriorita.tsx';
 import { PesiMargine } from './screens/PesiMargine.tsx';
 import { StoricoMargine } from './screens/StoricoMargine.tsx';
@@ -279,6 +280,7 @@ export function App() {
           <AvanzamentoProgetto />
           <ControlloSessione />
           <ToastView />
+          <PrimaAggiorna />
         </div>
       </NavContext.Provider>
     );
@@ -318,6 +320,7 @@ export function App() {
         <AvanzamentoProgetto />
         <ControlloSessione />
         <ToastView />
+        <PrimaAggiorna />
       </div>
     </NavContext.Provider>
   );
