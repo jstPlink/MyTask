@@ -101,8 +101,10 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
     const s = JSON.stringify(x);
     if (s === ultimoSalvato.current) return;
     // una voce modificata nell'editor è smistata, ma resta in Inbox finché non ha un tipo; il tempo lavorato si prende sempre
-    // dalla voce salvata (il cronometro può averlo aggiornato mentre l'editor era aperto)
-    saveItem({ ...x, lavoratoMs: getItem(x.id)?.lavoratoMs ?? x.lavoratoMs, inbox: x.tipo === 'nota' ? true : undefined });
+    // dalla voce salvata (il cronometro può averlo aggiornato mentre l'editor era aperto), e così la posizione in classifica e il «?»,
+    // che cambiano fuori dall'editor («Meglio o peggio», trascinamento): la copia dell'editor li riporterebbe indietro
+    const viva = getItem(x.id);
+    saveItem({ ...x, lavoratoMs: viva?.lavoratoMs ?? x.lavoratoMs, ...(viva && { ordine: viva.ordine, daSmistare: viva.daSmistare }), inbox: x.tipo === 'nota' ? true : undefined });
     ultimoSalvato.current = s;
   };
 

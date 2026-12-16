@@ -282,6 +282,7 @@ sposta (`ordinaCompletati`, campo `ordine`, 0 = la preferita). Le opere mai spos
 (campo `daSmistare`, la più recente prima): non contano nella numerazione; aprendole dalla lista il «?» sparisce e l'opera va in fondo,
 da mettere al suo posto con «Riordina». Il confronto «Meglio o peggio» usa come paragone solo le opere che hanno già un posto
 (`confrontabili`): né quelle col «?» né quelle ancora da sistemare, che restano senza posizione finché non le si riordina (`daNumerare`).
+La scheda aperta, salvando le altre modifiche, non tocca posizione e «?»: valgono quelli salvati.
 Nella scheda di un'opera già vista (barra grigia «Nª preferita su N») c'è il pulsante **«Riordina»** (con almeno due opere
 completate): apre il foglio «Meglio o peggio» (`ui/ConfrontoClassifica.tsx`, stato in `lib/confrontoClassifica.ts`). In alto c'è la
 classifica, in basso la domanda «X è meglio o peggio di Y?». Per un secondo e mezzo si vede il posto di partenza dell'opera; poi la sua riga va a metà e a ogni risposta scorre nel posto

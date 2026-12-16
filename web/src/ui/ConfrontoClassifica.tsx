@@ -101,6 +101,8 @@ function Foglio({ voce }: { voce: Item }) {
       // qui le posizioni si scrivono tutte: la lista contiene solo le opere confrontabili e quella appena collocata
       nuovi.forEach((id, n) => { const c = getItem(id); if (c && c.ordine !== n) saveItem({ ...c, ordine: n }); });
     }
+    const collocata = getItem(voce.id);
+    if (collocata?.daSmistare) saveItem({ ...collocata, daSmistare: undefined }); // adesso un posto ce l'ha
     setPosto(k);
   };
 
