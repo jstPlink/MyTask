@@ -1,3 +1,6 @@
+import type { Item } from './types.ts';
+import { confrontabili, daNumerare, progettoFinito } from './views.ts';
+import { pianificaNotifiche } from './pianifica.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { postiPossibili, postoScelto, prossimaDomanda, type Risposta } from './classifica.ts';
@@ -37,4 +40,25 @@ test('classifica: una risposta data male al primo quarto viene smentita dalle al
 
 test('classifica: all’inizio ogni posto è possibile', () => {
   assert.equal(postiPossibili(4, []).length, 5);
+});
+
+test('«Meglio o peggio»: si confronta solo con le opere già sistemate', () => {
+  const g = (id: string, p: Partial<Item>): Item => ({ id, tipo: 'gioco', titolo: id, stato: 'fatto', creato: 1, aggiornato: 1, ...p });
+  const items = [g('a', { ordine: 0 }), g('b', { ordine: 1 }), g('nuovo', {}), g('dubbio', { daSmistare: true, ordine: 2 })];
+  assert.deepEqual(confrontabili(items, 'gioco').map((i) => i.id), ['a', 'b']);
+  assert.deepEqual(daNumerare(items, ['dubbio', 'b', 'a', 'nuovo']), ['b', 'a']);
+  assert.deepEqual(daNumerare(items, ['b', 'nuovo', 'a']), ['b', 'nuovo', 'a']);
+  assert.deepEqual(confrontabili([g('x', {}), g('y', { daSmistare: true })], 'gioco').map((i) => i.id), ['x']);
+});
+
+test('progetto finito: tutti i passi chiusi, e passi di un progetto chiuso', () => {
+  const p: Item = { id: 'p', tipo: 'progetto', titolo: 'p', stato: 'da_fare', creato: 1, aggiornato: 1, inizio: '2026-12-01', insisti: { ogniMinuti: 1440 } };
+  const passo = (stato: Item['stato']): Item => ({ id: 's', tipo: 'azione', titolo: 's', stato, padreId: 'p', creato: 1, aggiornato: 1 });
+  assert.equal(progettoFinito(p, [p]), false);
+  assert.equal(progettoFinito(p, [p, passo('da_fare')]), false);
+  assert.equal(progettoFinito(p, [p, passo('fatto')]), true);
+  assert.equal(progettoFinito(passo('da_fare'), [{ ...p, stato: 'fatto' }]), true);
+  const ora = new Date(2026, 11, 16, 6, 0);
+  assert.ok(pianificaNotifiche([p, passo('da_fare')], ora).length > 0);
+  assert.equal(pianificaNotifiche([p, passo('fatto')], ora).length, 0);
 });

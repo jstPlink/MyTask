@@ -146,11 +146,13 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   const margine = useMemo(() => (suggerita ? suggerita.margine : margineAtteso(tutte)), [suggerita, tutte]);
   // Tempo lavorato con il cronometro «Inizia» (anche il tratto che sta correndo adesso) e quota sul tempo stimato
   const sessione = useSessione();
-  const inLavoro = sessione.stato === 'lavoro' && sessione.taskId === d.id;
+  // per un progetto il tempo lavorato è la somma di quello dei suoi passi (più l'eventuale tempo del progetto stesso)
+  const sottoNote = t === 'progetto' ? figli(tutte, d.id) : [];
+  const inLavoro = sessione.stato === 'lavoro' && (sessione.taskId === d.id || sottoNote.some((c) => c.id === sessione.taskId));
   const adesso = useAdesso(inLavoro);
   const salvataLavoro = tutte.find((i) => i.id === d.id);
-  const lavoratoMs = salvataLavoro ? tempoDi(salvataLavoro, adesso) : 0;
-  const lavorato = lavoratoMs >= 1000 ? avanzamentoTempo(lavoratoMs, d.tipo === 'curiosita' ? undefined : d.sforzoMin) : undefined;
+  const lavoratoMs = (salvataLavoro ? tempoDi(salvataLavoro, adesso) : 0) + sottoNote.reduce((somma, c) => somma + tempoDi(c, adesso), 0);
+  const lavorato = lavoratoMs >= 1000 ? avanzamentoTempo(lavoratoMs, d.tipo === 'curiosita' || d.tipo === 'progetto' ? undefined : d.sforzoMin) : undefined;
   // La stima si blocca quando il tempo lavorato arriva a metà; la correzione proposta (stima + margine) si applica con un tocco,
   // poi il pulsante sparisce finché la stima non viene cambiata a mano
   const bloccata = stimaBloccata(d.sforzoMin, lavoratoMs);

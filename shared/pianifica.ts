@@ -6,6 +6,7 @@ import { addDays, diffDays, today as oggiDi, parseISO } from './dates.ts';
 import { dueDate, isOpen } from './priority.ts';
 import { haNotificaIl, oraNotifica, testoPromemoria } from './dataNota.ts';
 import { fattaOggi, istantePromemoria } from './routine.ts';
+import { progettoFinito } from './views.ts';
 
 /** Una notifica locale da programmare nel telefono. */
 export interface Notifica {
@@ -39,7 +40,7 @@ function alle(giorno: string, hhmm: string): number {
  * - promemoria scelti sulla voce (N giorni prima della scadenza, all'ora indicata);
  * - notifica quotidiana (`promemoriaGiornaliero`): una al giorno, all'ora indicata, dal giorno di inizio (a scadenza N giorni prima, con la data
  *   fissa dal giorno stesso) fino a quando la voce non è spuntata, anche dopo la data.
- * Non considera voci chiuse, eliminate o archiviate.
+ * Non considera voci chiuse, eliminate o archiviate, né i progetti finiti (tutti i passi chiusi) e i passi dei progetti chiusi.
  */
 export function pianificaNotifiche(items: Item[], ora: Date, giorni = 14, max = 100): Notifica[] {
   const ora_ms = ora.getTime();
@@ -64,7 +65,7 @@ export function pianificaNotifiche(items: Item[], ora: Date, giorni = 14, max = 
     }
 
     const due = dueDate(i);
-    if (!due) continue;
+    if (!due || progettoFinito(i, items)) continue;
 
     for (const p of i.promemoria ?? []) {
       const g = addDays(due, -p.giorniPrima);

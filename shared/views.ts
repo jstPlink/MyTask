@@ -43,6 +43,21 @@ export function avanzamento(padre: Item, items: Item[]): { fatti: number; totale
   return { fatti, totale };
 }
 
+/**
+ * Se per questa voce il progetto è finito: un progetto con dei passi tutti chiusi (anche se non è mai stato segnato come fatto),
+ * oppure un passo il cui progetto è chiuso o eliminato. Serve a non mandare più notifiche di scadenza.
+ */
+export function progettoFinito(i: Item, items: Item[]): boolean {
+  if (i.padreId) {
+    const padre = items.find((p) => p.id === i.padreId && p.tipo === 'progetto');
+    return !!padre && !isOpen(padre);
+  }
+  if (i.tipo !== 'progetto') return false;
+  const passi = figli(items, i.id);
+  const checklist = i.checklist ?? [];
+  return passi.length + checklist.length > 0 && passi.every(isClosed) && checklist.every((c) => c.fatto);
+}
+
 /** Stima di un progetto: la somma dei tempi stimati dei suoi passi ancora da fare (minuti), 0 se nessun passo ha una stima. Dipende dai passi, non si inserisce a mano. */
 export function stimaProgetto(padre: Item, items: Item[]): number {
   return figli(items, padre.id)
@@ -371,6 +386,27 @@ export function completatiCollezione(items: Item[], tipi: Item['tipo'][]): Item[
   return live(items)
     .filter((i) => tipi.includes(i.tipo) && (i.stato === 'fatto' || i.stato === 'saltato') && !i.inbox)
     .sort((a, b) => Number(!!b.daSmistare) - Number(!!a.daSmistare) || (a.daSmistare && b.daSmistare ? b.creato - a.creato : 0) || (a.ordine ?? 1e9) - (b.ordine ?? 1e9) || quando(b) - quando(a) || a.titolo.localeCompare(b.titolo, 'it'));
+}
+
+/**
+ * Le opere già viste con cui ci si può confrontare in «Meglio o peggio»: solo quelle che hanno già un posto (`ordine`) e non sono
+ * da smistare. Se nessuna è mai stata messa in ordine valgono tutte quelle non da smistare.
+ */
+export function confrontabili(items: Item[], tipo: Item['tipo']): Item[] {
+  const lista = completatiCollezione(items, [tipo]).filter((i) => !i.daSmistare);
+  const sistemate = lista.filter((i) => i.ordine !== undefined);
+  return sistemate.length ? sistemate : lista;
+}
+
+/**
+ * Gli id che ricevono una posizione quando si riordina a mano (`ids`, nel nuovo ordine): non le opere da smistare e non quelle
+ * ancora da sistemare rimaste in coda, dopo l'ultima che un posto ce l'ha già.
+ */
+export function daNumerare(items: Item[], ids: string[]): string[] {
+  const per = new Map(items.map((i) => [i.id, i]));
+  const lista = ids.filter((id) => !per.get(id)?.daSmistare);
+  const ultima = lista.findLastIndex((id) => per.get(id)?.ordine !== undefined);
+  return ultima < 0 ? lista : lista.slice(0, ultima + 1);
 }
 
 /** Posizione di un'opera già vista tra le completate del suo tipo (1 = la preferita) e quante sono; undefined se non è completata o è ancora da smistare (quelle non contano nella classifica). */

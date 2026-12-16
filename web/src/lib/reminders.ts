@@ -6,6 +6,7 @@ import { dueDate, isOpen } from '../../../shared/priority.ts';
 import { haNotificaIl, oraNotifica, testoPromemoria } from '../../../shared/dataNota.ts';
 import { getItems } from './store.ts';
 import { fattaOggi, istantePromemoria } from '../../../shared/routine.ts';
+import { progettoFinito } from '../../../shared/views.ts';
 
 /** Promemoria già mostrati (chiave -> momento), per non ripeterli; le voci più vecchie di 3 giorni si scartano. */
 const KEY = 'mytask.notificati';
@@ -48,7 +49,7 @@ function promemoriaDovuti(items: Item[], now: Date, notificati: Record<string, n
       }
       continue;
     }
-    if (!due) continue;
+    if (!due || progettoFinito(i, items)) continue;
     for (const p of i.promemoria ?? []) {
       const giornoPromemoria = addDays(due, -p.giorniPrima);
       const scattato = giorno > giornoPromemoria || (giorno === giornoPromemoria && min >= aMinuti(p.ora));

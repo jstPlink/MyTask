@@ -280,7 +280,8 @@ delle voci da fare ha il suo titolo («Da vedere», «Da giocare», «Da leggere
 sposta (`ordinaCompletati`, campo `ordine`, 0 = la preferita). Le opere mai spostate vengono dopo, le più recenti prima (quelle «In passato» per ultime)
 (`completatiCollezione`). **In testa, con un «?» rosso al posto del numero**, ci sono le opere segnate «già viste» durante «Scopri»
 (campo `daSmistare`, la più recente prima): non contano nella numerazione; aprendole dalla lista il «?» sparisce e l'opera va in fondo,
-da mettere al suo posto con «Riordina».
+da mettere al suo posto con «Riordina». Il confronto «Meglio o peggio» usa come paragone solo le opere che hanno già un posto
+(`confrontabili`): né quelle col «?» né quelle ancora da sistemare, che restano senza posizione finché non le si riordina (`daNumerare`).
 Nella scheda di un'opera già vista (barra grigia «Nª preferita su N») c'è il pulsante **«Riordina»** (con almeno due opere
 completate): apre il foglio «Meglio o peggio» (`ui/ConfrontoClassifica.tsx`, stato in `lib/confrontoClassifica.ts`). In alto c'è la
 classifica, in basso la domanda «X è meglio o peggio di Y?». Per un secondo e mezzo si vede il posto di partenza dell'opera; poi la sua riga va a metà e a ogni risposta scorre nel posto
@@ -406,7 +407,7 @@ Salva da sola 500 ms dopo l'ultima modifica e all'uscita; non salva senza titolo
    - **Svago** (film, serie, giochi, libri, ricette): nessun campo proprio, solo titolo, note e cronologia.
 4. **Note** con «Link» e «Immagine» nella riga del titolo: link apribili e rimovibili; immagini ridotte (lato 960 px, JPEG,
    circa 70 KB ciascuna e 130 KB per voce, perché sul server una voce pesa al massimo 200 KB), salvate in `immagini`.
-5. **Cronologia:** Creata, **Tempo lavorato** («42 min su 1 h 20 min», con barra), In corso dal e, per una nota fatta, **Completata**
+5. **Cronologia:** Creata, **Tempo lavorato** («42 min su 1 h 20 min», con barra; per un progetto è la somma del tempo lavorato sui suoi passi), In corso dal e, per una nota fatta, **Completata**
    (toccandola si sceglie un altro giorno o **«In passato»**, per esempio un film visto anni fa: `cambiaCompletamento`, campo
    `completatoInPassato`, senza giorno né ora; un nuovo completamento o la riapertura lo azzerano),
    Tempo trascorso (dalla creazione al completamento, con una sola unità: «12 min», «18 ore», «33 giorni»), Tempo impiegato
@@ -555,6 +556,8 @@ pagine rimasti nei dati. Una voce alla volta con una pausa; `descrittoIl` ricord
   propone di dividere l'attività in un progetto (`testoPromemoria`). `haNotificaIl` decide i giorni con notifica.
 - **«Ripeti finché non spunto»** (`insisti`, acceso di base con una data): dopo la data una notifica al giorno finché la nota non è
   fatta. I vecchi promemoria «N giorni prima» (`promemoria[]`) restano attivi ma non si impostano più.
+- **Progetti finiti:** un progetto con tutti i passi chiusi non manda più notifiche di data, anche se non è stato chiuso a mano;
+  nemmeno i passi di un progetto chiuso o eliminato (`progettoFinito`).
 - **App Android:** notifiche locali programmate nel telefono per i prossimi 14 giorni (`shared/pianifica.ts`; `lib/native.ts`),
   anche ad app chiusa e senza rete; si riprogrammano a ogni modifica (2 s di attesa) e al ritorno nell'app.
 - **Sito e app per computer:** `Notification` del browser finché la pagina è aperta (`lib/reminders.ts`, controllo ogni 30 s).

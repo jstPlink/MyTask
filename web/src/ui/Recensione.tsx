@@ -48,7 +48,7 @@ export function RecensioneSheet() {
     chiudiRecensione();
     mostraToast(`Segnat${femminile ? 'a' : 'o'} come ${parola}`, { label: 'Annulla', fn: () => saveItem(prima) });
     // le domande per metterla in classifica: aspetta che il foglio del commento si sia chiuso del tutto
-    if (completatiCollezione(getItems(), [dopo.tipo]).length >= 2) window.setTimeout(() => apriConfronto(dopo), 300);
+    if (completatiCollezione(getItems(), [dopo.tipo]).filter((i) => !i.daSmistare).length >= 2) window.setTimeout(() => apriConfronto(dopo), 300);
   };
 
   return (

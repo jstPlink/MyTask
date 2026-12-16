@@ -62,7 +62,7 @@ function RigaCollezione({ i, stella, fatta, classe, extra }: { i: Item; stella?:
       selected={nav.openId === i.id} onOpen={() => {
         // aprendo una voce segnata in «Scopri» il «?» sparisce: l'ha vista, ora la metterà al suo posto
         const viva = getItem(i.id);
-        if (viva?.daSmistare) saveItem({ ...viva, daSmistare: undefined });
+        if (viva?.daSmistare) saveItem({ ...viva, daSmistare: undefined, ordine: undefined });
         nav.push({ k: 'item', id: i.id });
       }}
     />
@@ -75,12 +75,13 @@ function RigaCollezione({ i, stella, fatta, classe, extra }: { i: Item; stella?:
  */
 function GiaFatti({ voci, sub }: { voci: Item[]; sub: SubScoprire }) {
   // le voci da smistare (con il «?») non hanno ancora un posto: i numeri partono dalle altre
-  const posizione = new Map(voci.filter((i) => !i.daSmistare).map((i, k) => [i.id, k + 1]));
+  const viste = voci.filter((i) => !i.daSmistare);
+  const posizione = new Map(viste.map((i, k) => [i.id, k + 1]));
   return (
     <GruppoFatte nome={NOMI_FATTI[sub]} n={voci.length} chiave={CHIAVE_FATTI} classifica blocco={50}
       sottoAperto="in ordine di preferenza"
-      azione={voci.length >= 2 && (
-        <button type="button" className="btn sobrio cf-caso" onClick={() => apriConfronto(voci[Math.floor(Math.random() * voci.length)])}>Riordina {NOMI_A_CASO[sub]} a caso</button>
+      azione={viste.length >= 2 && (
+        <button type="button" className="btn sobrio cf-caso" onClick={() => apriConfronto(viste[Math.floor(Math.random() * viste.length)])}>Riordina {NOMI_A_CASO[sub]} a caso</button>
       )}>
       {(quante) => <RigheFatte voci={voci} quante={quante} posizione={posizione} />}
     </GruppoFatte>

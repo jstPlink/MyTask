@@ -244,3 +244,4 @@ Storico dei cambiamenti, una riga per versione (la più recente in fondo). Molte
 | 2026-12-14 | 0.193.0 | Routine: riga con orario di inizio e fine (in Priorità e nella loro scheda, con i giorni), suoneria per ognuna, «Senza distrazioni» nel loro intervallo. Il widget segue gruppi, ordine e numeri della Pagina Priorità |
 
 | 2026-12-15 | 0.193.1 | **Prima si aggiornano i dati, poi il resto:** all’apertura l’app scarica le note dal server, e senza una sincronizzazione riuscita non modifica niente da sola (un dispositivo fermo da tempo risalvava le sue copie vecchie come nuove, rimescolando le classifiche). La pagina Curiosità si rimescola a ogni ingresso |
+| 2026-12-16 | 0.193.2 | Niente più notifiche di scadenza per i progetti con tutti i passi chiusi. Il tempo lavorato di un progetto è la somma di quello dei suoi passi. «Meglio o peggio» confronta solo con le opere che hanno già un posto, non con quelle col «?» o ancora da sistemare |

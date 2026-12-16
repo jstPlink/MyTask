@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Item } from '../../../shared/types.ts';
-import { completatiCollezione } from '../../../shared/views.ts';
+import { confrontabili } from '../../../shared/views.ts';
 import { postiPossibili, postoScelto, prossimaDomanda, type Risposta } from '../../../shared/classifica.ts';
-import { ordinaCompletati } from '../lib/actions.ts';
+import { getItem, saveItem } from '../lib/store.ts';
 import { chiudiConfronto, getConfronto, subscribeConfronto } from '../lib/confrontoClassifica.ts';
 import { mostraToast } from '../lib/toast.ts';
 import { useItems } from '../lib/hooks.ts';
@@ -40,8 +40,8 @@ export function ConfrontoClassifica() {
 function Foglio({ voce }: { voce: Item }) {
   const items = useItems();
   // classifica di partenza e opere con cui confrontarsi: restano quelle di quando si apre, anche se i dati cambiano a fine confronto
-  const [prima] = useState(() => completatiCollezione(items, [voce.tipo]).map((i) => i.id));
-  const [altri] = useState(() => completatiCollezione(items, [voce.tipo]).filter((i) => i.id !== voce.id));
+  const [classifica] = useState(() => confrontabili(items, voce.tipo));
+  const [altri] = useState(() => classifica.filter((i) => i.id !== voce.id));
   const [visibili] = useState(() => Math.min(altri.length + 1, Math.max(5, Math.min(12, Math.floor((window.innerHeight * 0.82 - 230) / RIGA)))));
   const [risposte, setRisposte] = useState<Risposta[]>([]);
   // 0 = classifica com'è, 1 = la riga si solleva, 2 = va a metà, 3 = domande
@@ -50,7 +50,7 @@ function Foglio({ voce }: { voce: Item }) {
   const [chiude, setChiude] = useState(false);
   const finito = useRef(false);
   const ultimoTocco = useRef(0);
-  const trovato = prima.indexOf(voce.id);
+  const trovato = classifica.findIndex((i) => i.id === voce.id);
   const vecchio = trovato < 0 ? altri.length : trovato;
   const totale = altri.length + 1;
 
@@ -66,7 +66,16 @@ function Foglio({ voce }: { voce: Item }) {
     finito.current = true;
     chiudiConfronto();
     if (posto === vecchio) mostraToast(`«${voce.titolo}» resta al n. ${posto + 1} di ${totale}`);
-    else mostraToast(`«${voce.titolo}» ora è al n. ${posto + 1} di ${totale}`, { label: 'Annulla', fn: () => ordinaCompletati(prima) });
+    else mostraToast(`«${voce.titolo}» ora è al n. ${posto + 1} di ${totale}`, { label: 'Annulla', fn: annulla });
+  };
+
+  /** Riporta le posizioni com'erano all'apertura (anche «nessuna posizione», per un'opera ancora da sistemare). */
+  const annulla = () => {
+    for (const o of [...altri, voce]) {
+      const c = getItem(o.id);
+      const era = (classifica.find((i) => i.id === o.id) ?? voce).ordine;
+      if (c && c.ordine !== era) saveItem({ ...c, ordine: era });
+    }
   };
 
   useEffect(() => {
@@ -86,10 +95,11 @@ function Foglio({ voce }: { voce: Item }) {
     setRisposte(nuove);
     if (prossimaDomanda(altri.length, nuove) !== undefined) return;
     const k = postoScelto(altri.length, nuove);
-    if (k !== vecchio) {
+    if (k !== vecchio || trovato < 0 || voce.ordine === undefined) {
       const nuovi = altri.map((i) => i.id);
       nuovi.splice(k, 0, voce.id);
-      ordinaCompletati(nuovi);
+      // qui le posizioni si scrivono tutte: la lista contiene solo le opere confrontabili e quella appena collocata
+      nuovi.forEach((id, n) => { const c = getItem(id); if (c && c.ordine !== n) saveItem({ ...c, ordine: n }); });
     }
     setPosto(k);
   };

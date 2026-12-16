@@ -4,7 +4,7 @@ import type { Item, Stato, Tipo } from '../../../shared/types.ts';
 import { toISO, formatShort, today } from '../../../shared/dates.ts';
 import { completa, riapri } from '../../../shared/recurrence.ts';
 import { isOpen } from '../../../shared/priority.ts';
-import { avanzamento, figli } from '../../../shared/views.ts';
+import { avanzamento, daNumerare, figli } from '../../../shared/views.ts';
 import { getItem, getItems, saveItem } from './store.ts';
 import { toggleOggi } from '../../../shared/routine.ts';
 import { barraNota, margineAtteso, ultimeNote } from '../../../shared/stima.ts';
@@ -116,7 +116,7 @@ export function ordinaPassi(padreId: string, idsNuovi: string[]) {
 
 /** Imposta l'ordine delle opere già viste di un tipo (`ids`, dalla preferita in giù): ognuna riceve la sua posizione in `ordine`. */
 export function ordinaCompletati(ids: string[]) {
-  ids.forEach((id, n) => { const c = getItem(id); if (c && c.ordine !== n) saveItem({ ...c, ordine: n }); });
+  daNumerare(getItems(), ids).forEach((id, n) => { const c = getItem(id); if (c && c.ordine !== n) saveItem({ ...c, ordine: n }); });
 }
 
 /** Segna (o toglie) la routine per oggi. */
