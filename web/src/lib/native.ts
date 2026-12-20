@@ -86,6 +86,7 @@ async function aggiornaNotificheNative(items: Item[]): Promise<void> {
             id: n.id,
             title: n.titolo,
             body: n.corpo,
+            group: `voce:${n.voce}`, // una sola a schermo per nota (scripts/patch-notifiche.mjs)
             schedule: { at: new Date(n.quando), allowWhileIdle: true },
             smallIcon: 'ic_stat_mytask',
             channelId: n.suoneria && canali.get(n.suoneria.uri),

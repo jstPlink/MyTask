@@ -1334,6 +1334,7 @@ html:root .cb.cb.done { border-radius: 50%; }
 .sc-vai, .sc-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; border: 0; border-radius: var(--r-g, 16px); font-weight: 750; font-size: 14px; cursor: pointer; }
 .sc-vai, .sc-btn.pieno { background: var(--accent); color: var(--on-accent); box-shadow: var(--card-sh, var(--shadow)); }
 .sc-vai { margin: 4px 0 10px; }
+.gia-fatti + .sc-vai { margin-top: 18px; }
 .sc-btn:not(.pieno) { background: var(--surface2); color: var(--ink); margin-top: 10px; }
 .sheet.sc-foglio { z-index: 41; }
 .sc-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 2px 8px; }
@@ -1423,7 +1424,7 @@ html:root .cb.cb.done { border-radius: 50%; }
 @keyframes gio-cresce { from { width: var(--da); } to { width: var(--a); } }
 @media (prefers-reduced-motion: reduce) { .gio * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
-/* ---- Modalità «Senza distrazioni»: interruttore nella nota (ui/SenzaDistrazioni.tsx) e schermata di blocco (ui/Blocco.tsx) ---- */
+/* ---- Modalità «Blocco app»: interruttore nella nota (ui/SenzaDistrazioni.tsx) e schermata di blocco (ui/Blocco.tsx) ---- */
 .cs-manca { color: var(--warn); }
 .bk { position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 14px); overflow-y: auto; scrollbar-width: none; }
 .bk-testa { font-size: 13px; color: var(--mid); }

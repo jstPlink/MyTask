@@ -24,7 +24,7 @@ export function RigaRoutine({ r, settimana }: { r: Item; settimana?: boolean }) 
           {(orario || r.costringimi) && (
             <span className="rt-meta">
               {orario && <span className="rt-orario">{orario}</span>}
-              {r.costringimi && <span className="rt-orario sd">senza distrazioni</span>}
+              {r.costringimi && <span className="rt-orario sd">blocco app</span>}
             </span>
           )}
         </button>

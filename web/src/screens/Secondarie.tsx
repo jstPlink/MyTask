@@ -55,7 +55,7 @@ export function Altro() {
         {voce('Note completate', nArch, { k: 'archivio' })}
         {voce('Sezioni', nSpente ? `${nSpente} ${nSpente === 1 ? 'spenta' : 'spente'}` : undefined, { k: 'sezioni' })}
         {voce('Pagina Priorità', undefined, { k: 'pagina' })}
-        {bloccoDisponibile() && voce('Senza distrazioni', blocco ? `${blocco.app.length} app` : undefined, { k: 'distrazioni' })}
+        {bloccoDisponibile() && voce('Blocco app', blocco ? `${blocco.app.length} app` : undefined, { k: 'distrazioni' })}
         {voce('Aspetto', a.tema === 'sistema' ? 'Sistema' : a.tema === 'chiaro' ? 'Chiaro' : 'Scuro', { k: 'aspetto' })}
         {voce('Notifica del timer', pt.attivo ? `ogni ${pt.ogniMinuti} min` : 'disattivata', { k: 'timer' })}
         {voce('Bilanciatore della priorità', undefined, { k: 'pesi' }, 'provvisoria')}

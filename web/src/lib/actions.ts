@@ -8,6 +8,7 @@ import { avanzamento, daNumerare, figli } from '../../../shared/views.ts';
 import { getItem, getItems, saveItem } from './store.ts';
 import { toggleOggi } from '../../../shared/routine.ts';
 import { barraNota, margineAtteso, ultimeNote } from '../../../shared/stima.ts';
+import { margineNascosto } from './margineNascosto.ts';
 import { dopoCompletamento, fermaSessioneSe, lasciaInCorsoSolo, passaA, tempoDi } from './sessione.ts';
 import { avviabile, minutiMisurati } from '../../../shared/sessione.ts';
 import { mostraCompletamento } from './completamento.ts';
@@ -70,7 +71,7 @@ export function completaVoce(item: Item, ora = Date.now(), opzioni: { sempreFogl
   const senzaStima = !item.sforzoMin && SENZA_STIMA.has(item.tipo) && toISO(new Date(ora)) === oggi;
   const confronto = senzaStima
     ? () => mostraCompletamento({ titolo: item.titolo, giornata: giornata(getItems(), oggi), tornaAPriorita: !!opzioni.sempreFoglio })
-    : (durata && item.sforzoMin) || (opzioni.sempreFoglio && misurabile)
+    : (durata && item.sforzoMin && !margineNascosto()) || (opzioni.sempreFoglio && misurabile)
       ? () => mostraCompletamento({ titolo: item.titolo, stimaMin: item.sforzoMin, realeMin: durata, margineDa: Math.round(margineDa * 100), margineA: Math.round(margineAtteso(getItems()) * 100), note, oggi: oggiPc })
       : undefined;
 

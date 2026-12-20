@@ -5,7 +5,7 @@ import { Back, Empty, Field, Gruppo, Toggle, Top } from '../ui/kit.tsx';
 
 const MINUTI = [5, 10, 15, 25];
 
-/** Impostazioni › Senza distrazioni (solo telefono): permesso, minuti che sbloccano e app da bloccare, anche tutte insieme. */
+/** Impostazioni › Blocco app (solo telefono): permesso, minuti che sbloccano e app da bloccare, anche tutte insieme. */
 export function Distrazioni() {
   const [stato, cambia] = useStatoBlocco(bloccoDisponibile());
   const [apps, setApps] = useState<AppTelefono[]>();
@@ -15,7 +15,7 @@ export function Distrazioni() {
   return (
     <>
       <Back />
-      <Top title="Senza distrazioni" />
+      <Top title="Blocco app" />
       <div className="scroll">
         {!bloccoDisponibile() && <Empty>Si configura dal telefono.</Empty>}
         {stato && (

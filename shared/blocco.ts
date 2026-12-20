@@ -1,4 +1,4 @@
-// Modalità «Senza distrazioni»: quali note bloccano le app che distraggono, da quando, e quanto si aspetta dopo «Non adesso».
+// Modalità «Blocco app»: quali note bloccano le app che distraggono, da quando, e quanto si aspetta dopo «Non adesso».
 // Le regole che decidono se bloccare stanno nel servizio Android (BloccoServizio.java), che riceve queste voci.
 import { addDays } from './dates.ts';
 import { dueDate, isClosed } from './priority.ts';

@@ -59,7 +59,7 @@ export interface Item {
   link?: string[];
   /** Immagini allegate alle note (JPEG ridotti, come testo `data:`). */
   immagini?: string[];
-  /** Modalità «Senza distrazioni»: da scaduta (o il giorno prima) blocca le app che distraggono sul telefono (shared/blocco.ts). */
+  /** Modalità «Blocco app»: da scaduta (o il giorno prima) blocca le app che distraggono sul telefono (shared/blocco.ts). */
   costringimi?: boolean;
   /** Nota di catalogo di «Scopri» (titolo preso da internet, non ancora dell'utente): è nell'account ma non compare in nessuna lista. */
   catalogo?: boolean;

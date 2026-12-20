@@ -4,9 +4,10 @@ import { DISTANZA_PUNTI_MIN, fattoreLunghezza, LIMITI_MARGINE, livelloMargine, m
 import { getMargineUtente, impostaMargineUtente, ripristinaMargine, sonoMargineDiBase, subscribeMargine } from '../lib/pesiMargine.ts';
 import { useItems } from '../lib/hooks.ts';
 import { clsx, nomeTempo } from '../lib/util.ts';
-import { Back, Sec, Top } from '../ui/kit.tsx';
+import { Back, Sec, Top, Toggle } from '../ui/kit.tsx';
 import { useNav } from '../ui/nav.tsx';
-import { Freccia } from '../ui/Icone.tsx';
+import { Freccia } from '../ui/Icone.tsx';
+import { impostaMargineNascosto, useMargineNascosto } from '../lib/margineNascosto.ts';
 
 const virgola = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 /** Il peso di una nota in rapporto a quello di una nota media: «2,3×», «<0,1×». */
@@ -109,6 +110,7 @@ export function PesiMargine() {
   const p = useSyncExternalStore(subscribeMargine, getMargineUtente);
   const items = useItems();
   const nav = useNav();
+  const nascosto = useMargineNascosto();
   const margine = useMemo(() => margineAtteso(items), [items, p]); // eslint-disable-line react-hooks/exhaustive-deps
   const tutte = useMemo(() => storicoNote(items, Date.now()), [items, p]); // eslint-disable-line react-hooks/exhaustive-deps
   const note = tutte.slice(0, 15);
@@ -118,6 +120,8 @@ export function PesiMargine() {
       <Back label="Impostazioni" />
       <Top title="Bilanciatore del margine" sub="Opzione provvisoria" right={<span className="badge-sper">Sperimentale</span>} />
       <div className="scroll">
+        <div className="field"><b style={{ fontWeight: 620 }}>Nascondi il margine di stima</b><Toggle on={nascosto} onChange={impostaMargineNascosto} label="Nascondi il margine di stima" /></div>
+        {nascosto ? <div className="t2" style={{ padding: '8px 0' }}>Il margine non compare da nessuna parte: né in Priorità, né nelle note, né a fine lavoro. Si continua a calcolare.</div> : <>
         <div className="sper-box">
           <b>Come si usa</b>
           <span>Il margine è il tempo da aggiungere (o togliere) alle tue stime: la media degli errori delle note completate, dove ogni nota ha un peso dato da età × lunghezza × errore. Ogni grafico regola una delle tre cose: <b>trascina i punti tondi</b> per cambiare la curva (la freccia nel punto dice dove si muove: ↕, ↔ oppure ✥ in tutte le direzioni). La linea tratteggiata è la curva di base. Le modifiche si sincronizzano con gli altri dispositivi.</span>
@@ -145,6 +149,7 @@ export function PesiMargine() {
           </button>
         ))}
         <button className="field link" onClick={() => nav.push({ k: 'storicomargine' })}><b style={{ fontWeight: 620 }}>Storico del margine</b><span className="muted"><Freccia /></span></button>
+        </>}
       </div>
     </>
   );

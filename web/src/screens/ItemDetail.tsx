@@ -35,6 +35,7 @@ import { useNav } from '../ui/nav.tsx';
 import { getTipiSpenti, useTipiSpenti } from '../lib/sezioni.ts';
 import { avanzamentoTempo, clsx, mapsUrl, nomeTempo, tempoCompatto } from '../lib/util.ts';
 import { margineAtteso, stimaPer, tempoAtteso } from '../../../shared/stima.ts';
+import { useMargineNascosto } from '../lib/margineNascosto.ts';
 import { avviabile, stimaBloccata } from '../../../shared/sessione.ts';
 
 // Nella tendina «Tipo» film, serie, gioco, libro e ricetta sono un solo gruppo «Svago»
@@ -146,6 +147,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
   // Stima del tempo: da attività simili già fatte, con il margine d'errore atteso (solo per le attività).
   const suggerita = useMemo(() => (t === 'azione' && d.titolo.trim().length >= 3 ? stimaPer(d.titolo, tutte.filter((i) => i.id !== d.id)) : undefined), [tutte, t, d.titolo, d.id]);
   const margine = useMemo(() => (suggerita ? suggerita.margine : margineAtteso(tutte)), [suggerita, tutte]);
+  const senzaMargine = useMargineNascosto();
   // Tempo lavorato con il cronometro «Inizia» (anche il tratto che sta correndo adesso) e quota sul tempo stimato
   const sessione = useSessione();
   // per un progetto il tempo lavorato è la somma di quello dei suoi passi (più l'eventuale tempo del progetto stesso)
@@ -288,7 +290,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
               <span>{due ? `Scadenza ${relativeDays(due, oggi)}` : 'Senza scadenza'}</span>
               <span>Punteggio {score(withTemp(d), oggi)} su 100</span>
               <span>Importanza {['', 'molto bassa', 'bassa', 'media', 'alta', 'molto alta'][Math.round(d.importanza ?? 3)]}</span>
-              {d.sforzoMin ? <span>{nomeTempo(d.sforzoMin)} <Margine valore={margine} /></span> : null}
+              {d.sforzoMin ? <span>{nomeTempo(d.sforzoMin)} {!senzaMargine && <Margine valore={margine} />}</span> : null}
             </div>
               </div>
             </div>
@@ -355,10 +357,10 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
             )}
             {t === 'esperienza' && <Field label="Interesse"><SliderImportanza verde label="Interesse" valore={d.interesse} onChange={(v) => up({ interesse: v })} /></Field>}
             {t === 'azione' && (
-              <CampoTempo label="Tempo stimato" valore={d.sforzoMin} onChange={(m) => up({ sforzoMin: m, stimaCorretta: undefined })} margine={margine} bloccata={bloccata} onProgetto={t === 'azione' ? () => cambiaTipo('progetto') : undefined} />
+              <CampoTempo label="Tempo stimato" valore={d.sforzoMin} onChange={(m) => up({ sforzoMin: m, stimaCorretta: undefined })} margine={senzaMargine ? undefined : margine} bloccata={bloccata} onProgetto={t === 'azione' ? () => cambiaTipo('progetto') : undefined} />
             )}
             {t === 'azione' && bloccata && <div className="t2" style={{ padding: '6px 0 10px' }}>Hai già lavorato almeno metà del tempo stimato: la stima non si cambia più.</div>}
-            {t === 'azione' && !bloccata && proposta !== undefined && (
+            {t === 'azione' && !senzaMargine && !bloccata && proposta !== undefined && (
               <div style={{ padding: '6px 0 10px' }}>
                 <button type="button" className="btn applica-stima" onClick={() => up({ sforzoMin: proposta, stimaCorretta: proposta })}>
                   <span>{Math.round(margine * 100) > 0 ? 'Aumenta' : 'Riduci'} la stima del <Margine valore={margine} solo /></span>
@@ -368,7 +370,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
             )}
             {t === 'azione' && !d.sforzoMin && suggerita && (
               <div className="t2" style={{ padding: '6px 0 10px' }}>
-                Stima suggerita da {suggerita.campioni} {suggerita.campioni === 1 ? 'attività simile' : 'attività simili'}: <b>{nomeTempo(suggerita.minuti)}</b> <Margine valore={suggerita.margine} />{' '}
+                Stima suggerita da {suggerita.campioni} {suggerita.campioni === 1 ? 'attività simile' : 'attività simili'}: <b>{nomeTempo(suggerita.minuti)}</b> {!senzaMargine && <Margine valore={suggerita.margine} />}{' '}
                 <button type="button" className="chip" onClick={() => up({ sforzoMin: suggerita.minuti })}>Usa</button>
               </div>
             )}
@@ -418,7 +420,7 @@ export function ItemDetail({ id, nuovo }: { id?: string; nuovo?: Partial<Item> }
           <SenzaDistrazioni acceso={!!d.costringimi} onChange={(v) => up({ costringimi: v || undefined })}
             spiega={`Nei giorni scelti, dalle ${d.orario} alle ${d.orarioFine}, le app scelte sono bloccate finché non la spunti.`} />
         )}
-        {/* «Senza distrazioni»: per un'attività scaduta o in scadenza */}
+        {/* «Blocco app»: per un'attività scaduta o in scadenza */}
         {t === 'azione' && (d.costringimi || bloccabile(d, oggi)) && <SenzaDistrazioni acceso={!!d.costringimi} onChange={(v) => up({ costringimi: v || undefined })} />}
 
         {/* Promemoria: solo con una data. Una notifica al giorno (da N giorni prima a scadenza, dal giorno stesso con la data fissa) e «Ripeti finché non spunto» */}

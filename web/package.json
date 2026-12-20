@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
+    "capacitor:sync:before": "node scripts/patch-notifiche.mjs",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

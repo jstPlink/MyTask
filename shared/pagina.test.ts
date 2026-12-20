@@ -43,3 +43,13 @@ test('età: in un progetto conta da quanto è fermo', () => {
   assert.equal(puntiEta(withInheritance(passo, progetto), OGGI), 100);
   assert.ok(puntiEta(withInheritance(passo, avanzato), OGGI) < 5);
 });
+
+test('già avviate: anche un passo che non è il prossimo del suo progetto', () => {
+  const voci = [
+    mk({ id: 'p', tipo: 'progetto' }),
+    mk({ id: 's1', padreId: 'p', ordine: 0, importanza: 1 }),
+    mk({ id: 's2', padreId: 'p', ordine: 1, stato: 'in_pausa' }),
+    ...[1, 2, 3].map((n) => mk({ id: `a${n}`, importanza: 5 })),
+  ];
+  assert.deepEqual(vistaOggi(voci, OGGI).avviate.map((e) => e.item.id), ['s2']);
+});

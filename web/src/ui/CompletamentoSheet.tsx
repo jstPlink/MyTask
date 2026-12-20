@@ -4,6 +4,7 @@ import { chiudiCompletamento, DURATA_COMPLETAMENTO_MS, getCompletamento, subscri
 import { rispettoMedia } from '../../../shared/giornata.ts';
 import { clsx, durataLavoro, nomeTempo } from '../lib/util.ts';
 import { useLayer, useNav } from './nav.tsx';
+import { useMargineNascosto } from '../lib/margineNascosto.ts';
 
 /**
  * Dopo «Fatta» su un'attività (da «in corso» a tutto schermo compare sempre): scheda al centro dello schermo (non in basso, così la
@@ -15,6 +16,7 @@ import { useLayer, useNav } from './nav.tsx';
 export function CompletamentoSheet() {
   const c = useSyncExternalStore(subscribeCompletamento, getCompletamento);
   const nav = useNav();
+  const senzaMargine = useMargineNascosto();
   // chiusura: si torna a Priorità (la scheda e la pila cambiano insieme alla chiusura del foglio, che così non passa dalla cronologia)
   const fine = () => { if (!c || !('giornata' in c) || c.tornaAPriorita) nav.setTab('oggi'); chiudiCompletamento(); };
   const fineRef = useRef(fine);
@@ -64,7 +66,7 @@ export function CompletamentoSheet() {
   return (
     <>
       <div className="dim cmp-dim" onClick={fine} />
-      <div className="sheet cmp-sheet cmp-corto" role="dialog" aria-label="Margine di stima">
+      <div className="sheet cmp-sheet cmp-corto" role="dialog" aria-label={senzaMargine ? 'Fatta' : 'Margine di stima'}>
         <div className="cmp-fatto">
           <span className="cmp-ok" aria-hidden="true">✓</span>
           <div style={{ minWidth: 0 }}>
@@ -72,7 +74,7 @@ export function CompletamentoSheet() {
             <div className="t2">{c.titolo}{stimaMin ? ` · stimate ${nomeTempo(stimaMin)}` : ''}</div>
           </div>
         </div>
-        <div className="cmp-stima">
+        {!senzaMargine && <div className="cmp-stima">
           <div className="cmp-su">Margine delle tue stime</div>
           <div className="cmp-nuova">
             {cambia && <span className={clsx('cmp-vecchio', col(c.margineDa))}>{pc(c.margineDa)}</span>}
@@ -118,7 +120,7 @@ export function CompletamentoSheet() {
           )}
           {motivo && <div className="cmp-motivo">{motivo}</div>}
           <div className={clsx('cmp-frase', col(c.margineA))}>{frase}</div>
-        </div>
+        </div>}
       </div>
     </>
   );

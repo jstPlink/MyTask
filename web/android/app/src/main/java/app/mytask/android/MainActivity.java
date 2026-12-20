@@ -6,7 +6,7 @@ import com.getcapacitor.BridgeActivity;
 /**
  * Activity principale: ospita la web app dentro la WebView di Capacitor. Registra i due plugin nativi dell'app
  * (vanno registrati prima di super.onCreate, che avvia il ponte): Haptica per la vibrazione, Widget per lo scambio
- * dati con i widget della schermata Home, Schermo per lo schermo acceso, Blocco per la modalità «Senza distrazioni»
+ * dati con i widget della schermata Home, Schermo per lo schermo acceso, Blocco per la modalità «Blocco app»
  * e Suoni per le suonerie delle routine.
  */
 public class MainActivity extends BridgeActivity {

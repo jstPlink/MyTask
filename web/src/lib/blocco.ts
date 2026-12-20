@@ -1,4 +1,4 @@
-// Modalità «Senza distrazioni» (solo app Android): passa al servizio di blocco le note che bloccano e tiene la richiesta della
+// Modalità «Blocco app» (solo app Android): passa al servizio di blocco le note che bloccano e tiene la richiesta della
 // schermata di blocco (ui/Blocco.tsx), aperta quando si tocca un'app bloccata. Le app bloccate e i minuti richiesti
 // sono impostazioni di questo telefono, salvate dal plugin nativo `Blocco`. Nel browser non fa nulla.
 import { Capacitor, registerPlugin } from '@capacitor/core';

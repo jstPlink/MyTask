@@ -3,7 +3,7 @@
 Documento vivo: descrive **com'è l'app oggi**. Ogni modifica si riporta nelle sezioni giuste; lo storico versione per versione
 sta in [REGISTRO.md](REGISTRO.md).
 
-- **Versione documento:** 0.193.0
+- **Versione documento:** 0.193.4
 - **Stato progetto:** in uso. Il server gira sul NAS (immagine Docker da GitHub), il sito ha il layout per schermi larghi,
   l'app Android è installata sul telefono con notifiche locali e widget «Oggi»; c'è un'app per Windows e una mini-app per
   l'orologio Amazfit. Aperti: sezione 10.
@@ -44,7 +44,7 @@ Dove mettere le mani, in breve. I commenti in testa ai file spiegano il resto.
 | `shared/scelta.ts` | «Cosa guardo stasera?»: duelli tra voci a caso |
 | `shared/scopri.ts` | «Scopri»: note di catalogo, duelli tra i titoli, quote per anno e piattaforma |
 | `shared/pezzi.ts` | Invio delle modifiche al server a pezzi |
-| `shared/blocco.ts` | Modalità «Senza distrazioni»: quali note bloccano le app e l’attesa di «Non adesso» |
+| `shared/blocco.ts` | Modalità «Blocco app»: quali note bloccano le app e l’attesa di «Non adesso» |
 | `shared/giornata.ts` | Riepilogo del giorno per il foglio delle note senza stima |
 | `shared/classifica.ts` | «Meglio o peggio»: quali domande fare e dove finisce l'opera (quarti, terzi, metà; voto a maggioranza) |
 | `shared/stima.ts` | Margine delle stime, storico, stima per titoli simili |
@@ -210,7 +210,7 @@ sotto-sezioni accese. Il widget mostra gli stessi gruppi, nello stesso ordine e 
 - **Targhetta del margine** (fissa): «Stima più tempo» / «Stima meno tempo» / «Le stime sono corrette» con il margine colorato;
   toccata apre lo **storico del margine** (5.1.2).
 - **Attività** (titolo col numero): quelle di `vistaOggi().fare` (7.7), con le note di uno stesso progetto sotto la sua cartella. Il numero è la
-  posizione nella classifica unica. Le attività già avviate che non rientrano stanno dietro «Mostra N già avviate».
+  posizione nella classifica unica. Le attività già avviate (in corso o in pausa, compresi i passi di progetto che non sono il prossimo) che non rientrano stanno dietro «Mostra N già avviate».
 - **In arrivo:** attività con data fissa nei prossimi giorni, senza numero (targhetta a punta tratteggiata).
 - **Esperienze** (sotto le curiosità, `esperienzeProposte`): fino a tre, diverse tra loro: una a caso tra le 5 con la data più prossima, una a caso tra le
   5 più vicine (posizione del telefono, che resta sul dispositivo; senza posizione, come di solito sul computer, il posto va a un'altra delle interessanti: restano sempre tre) e una a caso tra le 5 più interessanti. Il
@@ -337,7 +337,7 @@ giorno. Quelle spente stanno in «Parcheggiate». In Priorità il gruppo **«Rou
 loro giorni. Nella scheda: Attiva, **Dalle** e **Alle** (orario di inizio e di fine), **Giorni** (sette pulsanti; di base tutti) e, con un orario, **Promemoria**:
 all'orario (di base), 5, 10, 15 o 30 minuti prima, 1, 2 o 3 ore prima, oppure nessuno. Sul telefono, con il promemoria acceso,
 **Suoneria** apre il selettore di sistema (predefinita, silenziosa o un suono del telefono; `lib/suoni.ts`, `SuoniPlugin.java`, un canale
-di notifica per suono). Con inizio e fine c'è **Senza distrazioni** (7.15): nell'intervallo dei giorni scelti le app restano bloccate
+di notifica per suono). Con inizio e fine c'è **Blocco app** (7.15): nell'intervallo dei giorni scelti le app restano bloccate
 finché non è spuntata, anche oltre la mezzanotte (`bloccaOra` in `shared/routine.ts`); la riga lo dice con una targhetta. Non hanno priorità, stato, cronometro né
 posizione, e non sono nel widget.
 
@@ -370,6 +370,10 @@ Voci in un elenco unico, senza intestazioni di gruppo; in fondo la versione.
   punto (di base 22 min) le note contano 0,6×, dal secondo (118 min) 1,4×. **Errore:** peso di una nota giusta (70%) e di una molto
   sbagliata (15%) e l'errore attorno a cui avviene la discesa (25%). Si sincronizza con la chiave `bilanciatoreMargine`
   (`lib/pesiMargine.ts`). Sotto, il margine risultante e il peso delle ultime 15 note.
+  In cima, l’interruttore **«Nascondi il margine di stima»** (`lib/margineNascosto.ts`, chiave sincronizzata `margineNascosto`): acceso,
+  il margine non compare da nessuna parte (targhetta di Priorità e quindi lo storico, percentuali nella scheda e nella scelta del
+  tempo, pulsante di correzione della stima, foglio di fine lavoro) e la pagina mostra solo l’interruttore. Il calcolo resta.
+  Il foglio di fine lavoro si apre solo dalla schermata «in corso», con il solo tempo impiegato.
 - **Versione:** toccandola si aggiorna se il server ne ha una più nuova.
 
 ### 5.8 Cattura rapida (`screens/Capture.tsx`)
@@ -561,6 +565,8 @@ pagine rimasti nei dati. Una voce alla volta con una pausa; `descrittoIl` ricord
   nemmeno i passi di un progetto chiuso o eliminato (`progettoFinito`).
 - **App Android:** notifiche locali programmate nel telefono per i prossimi 14 giorni (`shared/pianifica.ts`; `lib/native.ts`),
   anche ad app chiusa e senza rete; si riprogrammano a ogni modifica (2 s di attesa) e al ritorno nell'app.
+  Di ogni nota resta a schermo **una sola notifica**: la nuova toglie la precedente (gruppo `voce:<id>`; la rimozione è aggiunta al
+  plugin da `web/scripts/patch-notifiche.mjs`, che gira da solo prima di `npx cap sync`).
 - **Sito e app per computer:** `Notification` del browser finché la pagina è aperta (`lib/reminders.ts`, controllo ogni 30 s).
 
 ### 7.12 Sessione di lavoro (`shared/sessione.ts`, `web/src/lib/sessione.ts`)
@@ -586,10 +592,10 @@ Le curiosità non hanno punteggio. In Priorità **3 a caso**, scelte di nuovo **
 dallo sfondo): un seme casuale (`web/src/lib/semeCuriosita.ts`, `useSemeCuriosita`) che vale per la pagina e per il widget finché
 l'app resta aperta; completandone una subentra un'altra senza rimescolare. Quelle già iniziate restano sempre.
 
-### 7.15 Modalità «Senza distrazioni» (`shared/blocco.ts`, solo Android)
+### 7.15 Modalità «Blocco app» (`shared/blocco.ts`, solo Android)
 
-Per un'**attività** con una data passata, di oggi o di domani, la scheda ha l'interruttore **Senza distrazioni** (campo `costringimi`,
-`ui/SenzaDistrazioni.tsx`). Sul telefono, in **Impostazioni › Senza distrazioni** (`screens/Distrazioni.tsx`), si scelgono le **app bloccate** (con la loro icona; una per una o «Tutte le app»), il permesso e dopo quanti **minuti di lavoro** (5, 10, 15, 25;
+Per un'**attività** con una data passata, di oggi o di domani, la scheda ha l'interruttore **Blocco app** (campo `costringimi`,
+`ui/SenzaDistrazioni.tsx`). Sul telefono, in **Impostazioni › Blocco app** (`screens/Distrazioni.tsx`), si scelgono le **app bloccate** (con la loro icona; una per una o «Tutte le app»), il permesso e dopo quanti **minuti di lavoro** (5, 10, 15, 25;
 di base 10) si sbloccano: sono impostazioni di quel telefono. Sito e app per computer salvano solo l'interruttore.
 
 - **Routine:** la schermata di blocco di una routine ha «✓ Fatta», «Apri la routine» e «Non adesso»; non ci sono minuti di lavoro da fare,

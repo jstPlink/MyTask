@@ -61,7 +61,7 @@ async function applicaAzioni() {
     } else if (a.tipo === 'fine') {
       finisciSessione(a.ts);
     } else if (a.tipo === 'blocco') {
-      // toccata un'app bloccata («Senza distrazioni»): vale solo se la richiesta è appena arrivata
+      // toccata un'app bloccata («Blocco app»): vale solo se la richiesta è appena arrivata
       if (Date.now() - a.ts < 30_000) mostraBlocco(a.app);
     } else if (a.tipo === 'priorita') {
       richiestaPriorita = true;

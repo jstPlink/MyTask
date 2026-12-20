@@ -38,7 +38,7 @@ export function istantePromemoria(i: Item, day: string): number | undefined {
 /** L'orario in parole: «07:30 – 08:00», solo l'inizio se non c'è la fine, niente senza orario. */
 export const orarioRoutine = (i: Item) => (!i.orario ? undefined : i.orarioFine ? `${i.orario} – ${i.orarioFine}` : i.orario);
 
-/** La routine ha «Senza distrazioni» ed è il suo momento: in un suo giorno, tra inizio e fine (anche oltre la mezzanotte), non ancora spuntata. */
+/** La routine ha «Blocco app» ed è il suo momento: in un suo giorno, tra inizio e fine (anche oltre la mezzanotte), non ancora spuntata. */
 export function bloccaOra(i: Item, now: Date): boolean {
   if (!i.costringimi || !attiva(i) || !i.orario || !i.orarioFine) return false;
   const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;

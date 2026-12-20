@@ -5,7 +5,7 @@ import type { Item } from './types.ts';
 
 const nota = (id: string, x: Partial<Item>) => ({ id, tipo: 'azione', titolo: id, stato: 'da_fare', creato: 1, aggiornato: 1, ...x }) as Item;
 
-test('blocco: solo attività aperte con «Senza distrazioni», dalla vigilia; prima quella sotto il cronometro', () => {
+test('blocco: solo attività aperte con «Blocco app», dalla vigilia; prima quella sotto il cronometro', () => {
   const items = [
     nota('a', { costringimi: true, inizio: '2026-12-06', lavoratoMs: 1000 }),
     nota('b', { costringimi: true, inizio: '2026-12-20' }),

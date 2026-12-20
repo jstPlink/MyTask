@@ -22,7 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Plugin Capacitor «Blocco»: ponte tra la web app (web/src/lib/blocco.ts) e la modalità «Senza distrazioni». */
+/** Plugin Capacitor «Blocco»: ponte tra la web app (web/src/lib/blocco.ts) e la modalità «Blocco app». */
 @CapacitorPlugin(name = "Blocco")
 public class BloccoPlugin extends Plugin {
 

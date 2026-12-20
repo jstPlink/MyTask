@@ -16,6 +16,8 @@ export interface Notifica {
   corpo: string;
   /** Istante in millisecondi */
   quando: number;
+  /** Nota a cui appartiene: la notifica nuova di una nota prende il posto di quella ancora a schermo (Android). */
+  voce: string;
   /** Suoneria scelta per la routine (Android). */
   suoneria?: { uri: string; nome: string };
 }
@@ -47,8 +49,8 @@ export function pianificaNotifiche(items: Item[], ora: Date, giorni = 14, max = 
   const oggi = oggiDi(ora);
   const fine = addDays(oggi, giorni);
   const out: Notifica[] = [];
-  const aggiungi = (chiave: string, titolo: string, corpo: string, quando: number, suoneria?: Notifica['suoneria']) => {
-    if (quando > ora_ms && quando <= alle(fine, '23:59')) out.push({ id: idStabile(chiave), titolo, corpo, quando, ...(suoneria && { suoneria }) });
+  const aggiungi = (chiave: string, voce: string, titolo: string, corpo: string, quando: number, suoneria?: Notifica['suoneria']) => {
+    if (quando > ora_ms && quando <= alle(fine, '23:59')) out.push({ id: idStabile(chiave), voce, titolo, corpo, quando, ...(suoneria && { suoneria }) });
   };
 
   for (const i of items) {
@@ -59,7 +61,7 @@ export function pianificaNotifiche(items: Item[], ora: Date, giorni = 14, max = 
         const g = addDays(oggi, n);
         const quando = istantePromemoria(i, g);
         if (quando === undefined || (g === oggi && fattaOggi(i, oggi))) continue;
-        aggiungi(`${i.id}|routine|${g}`, i.titolo, `Alle ${i.orario}`, quando, i.suoneria);
+        aggiungi(`${i.id}|routine|${g}`, i.id, i.titolo, `Alle ${i.orario}`, quando, i.suoneria);
       }
       continue;
     }
@@ -69,13 +71,13 @@ export function pianificaNotifiche(items: Item[], ora: Date, giorni = 14, max = 
 
     for (const p of i.promemoria ?? []) {
       const g = addDays(due, -p.giorniPrima);
-      aggiungi(`${i.id}|${p.giorniPrima}|${due}`, i.titolo, p.giorniPrima === 0 ? 'Scade oggi' : p.giorniPrima === 1 ? 'Scade domani' : `Scade tra ${p.giorniPrima} giorni`, alle(g, p.ora));
+      aggiungi(`${i.id}|${p.giorniPrima}|${due}`, i.id, i.titolo, p.giorniPrima === 0 ? 'Scade oggi' : p.giorniPrima === 1 ? 'Scade domani' : `Scade tra ${p.giorniPrima} giorni`, alle(g, p.ora));
     }
 
     // notifica quotidiana: dal giorno di inizio alla data («Ricordamelo ogni giorno»), poi ogni giorno finché non è spuntata («Ripeti finché non spunto»)
     for (let n = 0; n <= giorni; n++) {
       const g = addDays(oggi, n);
-      if (haNotificaIl(i, g)) aggiungi(`${i.id}|giorno|${g}`, i.titolo, testoPromemoria(i, g), alle(g, oraNotifica(i)));
+      if (haNotificaIl(i, g)) aggiungi(`${i.id}|giorno|${g}`, i.id, i.titolo, testoPromemoria(i, g), alle(g, oraNotifica(i)));
     }
   }
   return out.sort((a, b) => a.quando - b.quando).slice(0, max);

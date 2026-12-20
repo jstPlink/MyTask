@@ -10,6 +10,7 @@ import { applicaPesiDaServer, impostazioniPesiDaInviare, subscribePesi } from '.
 import { applicaSezioniDaServer, impostazioniSezioniDaInviare, subscribeSezioni } from './sezioni.ts';
 import { applicaPaginaDaServer, impostazioniPaginaDaInviare, subscribePagina } from './pagina.ts';
 import { applicaMargineDaServer, impostazioniMargineDaInviare, subscribeMargine } from './pesiMargine.ts';
+import { applicaMargineNascostoDaServer, impostazioniMargineNascostoDaInviare, subscribeMargineNascosto } from './margineNascosto.ts';
 import { applicaColoriDaServer, impostazioniColoriDaInviare, subscribeColori } from './coloriPalette.ts';
 import { debounce } from './util.ts';
 import { ricontrolla, segnaAggiornati, segnaNonAggiornati } from './aggiornati.ts';
@@ -45,7 +46,7 @@ export async function sync(): Promise<void> {
     const res = await fetch(`${apiBase()}/api/sync`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ since: getSince(), changes, impostazioni: { ...impostazioniSessioneDaInviare(), ...impostazioniPesiDaInviare(), ...impostazioniSezioniDaInviare(), ...impostazioniPaginaDaInviare(), ...impostazioniMargineDaInviare(), ...impostazioniColoriDaInviare() } }),
+      body: JSON.stringify({ since: getSince(), changes, impostazioni: { ...impostazioniSessioneDaInviare(), ...impostazioniPesiDaInviare(), ...impostazioniSezioniDaInviare(), ...impostazioniPaginaDaInviare(), ...impostazioniMargineDaInviare(), ...impostazioniMargineNascostoDaInviare(), ...impostazioniColoriDaInviare() } }),
     });
     if (res.status === 401) {
       await setAuth({ email: getAuth().email }); // la sessione è scaduta: serve rifare l'accesso, i dati restano
@@ -59,7 +60,7 @@ export async function sync(): Promise<void> {
     await applyRemote(data.items);
     await setSince(data.seq);
     applicando = true;
-    try { applicaSessioneDaServer(data.impostazioni); applicaPesiDaServer(data.impostazioni); applicaSezioniDaServer(data.impostazioni); applicaPaginaDaServer(data.impostazioni); applicaMargineDaServer(data.impostazioni); applicaColoriDaServer(data.impostazioni); } finally { applicando = false; }
+    try { applicaSessioneDaServer(data.impostazioni); applicaPesiDaServer(data.impostazioni); applicaSezioniDaServer(data.impostazioni); applicaPaginaDaServer(data.impostazioni); applicaMargineDaServer(data.impostazioni); applicaMargineNascostoDaServer(data.impostazioni); applicaColoriDaServer(data.impostazioni); } finally { applicando = false; }
     segnaAggiornati();
     set({ ultima: Date.now(), online: true });
     if (changes.length < tutte.length) richiestaPendente = true; // solo dopo un invio riuscito, per non insistere se va male
@@ -84,6 +85,7 @@ export function avviaSync() {
   subscribeSezioni(() => { if (!applicando) sincronizzaPoi(); });
   subscribePesi(() => { if (!applicando) sincronizzaPoi(); });
   subscribeMargine(() => { if (!applicando) sincronizzaPoi(); });
+  subscribeMargineNascosto(() => { if (!applicando) sincronizzaPoi(); });
   subscribeColori(() => { if (!applicando) sincronizzaPoi(); });
   window.addEventListener('online', () => { set({ online: true }); void sync(); });
   window.addEventListener('offline', () => set({ online: false }));

@@ -283,9 +283,11 @@ export function vistaOggi(items: Item[], today: string, now: number = Date.now()
     .sort((a, b) => (dueDate(a.item) ?? '').localeCompare(dueDate(b.item) ?? ''));
 
   const nelleCinque = new Set(fare.map((e) => e.item.id));
-  const avviate = cand
+  // tutte, anche i passi che non sono il prossimo del loro progetto (le candidate hanno solo quello)
+  const avviate = elencoPriorita(items, today, now)
     .filter((e) => (e.item.stato === 'in_pausa' || e.item.stato === 'in_corso') && !nelleCinque.has(e.item.id))
-    .sort(perClassifica);
+    .filter((e) => !e.padre || (isOpen(e.padre) && !parcheggiata(e.padre)))
+    .map((e): Entry => ({ ...e, item: withInheritance(e.item, e.padre) }));
 
   return {
     routine: routineDueToday(items, today).sort(perOrario).sort((a, b) => Number(fattaOggi(a, today)) - Number(fattaOggi(b, today))).slice(0, quante('routine')),

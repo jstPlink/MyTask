@@ -25,6 +25,7 @@ import { PulsanteAspetto } from '../ui/PulsanteAspetto.tsx';
 import { margineAtteso, percentuale, stimeMisurate } from '../../../shared/stima.ts';
 import { clsx } from '../lib/util.ts';
 import { Freccia } from '../ui/Icone.tsx';
+import { useMargineNascosto } from '../lib/margineNascosto.ts';
 import { chiediPosizione, posizioneRecente, posizioneSalvata, type Posizione } from '../lib/posizione.ts';
 import { cercaLuoghi, coordinateNote, leggiCacheLuoghi, luoghiDaCercare } from '../lib/luoghi.ts';
 
@@ -41,6 +42,7 @@ export function Oggi() {
   const seme = useSemeCuriosita(); // le curiosità proposte cambiano a ogni apertura dell'app
   const v = useMemo(() => vistaOggi(items, oggi, Date.now(), seme), [items, oggi, seme, pagina]);
   const margine = useMemo(() => margineAtteso(items), [items]);
+  const senzaMargine = useMargineNascosto();
   const nMisurate = useMemo(() => stimeMisurate(items), [items]);
   const classifica = useMemo(() => classificaPriorita(items, oggi), [items, oggi]); // la posizione è quella unica, uguale in ogni schermata
 
@@ -186,7 +188,7 @@ export function Oggi() {
     return (
       <>
         <Top title="Priorità" />
-        {attivita && <div className="fisso senza-ombra">{accuratezza}</div>}
+        {attivita && !senzaMargine && <div className="fisso senza-ombra">{accuratezza}</div>}
         <div className="scroll wide-dash">
           <div className="dash">
             <div>{corpo}</div>
@@ -204,7 +206,7 @@ export function Oggi() {
         senzaTitolo
         right={<PulsanteAspetto />}
       />
-      {attivita && <div className="fisso">{accuratezza}</div>}
+      {attivita && !senzaMargine && <div className="fisso">{accuratezza}</div>}
       <div className="scroll">
         {corpo}
         {stato}

@@ -14,7 +14,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Dati e regole della modalità «Senza distrazioni». L'app scrive le note che possono bloccare (BloccoPlugin), l'utente sceglie le app
+ * Dati e regole della modalità «Blocco app». L'app scrive le note che possono bloccare (BloccoPlugin), l'utente sceglie le app
  * e i minuti; qui si decide, quando si apre un'app, se è bloccata.
  *
  * Una routine blocca nel suo intervallo di tempo, nei suoi giorni, finché non è spuntata. Per le attività le app sono libere se nessuna nota è arrivata al suo giorno, o fino a `libero` (un'ora dopo aver lavorato i minuti richiesti
